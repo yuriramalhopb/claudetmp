@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="<?= e($theme) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,7 +14,7 @@
 <body class="admin">
 <div class="admin-shell">
     <aside class="admin-side no-print">
-        <a class="brand" href="/admin"><img src="/assets/img/logo.svg" alt="" width="36" height="36"><span>Painel</span></a>
+        <a class="brand" href="/admin"><?= $view->partial('logo', ['size' => 36]) ?><span>Painel</span></a>
         <nav>
             <a class="<?= $currentPath === '/admin' ? 'is-active' : '' ?>" href="/admin">📊 Visão geral</a>
             <a class="<?= active($currentPath, '/admin/trilheiros') ?>" href="/admin/trilheiros">🏍️ Trilheiros</a>
@@ -24,6 +24,7 @@
             <a class="<?= active($currentPath, '/admin/instagram') ?>" href="/admin/instagram">📸 Instagram</a>
             <a class="<?= active($currentPath, '/admin/mensagens') ?>" href="/admin/mensagens">✉️ Mensagens</a>
             <a class="<?= active($currentPath, '/admin/auditoria') ?>" href="/admin/auditoria">🔒 Auditoria</a>
+            <a class="<?= active($currentPath, '/admin/aparencia') ?>" href="/admin/aparencia">🎨 Aparência</a>
             <a class="<?= active($currentPath, '/admin/sistema') ?>" href="/admin/sistema">⚙️ Sistema</a>
             <hr>
             <a href="/">← Ver site</a>

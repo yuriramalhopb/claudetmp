@@ -13,7 +13,8 @@
     maxZoom: 18,
     attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
   }).addTo(map);
-  const line = L.polyline(latlngs, { color: '#ff7a1a', weight: 4, opacity: 0.9 }).addTo(map);
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#ff7a1a';
+  const line = L.polyline(latlngs, { color: accent, weight: 4, opacity: 0.9 }).addTo(map);
   L.circleMarker(latlngs[0], { radius: 8, color: '#fff', weight: 2, fillColor: '#46a758', fillOpacity: 1 }).addTo(map).bindTooltip('Largada');
   L.circleMarker(latlngs[latlngs.length - 1], { radius: 8, color: '#fff', weight: 2, fillColor: '#e5484d', fillOpacity: 1 }).addTo(map).bindTooltip('Chegada');
   map.fitBounds(line.getBounds(), { padding: [20, 20] });

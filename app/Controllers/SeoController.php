@@ -56,6 +56,18 @@ final class SeoController extends Controller
             ->withHeader('Cache-Control', 'public, max-age=3600');
     }
 
+    /** Manifesto do app (PWA) com as cores do tema ativo. */
+    public function manifest(Request $request): Response
+    {
+        $t = \App\Support\Themes::get($this->app->theme());
+        $m = json_decode((string) file_get_contents($this->app->basePath . '/app/Support/manifest.json'), true);
+        $m['name'] = (string) $this->app->config->get('app.name');
+        $m['background_color'] = $t['bg'];
+        $m['theme_color'] = $t['bg'];
+        return (new Response((string) json_encode($m, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), 200, ['Content-Type' => 'application/manifest+json']))
+            ->withHeader('Cache-Control', 'no-cache');
+    }
+
     public function robots(Request $request): Response
     {
         $base = (string) $this->app->config->get('app.url');

@@ -257,3 +257,10 @@
 
 // Botão imprimir
 document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
+
+// Cores dos quadradinhos de prévia de tema (sem estilo inline, por causa da CSP)
+document.querySelectorAll('.sw[data-color]').forEach((el) => {
+  if (/^#[0-9a-f]{6}$/i.test(el.dataset.color)) el.style.background = el.dataset.color;
+});
+// Lembra o tema para a página "sem internet"
+try { localStorage.setItem('ducks-theme', document.documentElement.dataset.theme || ''); } catch (_) { /* modo privado */ }

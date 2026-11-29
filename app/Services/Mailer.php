@@ -20,6 +20,7 @@ final class Mailer
         private readonly string $fromName,
         private readonly Logger $logger,
         private readonly ?SmtpTransport $smtp = null,
+        private readonly string $accent = '#ff7a1a',
     ) {
     }
 
@@ -39,7 +40,7 @@ final class Mailer
                 if ($this->smtp === null) {
                     throw new \RuntimeException('SMTP não configurado (SMTP_HOST).');
                 }
-                $this->smtp->send($this->from, $this->fromName, $to, $subject, $text, self::toHtml($subject, $text));
+                $this->smtp->send($this->from, $this->fromName, $to, $subject, $text, self::toHtml($subject, $text, $this->accent));
                 break;
             case 'mail':
                 $headers = [
@@ -58,13 +59,13 @@ final class Mailer
     }
 
     /** Versão HTML simples do e-mail (texto escapado, links clicáveis). */
-    private static function toHtml(string $subject, string $text): string
+    private static function toHtml(string $subject, string $text, string $accent = '#ff7a1a'): string
     {
         $body = nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8'), false);
         $body = (string) preg_replace('#(https?://[^\s<]+)#', '<a href="$1">$1</a>', $body);
         return '<!doctype html><html><body style="margin:0;background:#f4f1ee;font-family:Arial,sans-serif">'
             . '<div style="max-width:560px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden">'
-            . '<div style="background:#14110f;color:#ff7a1a;padding:16px 24px;font-size:20px;font-weight:bold">🦆 Ducks Offroad</div>'
+            . '<div style="background:#14110f;color:' . (preg_match('/^#[0-9a-f]{6}$/i', $accent) ? $accent : '#ff7a1a') . ';padding:16px 24px;font-size:20px;font-weight:bold">🦆 Ducks Offroad</div>'
             . '<div style="padding:24px;color:#222;font-size:15px;line-height:1.6"><h2 style="margin-top:0">'
             . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . '</h2>' . $body . '</div></div></body></html>';
     }

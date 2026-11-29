@@ -1,6 +1,6 @@
 <?php /** @var \App\Core\View $view */ ?>
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="<?= e($theme) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,7 +33,7 @@
 <header class="site-header">
     <div class="container header-inner">
         <a class="brand" href="/" aria-label="<?= e($siteName) ?> - início">
-            <img src="/assets/img/logo.svg" alt="" width="44" height="44">
+            <?= $view->partial('logo', ['size' => 44]) ?>
             <span><?= e($siteName) ?></span>
         </a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" data-nav-toggle>
@@ -75,7 +75,7 @@
 <footer class="site-footer">
     <div class="container footer-grid">
         <div>
-            <a class="brand" href="/"><img src="/assets/img/logo.svg" alt="" width="40" height="40"><span><?= e($siteName) ?></span></a>
+            <a class="brand" href="/"><?= $view->partial('logo', ['size' => 40]) ?><span><?= e($siteName) ?></span></a>
             <p class="muted">Turma de trilha de moto. Barro, poeira, amizade e respeito à natureza.</p>
         </div>
         <div>

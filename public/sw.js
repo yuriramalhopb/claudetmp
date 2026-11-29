@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const STATIC_CACHE = `ducks-static-${VERSION}`;
 const IMAGE_CACHE = `ducks-images-${VERSION}`;
 const MAX_IMAGES = 150;

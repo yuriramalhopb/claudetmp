@@ -1,5 +1,5 @@
     <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#14110f">
+    <meta name="theme-color" content="<?= e(App\Support\Themes::get($theme ?? 'barro')['bg']) ?>">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

@@ -43,6 +43,7 @@ $r->get('/trilheiros/{id}', [MemberController::class, 'show']);
 $r->get('/ranking', [App\Controllers\RankingController::class, 'index']);
 $r->get('/sitemap.xml', [App\Controllers\SeoController::class, 'sitemap']);
 $r->get('/robots.txt', [App\Controllers\SeoController::class, 'robots']);
+$r->get('/manifest.webmanifest', [App\Controllers\SeoController::class, 'manifest']);
 $r->get('/.well-known/assetlinks.json', [App\Controllers\AndroidController::class, 'assetLinks']);
 
 $r->get('/contato', [ContactController::class, 'form']);
@@ -93,6 +94,8 @@ $r->group('/admin', ['auth', 'admin'], function (Router $r): void {
     $r->get('/auditoria', [Admin\DashboardController::class, 'audit']);
     $r->post('/push/teste', [App\Controllers\PushController::class, 'test']);
     $r->get('/sistema', [Admin\SystemController::class, 'index']);
+    $r->get('/aparencia', [Admin\AppearanceController::class, 'index']);
+    $r->post('/aparencia', [Admin\AppearanceController::class, 'update']);
     $r->post('/sistema/email-teste', [Admin\SystemController::class, 'testEmail']);
     $r->post('/sistema/backup', [Admin\SystemController::class, 'backupNow']);
 

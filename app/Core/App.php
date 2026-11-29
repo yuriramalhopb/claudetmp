@@ -106,7 +106,8 @@ final class App
             (string) $this->config->get('mail.from'),
             (string) $this->config->get('mail.from_name'),
             $this->logger,
-            $smtp
+            $smtp,
+            \App\Support\Themes::get($this->theme())['primary']
         );
     }
 
@@ -119,6 +120,21 @@ final class App
             (string) $this->config->get('app.url'),
             (string) $this->config->get('app.name')
         );
+    }
+
+    /** Tema de cores ativo (escolhido no painel). "?tema=x" mostra uma prévia sem salvar. */
+    public function theme(): string
+    {
+        $preview = $this->request->query('tema');
+        if (\App\Support\Themes::valid($preview)) {
+            return $preview;
+        }
+        try {
+            $saved = $this->model(Setting::class)->get('theme');
+        } catch (\Throwable) {
+            $saved = null;
+        }
+        return \App\Support\Themes::valid($saved) ? $saved : \App\Support\Themes::DEFAULT;
     }
 
     public function webPush(): WebPush
@@ -300,6 +316,7 @@ final class App
         $this->view->share('siteName', (string) $this->config->get('app.name'));
         $this->view->share('igUsername', (string) $this->config->get('instagram.username'));
         $this->view->share('currentPath', $this->request->path());
+        $this->view->share('theme', $this->theme());
         try {
             $this->view->share('vapidPublicKey', $this->webPush()->isConfigured() ? $this->webPush()->publicKey() : '');
         } catch (\Throwable $e) {

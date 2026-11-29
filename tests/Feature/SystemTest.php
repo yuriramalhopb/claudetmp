@@ -64,4 +64,21 @@ final class SystemTest extends FeatureTestCase
         $a->post('/admin/sistema/email-teste', [], '/admin/sistema');
         $this->assertContains('E-mail de teste enviado', $a->flashText());
     }
+
+    public function testTemaDeCoresPainelEPrevia(): void
+    {
+        $h = $this->http()->get('/?tema=mata');
+        $this->assertContains('data-theme="mata"', $h->body, 'prévia por link');
+        $this->assertContains('data-theme="barro"', $this->http()->get('/?tema=<script>')->body, 'tema inválido ignorado');
+        $this->member('semtema@teste.local');
+        $m = $this->login('semtema@teste.local');
+        $this->assertSame(403, $m->get('/admin/aparencia', false)->status, 'trilheiro não troca o tema');
+        $a = $this->admin();
+        $a->post('/admin/aparencia', ['theme' => 'enduro'], '/admin/aparencia');
+        $this->assertContains('aplicado', $a->flashText());
+        $this->assertContains('data-theme="enduro"', $this->http()->get('/agenda')->body, 'vale para todos');
+        $man = json_decode($this->http()->get('/manifest.webmanifest')->body, true);
+        $this->assertSame('#0a1020', $man['theme_color'], 'barra do app segue o tema');
+        $a->post('/admin/aparencia', ['theme' => 'barro'], '/admin/aparencia');
+    }
 }
