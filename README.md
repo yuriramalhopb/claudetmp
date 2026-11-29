@@ -13,6 +13,7 @@ Site completo em **PHP 8.1+ orientado a objetos**, sem frameworks nem dependênc
 | **Instagram** | Sincronização automática via API oficial (imagens baixadas e salvas localmente, token renovado sozinho) **ou** posts adicionados pelo link (incorporação oficial) — inclusive posts de outras turmas |
 | **Trilheiros** | Cadastro completo (moto, cilindrada, nível, tipo sanguíneo, contato de emergência, foto), aprovação pelo admin, diretório público, perfil |
 | **App no celular (PWA)** | Instalável no Android, iPhone e computador (ícone do pato na tela inicial, tela cheia, atalhos para Agenda/Calendário/Galeria/Conta), botão "Instalar app", instruções automáticas no iPhone, página `/instalar` e tela "sem sinal" quando estiver offline |
+| **CPF no cadastro** | Campo CPF com máscara e validação dos dígitos; o botão **Buscar dados** traz nome e data de nascimento (precisa de provedor autorizado — veja abaixo). CPF guardado criptografado, sem duplicados |
 | **Minha conta** | Editar perfil e foto, trocar senha, minhas trilhas, baixar meus dados, excluir conta (LGPD) |
 | **Cadastro de trilha** | Nome, categoria, nível, distância, organizador, início/término, cidade, estado (UF), local de encontro, valor, inscrições até, vagas (controla o "Eu vou!"), o que está incluso, Instagram do evento, link de inscrição, WhatsApp da organização, banner e descrição |
 | **Painel admin** | Dashboard, aprovar/bloquear/promover trilheiros, ficha completa, exportar CSV, CRUD de eventos (com banner) e aprovação de sugestões, álbuns e fotos, Instagram, mensagens de contato, log de auditoria, página **Sistema** (cron, e-mails, notificações, backups) |
@@ -73,6 +74,17 @@ Dados de exemplo (opcional):
 ```bash
 php bin/seed-demo.php
 ```
+
+### Consulta de CPF (nome e data de nascimento)
+
+Validar os dígitos do CPF é grátis e já funciona. **Trazer nome e nascimento** exige um provedor autorizado — não existe consulta pública e gratuita. O padrão é a API *Consulta CPF* do Serpro (contrato próprio); no `.env`:
+
+```
+CPF_LOOKUP_URL=https://gateway.apiserpro.serpro.gov.br/consulta-cpf-df/v1/cpf/{cpf}
+CPF_LOOKUP_TOKEN=seu-token
+```
+
+Sem essas variáveis o cadastro só valida o CPF. Detalhes: o provedor responde `{"nome", "nascimento", "situacao"}`; CPF que não está *Regular* não preenche nada; a consulta é limitada a 10 por hora por IP; se o CPF foi consultado, o servidor usa nome e nascimento da consulta (não o que veio editado no formulário); o CPF fica criptografado com a `APP_KEY` e só o hash HMAC é usado para impedir duplicado. Rode `php bin/install.php` para aplicar a migração `003_cpf.sql`.
 
 ### Hospedagem
 

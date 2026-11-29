@@ -91,7 +91,9 @@ final class AccountController extends Controller
     public function export(Request $request): Response
     {
         $user = $this->auth->user();
-        unset($user['password_hash'], $user['session_version']);
+        unset($user['password_hash'], $user['session_version'], $user['cpf_hash']);
+        $user['cpf'] = !empty($user['cpf_enc']) ? $this->app->crypto()->decrypt((string) $user['cpf_enc']) : null;
+        unset($user['cpf_enc']);
         $user['presencas'] = $this->app->model(Event::class)->userAgenda((int) $user['id']);
         return Response::download(
             (string) json_encode($user, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

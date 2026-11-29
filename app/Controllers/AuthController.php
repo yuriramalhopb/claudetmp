@@ -7,6 +7,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\PasswordReset;
 use App\Models\User;
+use App\Support\Cpf;
 
 final class AuthController extends Controller
 {
@@ -36,13 +37,15 @@ final class AuthController extends Controller
     public function register(Request $request): Response
     {
         $fields = array_merge(User::PROFILE_FIELDS, ['email', 'password', 'password_confirmation', 'lgpd']);
-        $data = $request->only($fields);
+        $data = $request->only(array_merge($fields, ['cpf']));
+        $data['cpf'] = Cpf::digits($data['cpf']);
         $data['show_phone'] = $request->bool('show_phone');
 
         if ($this->isBot($request)) {
             return $this->redirect('/entrar');
         }
         $rules = self::PROFILE_RULES + [
+            'cpf' => 'cpf',
             'email' => 'required|email',
             'password' => 'required|password|confirmed',
             'lgpd' => 'accepted',
@@ -57,7 +60,27 @@ final class AuthController extends Controller
             return $this->failWith(['email' => ['Este e-mail já está cadastrado. Tente entrar ou recuperar a senha.']], $data, '/cadastro');
         }
 
+        // CPF: nome e nascimento da Receita (se foram consultados) valem mais que o que veio do formulário
+        $cpfHash = null;
+        $cpfVerified = false;
+        if ($data['cpf'] !== '') {
+            $cpfHash = User::cpfHash($data['cpf'], (string) $this->app->config->get('app.key'));
+            if ($users->cpfExists($cpfHash)) {
+                return $this->failWith(['cpf' => ['Este CPF já está cadastrado. Tente entrar ou recuperar a senha.']], $data, '/cadastro');
+            }
+            $found = $this->session->get('cpf_lookup');
+            if (is_array($found) && ($found['cpf'] ?? '') === $data['cpf'] && time() - (int) ($found['at'] ?? 0) <= CpfController::TTL) {
+                $data['name'] = (string) $found['name'];
+                $data['birth_date'] = (string) ($found['birth_date'] ?? $data['birth_date']);
+                $cpfVerified = true;
+            }
+        }
+
         $id = $users->create($data, $data['password']);
+        if ($cpfHash !== null) {
+            $users->setCpf($id, $this->app->crypto()->encrypt($data['cpf']), $cpfHash, $cpfVerified);
+            $this->session->forget('cpf_lookup');
+        }
         $photo = $request->file('photo');
         if ($photo) {
             try {

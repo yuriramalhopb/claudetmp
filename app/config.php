@@ -53,6 +53,11 @@ return [
         'name' => (string) Env::get('PIX_NAME', 'DUCKS OFFROAD'),
         'city' => (string) Env::get('PIX_CITY', 'SAO PAULO'),
     ],
+    'cpf' => [
+        // Consulta de nome/nascimento por CPF (provedor pago e autorizado; veja README). Vazio = só valida os dígitos.
+        'lookup_url' => (string) Env::get('CPF_LOOKUP_URL', ''),
+        'lookup_token' => (string) Env::get('CPF_LOOKUP_TOKEN', ''),
+    ],
     'backup' => [
         'dir' => (string) Env::get('BACKUP_DIR', 'storage/backups'),
         'keep_days' => (int) Env::get('BACKUP_KEEP_DAYS', 30),

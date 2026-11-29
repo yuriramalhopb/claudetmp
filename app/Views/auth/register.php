@@ -25,6 +25,17 @@
                     </label>
                 </div>
             </fieldset>
+            <fieldset>
+                <legend>Identificação</legend>
+                <label>CPF
+                    <span class="input-row">
+                        <input type="text" name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="<?= e(\App\Support\Cpf::format(old($old, 'cpf'))) ?>" data-cpf>
+                        <button class="btn btn-ghost" type="button" data-cpf-lookup>Buscar dados</button>
+                    </span>
+                    <small data-cpf-msg role="status" aria-live="polite">Opcional. Se o CPF for encontrado, preenchemos nome e data de nascimento.</small>
+                    <?= field_error($errors, 'cpf') ?>
+                </label>
+            </fieldset>
             <?= $view->partial('profile-fields', ['errors' => $errors, 'old' => $old, 'user' => null]) ?>
             <label>Foto de perfil (opcional)
                 <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">

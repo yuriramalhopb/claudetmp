@@ -34,6 +34,52 @@
     });
   });
 
+  // CPF: máscara, validação dos dígitos e busca de nome/nascimento (o servidor valida de novo)
+  const cpfInput = document.querySelector('input[data-cpf]');
+  if (cpfInput) {
+    const form = cpfInput.form;
+    const msg = document.querySelector('[data-cpf-msg]');
+    const btn = document.querySelector('[data-cpf-lookup]');
+    const digits = () => cpfInput.value.replace(/\D/g, '').slice(0, 11);
+    const valid = (c) => {
+      if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+      for (let len = 9; len <= 10; len++) {
+        let sum = 0;
+        for (let i = 0; i < len; i++) sum += Number(c[i]) * (len + 1 - i);
+        if (((sum * 10) % 11) % 10 !== Number(c[len])) return false;
+      }
+      return true;
+    };
+    const say = (text, ok) => { if (msg) { msg.textContent = text; msg.dataset.state = ok === undefined ? '' : (ok ? 'ok' : 'error'); } };
+    cpfInput.addEventListener('input', () => {
+      const d = digits();
+      cpfInput.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2');
+      if (d.length === 11) say(valid(d) ? 'CPF com formato válido.' : 'CPF inválido. Confira os números.', valid(d));
+    });
+    btn?.addEventListener('click', async () => {
+      const d = digits();
+      if (!valid(d)) { say('CPF inválido. Confira os números.', false); return; }
+      btn.disabled = true;
+      say('Consultando…');
+      try {
+        const body = new URLSearchParams({ cpf: d, _csrf: form.querySelector('input[name=_csrf]').value });
+        const res = await fetch('/cpf/consultar', { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const data = await res.json();
+        if (data.found) {
+          const name = form.querySelector('input[name=name]');
+          const birth = form.querySelector('input[name=birth_date]');
+          if (name) name.value = data.name;
+          if (birth && data.birth_date) birth.value = data.birth_date;
+        }
+        say(data.message || 'Não foi possível consultar.', data.found === true || (data.valid === true && res.ok));
+      } catch (_) {
+        say('Não foi possível consultar agora. Preencha manualmente.', false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
   // Validação de tamanho de arquivo no navegador (o servidor valida de novo)
   const MAX = 8 * 1024 * 1024;
   document.querySelectorAll('input[type=file]').forEach((input) => {

@@ -52,6 +52,7 @@ $r->post('/contato', [ContactController::class, 'send']);
 // ---- Autenticação ----
 $r->get('/cadastro', [AuthController::class, 'registerForm'], ['guest']);
 $r->post('/cadastro', [AuthController::class, 'register'], ['guest']);
+$r->post('/cpf/consultar', [App\Controllers\CpfController::class, 'lookup'], ['guest']);
 $r->get('/entrar', [AuthController::class, 'loginForm'], ['guest']);
 $r->post('/entrar', [AuthController::class, 'login'], ['guest']);
 $r->post('/sair', [AuthController::class, 'logout']);

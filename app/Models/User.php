@@ -48,6 +48,26 @@ final class User extends Model
         return $this->db->insert('users', $row);
     }
 
+    /** Hash HMAC do CPF (com a APP_KEY): permite achar duplicados sem guardar o número em texto puro. */
+    public static function cpfHash(string $cpf, string $appKey): string
+    {
+        return hash_hmac('sha256', \App\Support\Cpf::digits($cpf), 'cpf:' . $appKey);
+    }
+
+    public function cpfExists(string $hash, ?int $ignoreId = null): bool
+    {
+        return (bool) $this->db->fetchValue('SELECT 1 FROM users WHERE cpf_hash = ? AND id <> ?', [$hash, $ignoreId ?? 0]);
+    }
+
+    public function setCpf(int $id, string $encrypted, string $hash, bool $verified): void
+    {
+        $this->db->update('users', [
+            'cpf_enc' => $encrypted,
+            'cpf_hash' => $hash,
+            'cpf_verified_at' => $verified ? self::now() : null,
+        ], 'id = :id', ['id' => $id]);
+    }
+
     public function updateProfile(int $id, array $data): void
     {
         $row = self::nullify(array_intersect_key($data, array_flip(self::PROFILE_FIELDS)));

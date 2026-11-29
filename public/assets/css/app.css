@@ -295,6 +295,11 @@ textarea { resize: vertical; }
 .check input { margin-top: .35rem; accent-color: var(--primary); }
 .check-inline { align-items: center; margin-top: 1.6rem; }
 .field-error { color: var(--danger-fg); font-size: .85rem; margin: .3rem 0 0; font-weight: 500; }
+.input-row { display: flex; gap: .5rem; align-items: stretch; }
+.input-row input { flex: 1; min-width: 0; }
+[data-cpf-msg] { display: block; margin-top: .3rem; color: var(--muted); }
+[data-cpf-msg][data-state=ok] { color: var(--ok-fg); }
+[data-cpf-msg][data-state=error] { color: var(--danger-fg); }
 .hint { color: var(--muted); font-size: .88rem; }
 .grid-2, .grid-3, .grid-4 { display: grid; gap: 0 1rem; }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }

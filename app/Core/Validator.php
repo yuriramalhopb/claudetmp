@@ -6,14 +6,14 @@ namespace App\Core;
 /**
  * Validação declarativa: ['email' => 'required|email|max:120'].
  * Regras: required, email, min, max, int, between, in, date, datetime, url, phone,
- *         confirmed, password, regex, instagram_handle, accepted, nullable
+ *         confirmed, password, regex, instagram_handle, accepted, nullable, cpf
  */
 final class Validator
 {
     private array $errors = [];
 
     private const LABELS = [
-        'name' => 'nome', 'nickname' => 'apelido', 'email' => 'e-mail', 'password' => 'senha',
+        'name' => 'nome', 'cpf' => 'CPF', 'nickname' => 'apelido', 'email' => 'e-mail', 'password' => 'senha',
         'phone' => 'telefone', 'city' => 'cidade', 'birth_date' => 'data de nascimento',
         'bike_brand' => 'marca da moto', 'bike_model' => 'modelo da moto', 'bike_cc' => 'cilindrada',
         'bike_year' => 'ano da moto', 'experience' => 'nível', 'blood_type' => 'tipo sanguíneo',
@@ -98,6 +98,7 @@ final class Validator
             'confirmed' => ($this->data[$field . '_confirmation'] ?? null) === $value ? null : 'A confirmação de senha não confere.',
             'password' => $this->strongPassword($value) ? null : 'A senha precisa ter 8+ caracteres, com letras e números.',
             'instagram_handle' => preg_match('/^@?[A-Za-z0-9._]{1,30}$/', $value) ? null : 'Usuário do Instagram inválido.',
+            'cpf' => \App\Support\Cpf::isValid($value) ? null : 'CPF inválido. Confira os números.',
             'regex' => preg_match((string) $arg, $value) ? null : "Formato inválido em {$label}.",
             default => throw new \InvalidArgumentException("Regra desconhecida: {$rule}"),
         };

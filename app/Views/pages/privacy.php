@@ -4,7 +4,7 @@
 <section class="section">
     <div class="container narrow prose">
         <h2>Quais dados coletamos</h2>
-        <p>Nome, apelido, e-mail, telefone, cidade, data de nascimento, dados da moto, nível de experiência, Instagram, foto de perfil e, opcionalmente, tipo sanguíneo e contato de emergência.</p>
+        <p>Nome, apelido, e-mail, telefone, cidade, CPF (opcional; guardado criptografado e usado só para evitar cadastro duplicado e confirmar nome e data de nascimento), data de nascimento, dados da moto, nível de experiência, Instagram, foto de perfil e, opcionalmente, tipo sanguíneo e contato de emergência.</p>
         <h2>Para que usamos</h2>
         <p>Exclusivamente para organizar as trilhas da turma, confirmar presenças e — no caso dos dados de saúde/emergência — agir rapidamente em caso de acidente.</p>
         <h2>Quem vê seus dados</h2>
