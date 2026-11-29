@@ -57,6 +57,9 @@ return [
         // Consulta de nome/nascimento por CPF (provedor pago e autorizado; veja README). Vazio = só valida os dígitos.
         'lookup_url' => (string) Env::get('CPF_LOOKUP_URL', ''),
         'lookup_token' => (string) Env::get('CPF_LOOKUP_TOKEN', ''),
+        'lookup_key' => (string) Env::get('CPF_LOOKUP_KEY', ''),
+        'lookup_secret' => (string) Env::get('CPF_LOOKUP_SECRET', ''),
+        'token_url' => (string) Env::get('CPF_TOKEN_URL', 'https://gateway.apiserpro.serpro.gov.br/token'),
     ],
     'backup' => [
         'dir' => (string) Env::get('BACKUP_DIR', 'storage/backups'),

@@ -6,6 +6,7 @@ namespace App\Controllers;
 use App\Core\Request;
 use App\Core\Response;
 use App\Services\CpfLookup;
+use App\Services\SerproToken;
 use App\Support\Cpf;
 
 /**
@@ -38,6 +39,9 @@ final class CpfController extends Controller
         try {
             $data = $lookup->lookup($cpf);
         } catch (\RuntimeException $e) {
+            if ($lookup->lastError !== null) {
+                $this->app->logger->error('Consulta de CPF falhou', ['cpf' => Cpf::mask($cpf), 'provedor' => $lookup->lastError]);
+            }
             return Response::json(['valid' => true, 'found' => false, 'message' => $e->getMessage()]);
         }
         if (!$data['regular']) {
@@ -58,6 +62,13 @@ final class CpfController extends Controller
 
     public static function service(\App\Core\App $app): CpfLookup
     {
+        $key = (string) $app->config->get('cpf.lookup_key', '');
+        $secret = (string) $app->config->get('cpf.lookup_secret', '');
+        if ($key !== '' && $secret !== '') {
+            // com Consumer Key/Secret o token é pedido e renovado sozinho (dura ~1 h)
+            $tokens = new SerproToken($key, $secret, (string) $app->config->get('cpf.token_url'), BASE_PATH . '/storage/private/cpf-token.json');
+            return new CpfLookup((string) $app->config->get('cpf.lookup_url', ''), static fn (bool $refresh): string => $tokens->get($refresh));
+        }
         return new CpfLookup((string) $app->config->get('cpf.lookup_url', ''), (string) $app->config->get('cpf.lookup_token', ''));
     }
 }

@@ -22,14 +22,23 @@ final class CpfLookup
     /** @var callable(string, string): array{0:int,1:string}  (url, token) => [status HTTP, corpo] */
     private $http;
 
-    public function __construct(private readonly string $url, private readonly string $token, ?callable $http = null, private readonly int $timeout = 10)
+    /** Detalhe técnico do último erro do provedor (para o log; nunca vai para o usuário). */
+    public ?string $lastError = null;
+
+    /** @param string|\Closure(bool): string $token token fixo, ou função que entrega o token (true = renovar) */
+    public function __construct(private readonly string $url, private readonly mixed $token, ?callable $http = null, private readonly int $timeout = 10)
     {
         $this->http = $http ?? [$this, 'curl'];
     }
 
+    private function token(bool $refresh = false): string
+    {
+        return $this->token instanceof \Closure ? (string) ($this->token)($refresh) : (string) $this->token;
+    }
+
     public function isConfigured(): bool
     {
-        return $this->url !== '' && $this->token !== '' && str_contains($this->url, '{cpf}') && str_starts_with($this->url, 'https://');
+        return $this->url !== '' && ($this->token instanceof \Closure || $this->token !== '') && str_contains($this->url, '{cpf}') && str_starts_with($this->url, 'https://');
     }
 
     /**
@@ -45,7 +54,16 @@ final class CpfLookup
         if (!$this->isConfigured()) {
             throw new RuntimeException('Consulta de CPF não configurada.');
         }
-        [$status, $body] = ($this->http)(str_replace('{cpf}', $cpf, $this->url), $this->token);
+        $url = str_replace('{cpf}', $cpf, $this->url);
+        $this->lastError = null;
+        [$status, $body] = ($this->http)($url, $this->token());
+        if (($status === 401 || $status === 403) && $this->token instanceof \Closure) {
+            // token vencido antes da hora: renova uma vez e tenta de novo
+            [$status, $body] = ($this->http)($url, $this->token(true));
+        }
+        if ($status < 200 || $status >= 300) {
+            $this->lastError = "HTTP {$status}: " . mb_substr($body, 0, 300);
+        }
 
         if ($status === 404) {
             throw new RuntimeException('CPF não encontrado na base da Receita Federal.');

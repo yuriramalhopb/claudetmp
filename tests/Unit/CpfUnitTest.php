@@ -88,4 +88,46 @@ final class CpfUnitTest extends TestCase
         $this->assertFalse((new CpfLookup('https://x.test/cpf', 't'))->isConfigured(), 'sem {cpf}');
         $this->assertFalse((new CpfLookup('https://x.test/{cpf}', ''))->isConfigured(), 'sem token');
     }
+
+    public function testTokenRenovadoQuandoOProvedorRecusa(): void
+    {
+        $tokens = [];
+        $http = function (string $url, string $token) use (&$tokens): array {
+            $tokens[] = $token;
+            return $token === 'novo' ? [200, '{"nome":"FULANO","nascimento":"01012000"}'] : [401, '{"code":"900901"}'];
+        };
+        $lookup = new CpfLookup('https://x.test/{cpf}', fn (bool $refresh): string => $refresh ? 'novo' : 'velho', $http);
+        $r = $lookup->lookup('52998224725');
+        $this->assertSame(['velho', 'novo'], $tokens, 'tenta, renova e tenta de novo');
+        $this->assertSame('Fulano', $r['name']);
+        $this->assertSame(null, $lookup->lastError);
+    }
+
+    public function testErroDoProvedorFicaNoDetalheParaOLog(): void
+    {
+        $lookup = $this->lookup(401, '{"code":"900902","message":"Missing Credentials"}');
+        $e = $this->assertThrows(fn () => $lookup->lookup('52998224725'));
+        $this->assertNotContains('900902', $e->getMessage(), 'usuário não vê o erro técnico');
+        $this->assertContains('900902', (string) $lookup->lastError);
+    }
+
+    public function testSerproTokenPedeComBasicEGuardaEmCache(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'tok');
+        @unlink($file);
+        $calls = [];
+        $http = function (string $url, string $auth) use (&$calls): array {
+            $calls[] = $auth;
+            return [200, '{"access_token":"abc' . count($calls) . '","expires_in":3600}'];
+        };
+        $t = new \App\Services\SerproToken('k', 's', 'https://x.test/token', $file, $http);
+        $this->assertSame('abc1', $t->get());
+        $this->assertSame('abc1', $t->get(), 'segunda chamada vem do cache');
+        $this->assertSame(1, count($calls));
+        $this->assertSame('Basic ' . base64_encode('k:s'), $calls[0]);
+        $this->assertSame('abc2', $t->get(true), 'refresh força novo token');
+        @unlink($file);
+        $bad = new \App\Services\SerproToken('k', 's', 'https://x.test/token', $file, fn () => [401, '{"error":"invalid_client"}']);
+        $this->assertThrows(fn () => $bad->get());
+    }
 }

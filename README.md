@@ -81,8 +81,11 @@ Validar os dígitos do CPF é grátis e já funciona. **Trazer nome e nascimento
 
 ```
 CPF_LOOKUP_URL=https://gateway.apiserpro.serpro.gov.br/consulta-cpf-df/v1/cpf/{cpf}
-CPF_LOOKUP_TOKEN=seu-token
+CPF_LOOKUP_KEY=seu-consumer-key
+CPF_LOOKUP_SECRET=seu-consumer-secret
 ```
+
+Com Consumer Key + Secret o site pede o token ao Serpro sozinho e renova quando vence (ele dura cerca de 1 hora; fica em `storage/private/cpf-token.json`). Para outro provedor, use `CPF_LOOKUP_TOKEN` com um token fixo. Se a consulta falhar, o motivo técnico vai para `storage/logs/app-*.log`.
 
 Sem essas variáveis o cadastro só valida o CPF. Detalhes: o provedor responde `{"nome", "nascimento", "situacao"}`; CPF que não está *Regular* não preenche nada; a consulta é limitada a 10 por hora por IP; se o CPF foi consultado, o servidor usa nome e nascimento da consulta (não o que veio editado no formulário); o CPF fica criptografado com a `APP_KEY` e só o hash HMAC é usado para impedir duplicado. Rode `php bin/install.php` para aplicar a migração `003_cpf.sql`.
 
