@@ -51,20 +51,19 @@
       return true;
     };
     const say = (text, ok) => { if (msg) { msg.textContent = text; msg.dataset.state = ok === undefined ? '' : (ok ? 'ok' : 'error'); } };
-    cpfInput.addEventListener('input', () => {
-      const d = digits();
-      cpfInput.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2');
-      if (d.length === 11) say(valid(d) ? 'CPF com formato válido.' : 'CPF inválido. Confira os números.', valid(d));
-    });
-    btn?.addEventListener('click', async () => {
+    let lastLookup = '';
+    const lookup = async (force) => {
       const d = digits();
       if (!valid(d)) { say('CPF inválido. Confira os números.', false); return; }
-      btn.disabled = true;
+      if (!force && d === lastLookup) return; // não gasta outra consulta para o mesmo CPF
+      lastLookup = d;
+      if (btn) btn.disabled = true;
       say('Consultando…');
       try {
         const body = new URLSearchParams({ cpf: d, _csrf: form.querySelector('input[name=_csrf]').value });
         const res = await fetch('/cpf/consultar', { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
         const data = await res.json();
+        if (digits() !== d) return; // o usuário já mudou o CPF enquanto consultava
         if (data.found) {
           const name = form.querySelector('input[name=name]');
           const birth = form.querySelector('input[name=birth_date]');
@@ -73,11 +72,19 @@
         }
         say(data.message || 'Não foi possível consultar.', data.found === true || (data.valid === true && res.ok));
       } catch (_) {
+        lastLookup = '';
         say('Não foi possível consultar agora. Preencha manualmente.', false);
       } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
       }
+    };
+    cpfInput.addEventListener('input', () => {
+      const d = digits();
+      cpfInput.value = d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2');
+      if (d.length === 11) lookup(false);
+      else if (d.length > 0) say('Opcional. Ao digitar o CPF completo, buscamos nome e data de nascimento.');
     });
+    btn?.addEventListener('click', () => lookup(true));
   }
 
   // Validação de tamanho de arquivo no navegador (o servidor valida de novo)

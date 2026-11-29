@@ -30,9 +30,9 @@
                 <label>CPF
                     <span class="input-row">
                         <input type="text" name="cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="<?= e(\App\Support\Cpf::format(old($old, 'cpf'))) ?>" data-cpf>
-                        <button class="btn btn-ghost" type="button" data-cpf-lookup>Buscar dados</button>
+                        <button class="btn btn-ghost" type="button" data-cpf-lookup>Buscar de novo</button>
                     </span>
-                    <small data-cpf-msg role="status" aria-live="polite">Opcional. Se o CPF for encontrado, preenchemos nome e data de nascimento.</small>
+                    <small data-cpf-msg role="status" aria-live="polite">Opcional. Ao digitar o CPF completo, buscamos nome e data de nascimento.</small>
                     <?= field_error($errors, 'cpf') ?>
                 </label>
             </fieldset>
