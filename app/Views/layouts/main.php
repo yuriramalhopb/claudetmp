@@ -49,13 +49,13 @@
             <a class="<?= active($currentPath, '/ranking') ?>" href="/ranking">Ranking</a>
             <a class="<?= active($currentPath, '/contato') ?>" href="/contato">Contato</a>
             <button class="link-btn install-btn" type="button" data-install hidden>📲 Instalar app</button>
-            <button class="link-btn push-btn" type="button" data-push-toggle hidden>🔔 Ativar avisos</button>
+            <button class="link-btn push-btn" type="button" data-push-toggle hidden title="Notificações no celular">🔔 <span class="push-label">Ativar avisos</span></button>
             <span class="nav-sep"></span>
             <?php if ($auth->check()): ?>
                 <?php if ($auth->isAdmin()): ?><a class="<?= active($currentPath, '/admin') ?>" href="/admin">Painel</a><?php endif; ?>
                 <a class="nav-user<?= active($currentPath, '/minha-conta') ?>" href="/minha-conta">
                     <img src="<?= e(avatar_url($auth->user())) ?>" alt="" width="28" height="28">
-                    <?= e(display_name($auth->user())) ?>
+                    <span><?= e(display_name($auth->user())) ?></span>
                 </a>
                 <form method="post" action="/sair" class="inline-form"><?= $csrf->field() ?><button class="link-btn" type="submit">Sair</button></form>
             <?php else: ?>

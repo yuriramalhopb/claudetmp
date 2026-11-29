@@ -65,7 +65,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
 .nav-toggle { display: none; background: none; border: 0; padding: 8px; cursor: pointer; }
 .nav-toggle span:not(.sr-only) { display: block; width: 24px; height: 2px; background: var(--text); margin: 5px 0; transition: .2s; }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   .nav-toggle { display: block; }
   .main-nav { display: none; position: absolute; top: 68px; left: 0; right: 0; flex-direction: column; align-items: stretch; background: var(--bg); border-bottom: 1px solid var(--line); padding: 1rem 16px; }
   .main-nav.is-open { display: flex; }
@@ -485,3 +485,12 @@ textarea { resize: vertical; }
 .badges li span { font-size: 1.15rem; }
 @media (max-width: 560px) { .podium { grid-template-columns: 1fr; } .podium-item.p1 { order: -1; } }
 .center-actions { justify-content: center; }
+
+/* Cabeçalho: marca nunca quebra; menu compacto em telas médias */
+.brand { white-space: nowrap; flex-shrink: 0; }
+.main-nav { flex-wrap: nowrap; }
+@media (max-width: 1180px) { .main-nav { flex-wrap: wrap; } }
+@media (min-width: 1181px) and (max-width: 1400px) { .main-nav > a, .main-nav .link-btn { padding: .4rem .5rem; font-size: .9rem; } }
+.main-nav > a, .main-nav .link-btn { white-space: nowrap; }
+.nav-user span { display: inline-block; max-width: 120px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+@media (min-width: 1181px) { .push-btn .push-label { display: none; } }
