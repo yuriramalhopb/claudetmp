@@ -6,6 +6,9 @@ plugins {
 def serverUrl = (project.findProperty('serverUrl') ?: System.getenv('SERVER_URL') ?: '').toString().trim()
 def shopName  = (project.findProperty('appName') ?: System.getenv('APP_NAME') ?: 'Barbearia').toString().trim()
 
+def appVersionCode = (project.findProperty('versionCode') ?: System.getenv('VERSION_CODE') ?: '1').toString().toInteger()
+def appVersionName = (project.findProperty('versionName') ?: System.getenv('VERSION_NAME') ?: '1.0.0').toString()
+
 android {
     namespace 'br.com.barbearia.app'
     compileSdk 34
@@ -14,8 +17,8 @@ android {
         applicationId 'br.com.barbearia.app'
         minSdk 24
         targetSdk 34
-        versionCode (project.findProperty('versionCode') ?: System.getenv('VERSION_CODE') ?: '1').toString().toInteger()
-        versionName (project.findProperty('versionName') ?: System.getenv('VERSION_NAME') ?: '1.0.0').toString()
+        versionCode appVersionCode
+        versionName appVersionName
         buildConfigField 'String', 'SERVER_URL', "\"${serverUrl.replace('"', '')}\""
         resValue 'string', 'app_name', shopName.replace('"', '').replace("'", "\\'")
     }
