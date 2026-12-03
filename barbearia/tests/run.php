@@ -196,7 +196,7 @@ ok(Messages::inQuietHours(strtotime('today 23:00')) && Messages::inQuietHours(st
 
 /* ------------------------------------------------------------------ */
 section('Provedores de WhatsApp (servidor falso)');
-$log = '/tmp/claude-0/mock-wa.log';
+$log = sys_get_temp_dir() . '/barbearia-mock-wa.log';
 @unlink($log);
 putenv('MOCK_LOG=' . $log);
 $mock = proc_open([PHP_BINARY, '-S', '127.0.0.1:8099', __DIR__ . '/mock-wa.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $mp, null, ['MOCK_LOG' => $log, 'PATH' => getenv('PATH')]);
