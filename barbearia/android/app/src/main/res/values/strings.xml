@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Avisos da barbearia</string>
+    <string name="channel_desc">Novos agendamentos, cancelamentos e remarcações</string>
+</resources>

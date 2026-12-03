@@ -1,0 +1,4 @@
+# Lembretes, avaliações, aniversários, reativação e envio da fila de WhatsApp (a cada minuto)
+* * * * * php /var/www/barbearia/bin/cron.php >/dev/null 2>&1
+# Backup diário do banco às 03:30 (mantém 14)
+30 3 * * * php /var/www/barbearia/bin/backup.php >/dev/null 2>&1

@@ -1,0 +1,17 @@
+/.env
+/storage/logs/*
+/storage/sessions/*
+/storage/cache/*
+/storage/backups/*
+/storage/installed.lock
+!/storage/**/.gitkeep
+/public/uploads/*
+!/public/uploads/.gitkeep
+!/public/uploads/.htaccess
+/android/build/
+/android/app/build/
+/android/.gradle/
+/android/local.properties
+/android/*.keystore
+*.jks
+.DS_Store

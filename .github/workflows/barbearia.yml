@@ -1,0 +1,102 @@
+name: Barbearia (testes + APK)
+
+on:
+  push:
+    paths:
+      - 'barbearia/**'
+      - '.github/workflows/barbearia.yml'
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: 'Endereço do servidor embutido no app (opcional, ex.: https://barbearia.seusite.com.br)'
+        required: false
+        default: ''
+      app_name:
+        description: 'Nome do app'
+        required: false
+        default: 'Barbearia'
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: barbearia_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot" --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: barbearia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, gd, mbstring, sodium, curl
+      - name: Sintaxe
+        run: find app bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Configurar .env
+        run: |
+          cat > .env <<ENV
+          APP_ENV=local
+          APP_DEBUG=1
+          APP_URL=http://127.0.0.1:8000
+          APP_KEY=$(php -r 'echo base64_encode(random_bytes(32));')
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_NAME=barbearia_test
+          DB_USER=root
+          DB_PASS=root
+          ENV
+      - name: Testes
+        run: php tests/run.php
+
+  apk:
+    runs-on: ubuntu-latest
+    needs: php
+    defaults:
+      run:
+        working-directory: barbearia/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Chave de assinatura (se cadastrada nos secrets)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          fi
+      - name: Compilar APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SERVER_URL: ${{ github.event.inputs.server_url || vars.SERVER_URL }}
+          APP_NAME: ${{ github.event.inputs.app_name || 'Barbearia' }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          if [ "${SIGNED:-}" = "1" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../barbearia.apk
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../barbearia.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barbearia-apk
+          path: barbearia/barbearia.apk
+          if-no-files-found: error

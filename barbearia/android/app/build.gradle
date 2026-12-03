@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// URL do servidor embutida no app (opcional). Ex.: ./gradlew assembleRelease -PserverUrl=https://barbearia.seusite.com.br
+def serverUrl = (project.findProperty('serverUrl') ?: System.getenv('SERVER_URL') ?: '').toString().trim()
+def shopName  = (project.findProperty('appName') ?: System.getenv('APP_NAME') ?: 'Barbearia').toString().trim()
+
+android {
+    namespace 'br.com.barbearia.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'br.com.barbearia.app'
+        minSdk 24
+        targetSdk 34
+        versionCode (project.findProperty('versionCode') ?: System.getenv('VERSION_CODE') ?: '1').toString().toInteger()
+        versionName (project.findProperty('versionName') ?: System.getenv('VERSION_NAME') ?: '1.0.0').toString()
+        buildConfigField 'String', 'SERVER_URL', "\"${serverUrl.replace('"', '')}\""
+        resValue 'string', 'app_name', shopName.replace('"', '').replace("'", "\\'")
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_FILE') && file(System.getenv('KEYSTORE_FILE')).exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

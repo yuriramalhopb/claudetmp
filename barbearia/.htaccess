@@ -1,0 +1,9 @@
+# Hospedagem compartilhada (Apache) com o domínio apontando para esta pasta:
+# manda tudo para public/ e bloqueia arquivos internos.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(\.env|app|bin|database|storage|tests|deploy|android)(/|$) - [F,L]
+  RewriteRule ^$ public/ [L]
+  RewriteRule (.*) public/$1 [L]
+</IfModule>
+Options -Indexes
