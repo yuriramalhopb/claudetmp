@@ -11,7 +11,7 @@
 <body class="login-body">
 <main class="login">
   <div class="login-brand">
-    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2 3 6v6c0 5.2 3.8 9.4 9 10 5.2-.6 9-4.8 9-10V6l-9-4Zm0 4.2 2.6 5.3 5.4.8-3.9 3.8.9 5.4L12 19l-5 2.5.9-5.4L4 12.3l5.4-.8L12 6.2Z" fill="currentColor"/></svg>
+    <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path d="M12 2 3 6v6c0 5.2 3.8 9.4 9 10 5.2-.6 9-4.8 9-10V6l-9-4Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z" fill="currentColor"/></svg>
     <div><strong>AlterarAD</strong><span>Gestão de perfil do Active Directory</span></div>
   </div>
   <form method="post" action="<?= e(url('/login')) ?>" class="card login-card" autocomplete="off">

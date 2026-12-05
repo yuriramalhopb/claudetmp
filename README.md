@@ -16,13 +16,15 @@ Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no pró
 | | |
 |---|---|
 | ![Painel](docs/screenshots/02-painel-claro.png) | ![Painel escuro](docs/screenshots/03b-painel-escuro.png) |
-| ![Painel 30 dias, filtro Segurança](docs/screenshots/03-painel-30-dias-seguranca.png) | ![Editar](docs/screenshots/06-editar-usuario.png) |
+| ![Painel 30 dias, atividade de segurança](docs/screenshots/03-painel-30-dias-seguranca.png) | ![Editar](docs/screenshots/06-editar-usuario.png) |
 | ![Auditoria](docs/screenshots/08-auditoria.png) | ![Notificações](docs/screenshots/09-notificacoes.png) |
 | ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3 editando conta protegida](docs/screenshots/11-n3-edita-conta-protegida.png) |
 
-**Painel "briefing"**: em vez de cartões de KPI, o topo é uma frase com os números do período (Hoje / 7 / 30 dias, comparando com o período anterior);
-abaixo, calendário de 6 meses, livro de ocorrências (filtros: tudo, alterações, falhas, segurança), lista **Atenção** (logins inválidos repetidos por IP,
-alterações fora do horário, contas muito alteradas, e-mails não entregues, gravações recusadas pelo AD), treemap dos atributos mais alterados e participação por operador.
+**Painel (console corporativo)**: cabeçalho azul-marinho com busca global, menu lateral (Monitoramento / Diretório / Governança) e, na tela, período
+Hoje / 7 / 30 dias com comparação ao período anterior. Faixa de **5 indicadores com tendência de 14 dias** (alterações, contas alteradas, falhas de gravação no AD,
+acessos suspeitos, avisos enviados), **gráfico de linha** de alterações × eventos de segurança, **estado do ambiente** (AD, integridade da auditoria, fila e modo
+de e-mail, destinatários), atributos mais alterados, operadores (N2/N3), **alertas e pontos de atenção** (logins inválidos repetidos por IP, alterações fora do
+horário, contas muito alteradas, gravações recusadas, e-mails não entregues) e tabela de **atividade recente** com filtros. Tema claro/escuro.
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 

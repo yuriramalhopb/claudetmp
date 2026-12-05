@@ -57,23 +57,75 @@ final class Stats
                          GROUP BY attribute ORDER BY value DESC LIMIT 9", [$w['start'], $w['end']]);
     }
 
-    /** @return list<array{sam:string,name:string,n:int}> */
+    /** @return list<array{sam:string,name:string,level:string,n:int,last:string}> */
     public static function operators(int $days): array
     {
         $w = self::window($days);
-        return Db::all("SELECT actor_sam sam, MAX(actor_name) name, COUNT(DISTINCT change_id) n FROM audit_log
-                         WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? AND created_at < ? GROUP BY actor_sam ORDER BY n DESC", [$w['start'], $w['end']]);
+        return Db::all("SELECT actor_sam sam, MAX(actor_name) name, MAX(actor_level) level, COUNT(DISTINCT change_id) n, MAX(created_at) last FROM audit_log
+                         WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? AND created_at < ? GROUP BY actor_sam ORDER BY n DESC LIMIT 6", [$w['start'], $w['end']]);
     }
 
-    /** @return array<string,int> data (Y-m-d) => alterações */
-    public static function calendar(int $weeks): array
+    /**
+     * Série do gráfico principal: por hora (Hoje) ou por dia. "security" = logins inválidos, bloqueios, acessos negados e falhas do AD.
+     * @return array{labels:list<string>,tips:list<string>,changes:list<int>,security:list<int>}
+     */
+    public static function series(int $days): array
     {
-        $from = date('Y-m-d', strtotime('sunday this week -' . ($weeks - 1) . ' weeks', strtotime('tomorrow') - 86400));
-        $out = [];
-        foreach (Db::all("SELECT DATE(created_at) d, COUNT(DISTINCT change_id) n FROM audit_log WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? GROUP BY d", [$from . ' 00:00:00']) as $r) {
-            $out[$r['d']] = (int) $r['n'];
+        $w = self::window($days);
+        $hourly = $days === 1;
+        $bucket = $hourly ? "DATE_FORMAT(created_at, '%Y-%m-%d %H')" : 'DATE(created_at)';
+        $rows = Db::all(
+            "SELECT {$bucket} b,
+                    COUNT(DISTINCT CASE WHEN action='usuario.alterado' AND result='ok' THEN change_id END) changes,
+                    SUM(action IN ('login.falha','login.bloqueado','acesso.negado','usuario.falha')) security
+               FROM audit_log WHERE created_at >= ? AND created_at < ? GROUP BY b",
+            [$w['start'], $w['end']]
+        );
+        $by = array_column($rows, null, 'b');
+        $out = ['labels' => [], 'tips' => [], 'changes' => [], 'security' => []];
+        if ($hourly) {
+            for ($h = 0; $h < 24; $h++) {
+                $key = date('Y-m-d') . ' ' . sprintf('%02d', $h);
+                $out['labels'][] = sprintf('%02dh', $h);
+                $out['tips'][] = date('d/m') . ' ' . sprintf('%02d', $h) . 'h';
+                $out['changes'][] = (int) ($by[$key]['changes'] ?? 0);
+                $out['security'][] = (int) ($by[$key]['security'] ?? 0);
+            }
+            return $out;
         }
-        return ['__from' => $from] + $out;
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $ts = strtotime("-{$i} day");
+            $key = date('Y-m-d', $ts);
+            $out['labels'][] = date('d/m', $ts);
+            $out['tips'][] = date('d/m/Y', $ts);
+            $out['changes'][] = (int) ($by[$key]['changes'] ?? 0);
+            $out['security'][] = (int) ($by[$key]['security'] ?? 0);
+        }
+        return $out;
+    }
+
+    /** Tendência dos últimos $n dias para os indicadores. @return array<string,list<int>> */
+    public static function spark(int $n = 14): array
+    {
+        $from = date('Y-m-d 00:00:00', strtotime('-' . ($n - 1) . ' day'));
+        $rows = Db::all(
+            "SELECT DATE(created_at) d,
+                    COUNT(DISTINCT CASE WHEN action='usuario.alterado' AND result='ok' THEN change_id END) changes,
+                    COUNT(DISTINCT CASE WHEN action='usuario.alterado' AND result='ok' THEN target_sam END) accounts,
+                    COUNT(DISTINCT CASE WHEN action='usuario.falha' THEN change_id END) fails,
+                    SUM(action IN ('login.falha','login.bloqueado','acesso.negado')) suspicious
+               FROM audit_log WHERE created_at >= ? GROUP BY d", [$from]);
+        $by = array_column($rows, null, 'd');
+        $mails = array_column(Db::all("SELECT DATE(sent_at) d, COUNT(*) n FROM mail_queue WHERE status='sent' AND sent_at >= ? GROUP BY d", [$from]), 'n', 'd');
+        $out = ['changes' => [], 'accounts' => [], 'fails' => [], 'suspicious' => [], 'mails' => []];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $d = date('Y-m-d', strtotime("-{$i} day"));
+            foreach (['changes', 'accounts', 'fails', 'suspicious'] as $k) {
+                $out[$k][] = (int) ($by[$d][$k] ?? 0);
+            }
+            $out['mails'][] = (int) ($mails[$d] ?? 0);
+        }
+        return $out;
     }
 
     /** O que merece olhar: cada item tem texto, gravidade e link. @return list<array{level:string,text:string,href:string}> */
