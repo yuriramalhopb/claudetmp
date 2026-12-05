@@ -16,12 +16,12 @@ final class DashboardController extends Controller
     public const FILTERS = ['all' => 'Tudo', 'alt' => 'Alterações', 'falha' => 'Falhas no AD', 'seg' => 'Segurança'];
     /** Modelos de painel disponíveis (todos usam os mesmos dados). */
     public const MODELS = [
-        'fluxo' => ['Fluxo', 'Diagrama Sankey, relógio de 24 h, mapa de calor e rastro'],
-        'terminal' => ['Terminal', 'Console de operações em texto, com barras ASCII e log ao vivo'],
-        'kanban' => ['Kanban', 'Colunas por tipo de ocorrência, com cartões'],
-        'bento' => ['Bento', 'Mosaico de blocos com números grandes e mini gráficos'],
-        'raias' => ['Raias', 'Uma raia por operador ao longo dos dias, com eventos de segurança'],
-        'planilha' => ['Planilha', 'Tabelas densas com barras e tendência dentro das células'],
+        'grafana' => ['Grafana', 'Painéis escuros de monitoramento: stat, série temporal, medidor e barras'],
+        'siem' => ['SIEM', 'Busca de eventos com histograma, campos filtráveis e lista de eventos brutos'],
+        'executivo' => ['Executivo', 'Relatório em formato de documento, imprimível, com texto e tabelas'],
+        'agenda' => ['Agenda', 'Semana em grade de horas, como calendário, com cada alteração no seu horário'],
+        'grafo' => ['Grafo', 'Rede radial entre operadores e contas alteradas'],
+        'tv' => ['Modo TV', 'Telão de sala de operações: blocos gigantes de status e faixa de eventos'],
     ];
 
     private const ALT = "action = 'usuario.alterado' AND id IN (SELECT MIN(id) FROM audit_log WHERE action='usuario.alterado' GROUP BY change_id)";
@@ -42,7 +42,8 @@ final class DashboardController extends Controller
     {
         $p = isset(self::PERIODS[$_GET['p'] ?? '']) ? (string) $_GET['p'] : '7';
         $f = isset(self::FILTERS[$_GET['f'] ?? '']) ? (string) $_GET['f'] : 'all';
-        $m = isset(self::MODELS[$_GET['modelo'] ?? '']) ? (string) $_GET['modelo'] : 'fluxo';
+        $m = isset(self::MODELS[$_GET['modelo'] ?? '']) ? (string) $_GET['modelo'] : 'grafana';
+        $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 80);
         $days = (int) $p;
 
         $where = match ($f) {
@@ -53,25 +54,20 @@ final class DashboardController extends Controller
         };
         $data = [
             'title' => 'Visão geral', 'nav' => 'dashboard', 'bare' => true, 'css' => 'models',
-            'p' => $p, 'f' => $f, 'm' => $m, 'days' => $days,
+            'p' => $p, 'f' => $f, 'm' => $m, 'q' => $q, 'days' => $days,
             'now' => Stats::summary($days), 'prev' => Stats::summary($days, 1),
             'attention' => Stats::attention($days), 'rec' => Stats::recipients(),
             'ad' => Stats::adCounts(), 'adOnline' => DirectoryFactory::get()->ping(), 'chain' => Audit::verify(),
             'queue' => (int) Db::val("SELECT COUNT(*) FROM mail_queue WHERE status <> 'sent'"),
-            'feed' => $this->feed($where, $m === 'terminal' ? 14 : 9),
+            'feed' => $this->feed($where, 9),
         ];
         $data += match ($m) {
-            'fluxo' => ['flow' => Sankey::build(Stats::flows($days)), 'hours' => Stats::hours($days), 'heat' => Stats::heat(30)],
-            'terminal' => ['attrs' => Stats::attributes($days), 'ops' => Stats::operators($days), 'hours' => Stats::hours($days)],
-            'kanban' => ['cols' => [
-                'alt' => $this->feed(self::ALT, 5),
-                'falha' => $this->feed("action IN ('usuario.falha','usuario.alterar')", 5),
-                'seg' => $this->feed("action IN ('login.falha','login.bloqueado','acesso.negado')", 5),
-                'off' => $this->feed('(' . self::ALT . ') AND (HOUR(created_at) < 7 OR HOUR(created_at) >= 20 OR DAYOFWEEK(created_at) IN (1,7))', 5),
-            ]],
-            'bento' => ['attrs' => Stats::attributes($days), 'ops' => Stats::operators($days), 'series' => Stats::series($days), 'hours' => Stats::hours($days), 'spark' => Stats::spark(14)],
-            'raias' => ['lanes' => Stats::lanes($days === 30 ? 30 : 14)],
-            'planilha' => ['attrs' => Stats::attributes($days), 'ops' => Stats::operators($days), 'lanes' => Stats::lanes(14), 'spark' => Stats::spark(14)],
+            'grafana' => ['attrs' => Stats::attributes($days), 'ops' => Stats::operators($days), 'series' => Stats::series($days), 'spark' => Stats::spark(14), 'hours' => Stats::hours($days)],
+            'siem' => ['hist' => Stats::histogram($days, $q), 'facets' => Stats::facets($days, $q), 'ev' => Stats::events($days, $q, 30)],
+            'executivo' => ['attrs' => Stats::attributes($days), 'ops' => Stats::operators($days), 'hours' => Stats::hours($days), 'series' => Stats::series($days)],
+            'agenda' => ['grid' => Stats::timegrid(7)],
+            'grafo' => ['flows' => Stats::flows($days)],
+            'tv' => ['spark' => Stats::spark(14)],
         };
         $this->view('dashboard/' . $m, $data);
     }

@@ -201,6 +201,81 @@ final class Stats
         return ['days' => $days, 'ops' => array_slice(array_values($ops), 0, 8), 'sec' => array_map(static fn($d) => (int) ($sec[$d] ?? 0), $days)];
     }
 
+    /** @return array{0:string,1:list<string>} trecho SQL e parâmetros da busca livre (modelo SIEM) */
+    public static function qwhere(string $q): array
+    {
+        $q = trim($q);
+        if ($q === '') {
+            return ['', []];
+        }
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+        return [' AND (actor_sam LIKE ? OR target_sam LIKE ? OR action LIKE ? OR ip LIKE ? OR result LIKE ? OR attribute LIKE ?)', array_fill(0, 6, $like)];
+    }
+
+    /** Histograma de todos os eventos por resultado. @return array{labels:list<string>,tips:list<string>,ok:list<int>,erro:list<int>,negado:list<int>} */
+    public static function histogram(int $days, string $q = ''): array
+    {
+        $w = self::window($days);
+        [$qs, $qp] = self::qwhere($q);
+        $hourly = $days === 1;
+        $bucket = $hourly ? "DATE_FORMAT(created_at, '%Y-%m-%d %H')" : 'DATE(created_at)';
+        $rows = Db::all("SELECT {$bucket} b, result r, COUNT(*) c FROM audit_log WHERE created_at >= ? AND created_at < ?{$qs} GROUP BY b, r", array_merge([$w['start'], $w['end']], $qp));
+        $by = [];
+        foreach ($rows as $r) {
+            $by[$r['b']][$r['r']] = (int) $r['c'];
+        }
+        $out = ['labels' => [], 'tips' => [], 'ok' => [], 'erro' => [], 'negado' => []];
+        $n = $hourly ? 24 : $days;
+        for ($i = 0; $i < $n; $i++) {
+            if ($hourly) {
+                $key = date('Y-m-d') . ' ' . sprintf('%02d', $i);
+                $out['labels'][] = sprintf('%02dh', $i);
+                $out['tips'][] = date('d/m') . ' ' . sprintf('%02d', $i) . 'h';
+            } else {
+                $ts = strtotime('-' . ($days - 1 - $i) . ' day');
+                $key = date('Y-m-d', $ts);
+                $out['labels'][] = date('d/m', $ts);
+                $out['tips'][] = date('d/m/Y', $ts);
+            }
+            foreach (['ok', 'erro', 'negado'] as $k) {
+                $out[$k][] = (int) ($by[$key][$k] ?? 0);
+            }
+        }
+        return $out;
+    }
+
+    /** Valores mais frequentes por campo. @return array<string,list<array{v:string,c:int}>> */
+    public static function facets(int $days, string $q = ''): array
+    {
+        $w = self::window($days);
+        [$qs, $qp] = self::qwhere($q);
+        $out = [];
+        foreach (['action', 'result', 'actor_sam', 'target_sam', 'ip'] as $f) {
+            $out[$f] = array_map(static fn($r) => ['v' => (string) $r['v'], 'c' => (int) $r['c']],
+                Db::all("SELECT {$f} v, COUNT(*) c FROM audit_log WHERE created_at >= ? AND created_at < ? AND {$f} IS NOT NULL AND {$f} <> ''{$qs} GROUP BY {$f} ORDER BY c DESC LIMIT 6", array_merge([$w['start'], $w['end']], $qp)));
+        }
+        return $out;
+    }
+
+    /** Eventos da janela (busca livre opcional). @return array{rows:list<array<string,mixed>>,total:int} */
+    public static function events(int $days, string $q, int $limit): array
+    {
+        $w = self::window($days);
+        [$qs, $qp] = self::qwhere($q);
+        $p = array_merge([$w['start'], $w['end']], $qp);
+        return ['rows' => Db::all("SELECT * FROM audit_log WHERE created_at >= ? AND created_at < ?{$qs} ORDER BY id DESC LIMIT {$limit}", $p),
+                'total' => (int) Db::val("SELECT COUNT(*) FROM audit_log WHERE created_at >= ? AND created_at < ?{$qs}", $p)];
+    }
+
+    /** Eventos relevantes dos últimos $n dias com hora, para a agenda semanal. */
+    public static function timegrid(int $n): array
+    {
+        $from = date('Y-m-d 00:00:00', strtotime('-' . ($n - 1) . ' day'));
+        return Db::all("SELECT created_at, action, result, actor_sam, actor_name, target_sam, attribute, change_id FROM audit_log
+                         WHERE created_at >= ? AND ((action='usuario.alterado' AND result='ok') OR action IN ('login.falha','login.bloqueado','acesso.negado','usuario.falha'))
+                         ORDER BY created_at", [$from]);
+    }
+
     /** O que merece olhar: cada item tem texto, gravidade e link. @return list<array{level:string,text:string,href:string}> */
     public static function attention(int $days): array
     {

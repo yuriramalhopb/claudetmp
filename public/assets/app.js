@@ -30,6 +30,9 @@
   document.addEventListener('focusout', function () { tip.hidden = true; });
   document.addEventListener('mouseleave', function () { tip.hidden = true; });
 
+  // imprimir / salvar PDF (relatório executivo)
+  document.querySelectorAll('[data-print]').forEach(function (a) { a.addEventListener('click', function (ev) { ev.preventDefault(); window.print(); }); });
+
   // confirmação em ações destrutivas
   document.querySelectorAll('form[data-confirm]').forEach(function (f) {
     f.addEventListener('submit', function (ev) { if (!confirm(f.getAttribute('data-confirm'))) ev.preventDefault(); });

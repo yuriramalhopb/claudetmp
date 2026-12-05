@@ -24,14 +24,14 @@ Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no pró
 
 | Modelo | O que é |
 |---|---|
-| `fluxo` (padrão) | frase-resumo, diagrama Sankey operador → atributo → conta, relógio de 24 h, mapa de calor atributo × dia e rastro vertical |
-| `terminal` | console em texto: contadores, barras ASCII, histograma por hora, estado do ambiente e log ao vivo |
-| `kanban` | quatro colunas (gravadas, recusadas pelo AD, segurança, fora do horário) com cartões |
-| `bento` | mosaico de blocos: número grande com tendência, rosca de atributos, barras por dia/hora, operadores, ambiente |
-| `raias` | uma raia por operador ao longo dos dias (tamanho = quantidade), fim de semana sombreado e raia de segurança |
-| `planilha` | tabelas densas estilo planilha, com barras e tendência de 14 dias dentro das células |
+| `grafana` (padrão) | painéis escuros de monitoramento: stat com limite de cor, série temporal com legenda mín/máx/média, medidor de horas fora do expediente, barras de atributos |
+| `siem` | busca de eventos (`q=`), histograma empilhado por resultado, campos filtráveis com contagem e lista de eventos brutos `chave=valor` com detalhe expansível |
+| `executivo` | relatório em formato de documento (resumo em texto, tabelas, pontos de atenção, conformidade e parecer); botão para imprimir / salvar PDF |
+| `agenda` | semana em grade de horas, como calendário: cada alteração no dia e hora em que ocorreu, horário comercial destacado |
+| `grafo` | rede radial: operadores no centro, contas alteradas ao redor, espessura = quantidade |
+| `tv` | telão de sala de operações: blocos gigantes de status (verde/âmbar/vermelho), relógio e faixa de eventos ao vivo |
 
-Prints de todos (claro e escuro) em `docs/screenshots/modelos/`, junto com os três painéis anteriores (`antigo-*`), que não estão mais no código. Tudo é SVG gerado no servidor, sem bibliotecas JS.
+Prints (claro e escuro) em `docs/screenshots/modelos/`. Tudo é SVG gerado no servidor, sem bibliotecas JS. Os modelos anteriores (fluxo/Sankey, terminal, kanban, bento, raias, planilha) estão no histórico do git.
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 
