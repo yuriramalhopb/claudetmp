@@ -43,8 +43,6 @@ services:
       MAIL_DRIVER: log
       MAIL_LOG_DIR: /tmp/mails
       PROTECTED_USERS: administrator,krbtgt,guest
-    volumes:
-      - ./storage/mails:/tmp/mails   # e-mails do modo log aparecem como .eml na sua pasta storage/mails
 
 volumes:
   dbdata:

@@ -12,6 +12,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - route.yaml
+  - cronjob-mail.yaml
   # MySQL dentro do cluster (opcional). Para MySQL externo, comente esta linha e ajuste DB_HOST no configmap.yaml.
   - mysql/mysql.yaml
 secretGenerator:

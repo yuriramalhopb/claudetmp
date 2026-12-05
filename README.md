@@ -58,7 +58,7 @@ oc start-build alterarad --follow                           # builda a imagem no
 oc get route alterarad -o jsonpath='{.spec.host}'           # copie para APP_URL (https://...) e: oc rollout restart deploy/alterarad
 ```
 
-O que vem pronto: BuildConfig + ImageStream, Deployment com 2 réplicas (initContainer que migra o banco, probes `/healthz` e `/readyz`, roda sob a SCC `restricted-v2`, sem root), Route com TLS edge e redirecionamento HTTPS, ConfigMap/Secret, PodDisruptionBudget e MySQL opcional com volume (`openshift/mysql/`; para MySQL externo, tire-o do `kustomization.yaml` e ajuste `DB_HOST`).
+O que vem pronto: BuildConfig + ImageStream, CronJob que reenvia e-mails pendentes a cada 5 min, Deployment com 2 réplicas (initContainer que migra o banco, probes `/healthz` e `/readyz`, roda sob a SCC `restricted-v2`, sem root), Route com TLS edge e redirecionamento HTTPS, ConfigMap/Secret, PodDisruptionBudget e MySQL opcional com volume (`openshift/mysql/`; para MySQL externo, tire-o do `kustomization.yaml` e ajuste `DB_HOST`).
 Sessões ficam no MySQL (`SESSION_DRIVER=db`), então escalar réplicas não derruba login. O pod egressa para o AD (636) e SMTP: libere no firewall/EgressNetworkPolicy se houver. Em produção, aplique também `database/grants.sql` (o usuário da app não pode alterar a trilha de auditoria) e prefira MySQL gerenciado.
 
 ## O que o sistema faz

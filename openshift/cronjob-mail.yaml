@@ -1,0 +1,34 @@
+# Reenvia e-mails pendentes (fila mail_queue) a cada 5 minutos.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: alterarad-send-mail
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: send-mail
+              image: alterarad:latest
+              command: ["php", "bin/send-mail.php"]
+              envFrom:
+                - configMapRef: {name: alterarad-config}
+                - secretRef: {name: alterarad-secret}
+              env:
+                - {name: MAIL_LOG_DIR, value: /tmp/mails}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {memory: 192Mi}
