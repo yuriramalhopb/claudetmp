@@ -84,7 +84,7 @@ foreach ($weights as $k => $w) { $bag = array_merge($bag, array_fill(0, $w, $k))
 $sams = array_column(Db::all('SELECT sam FROM demo_ad_users WHERE sam NOT IN ("carla.nunes","marcos.teixeira")'), 'sam');
 
 $mailIns = Db::pdo()->prepare("INSERT INTO mail_queue (change_id, event, to_addrs, bcc_addrs, subject, body_html, body_text, status, attempts, created_at, sent_at) VALUES (?,?,?,?,?,?,?,'sent',1,?,?)");
-for ($d = 29; $d >= 0; $d--) {
+for ($d = 209; $d >= 0; $d--) {
     $day = strtotime("-{$d} day");
     $weekend = in_array((int) date('w', $day), [0, 6], true);
     $n = $weekend ? (mt_rand(0, 9) < 2 ? 1 : 0) : mt_rand(1, 6) + ($d % 9 === 0 ? 3 : 0);

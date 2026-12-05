@@ -6,6 +6,7 @@
 <?php endif; ?>
 <section class="card">
   <form method="get" class="filters">
+    <?php if ($f['off']): ?><input type="hidden" name="off" value="1"><?php endif; ?>
     <label>Buscar<input name="q" value="<?= e($f['q']) ?>" placeholder="logon, atributo, valor, justificativa ou protocolo"></label>
     <label>Evento<select name="action"><option value="">Todos</option>
       <?php foreach ($actions as $k => $v): ?><option value="<?= e($k) ?>"<?= $f['action'] === $k ? ' selected' : '' ?>><?= e($v) ?></option><?php endforeach; ?></select></label>
@@ -15,6 +16,7 @@
     <label>Até<input type="date" name="to" value="<?= e($f['to']) ?>"></label>
     <div class="row-actions"><button class="btn btn-primary" type="submit">Filtrar</button></div>
   </form>
+  <?php if ($f['off']): ?><p><span class="chip warn">Somente fora do horário comercial</span> <a class="small" href="<?= e(url('/auditoria')) ?>">limpar</a></p><?php endif; ?>
   <div class="card-h"><h2><?= number_format($total, 0, ',', '.') ?> registro(s)</h2>
     <span class="row-actions">
       <a class="btn btn-sm" href="?<?= e(http_build_query(array_filter($f) + ['verificar' => 1])) ?>">Verificar integridade</a>

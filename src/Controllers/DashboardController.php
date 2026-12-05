@@ -11,27 +11,39 @@ use App\Services\Stats;
 
 final class DashboardController extends Controller
 {
+    public const PERIODS = ['1' => 'Hoje', '7' => '7 dias', '30' => '30 dias'];
+    public const FILTERS = ['all' => 'Tudo', 'alt' => 'Alterações', 'falha' => 'Falhas no AD', 'seg' => 'Segurança'];
+    public const CAL_WEEKS = 30;
+
     public function index(): void
     {
-        $feed = Db::all("SELECT * FROM audit_log WHERE action NOT IN ('logout','usuario.consultado') AND (action <> 'usuario.alterado' OR id IN (SELECT MIN(id) FROM audit_log WHERE action='usuario.alterado' GROUP BY change_id))
-                          ORDER BY id DESC LIMIT 9");
-        foreach ($feed as &$f) {
-            if ($f['action'] === 'usuario.alterado') {
-                $f['attrs'] = implode(', ', array_map([AttributeCatalog::class, 'label'], array_column(Db::all('SELECT attribute FROM audit_log WHERE change_id = ? ORDER BY id', [$f['change_id']]), 'attribute')));
+        $p = isset(self::PERIODS[$_GET['p'] ?? '']) ? (string) $_GET['p'] : '7';
+        $f = isset(self::FILTERS[$_GET['f'] ?? '']) ? (string) $_GET['f'] : 'all';
+        $days = (int) $p;
+
+        $where = match ($f) {
+            'alt' => "action = 'usuario.alterado' AND id IN (SELECT MIN(id) FROM audit_log WHERE action='usuario.alterado' GROUP BY change_id)",
+            'falha' => "action IN ('usuario.falha','usuario.alterar')",
+            'seg' => "action IN ('login.falha','login.bloqueado','acesso.negado')",
+            default => "(action = 'usuario.alterado' AND id IN (SELECT MIN(id) FROM audit_log WHERE action='usuario.alterado' GROUP BY change_id))
+                        OR action IN ('usuario.falha','usuario.alterar','login.falha','login.bloqueado','acesso.negado','destinatario.criado','destinatario.alterado','destinatario.removido')",
+        };
+        $feed = Db::all("SELECT * FROM audit_log WHERE {$where} ORDER BY id DESC LIMIT 9");
+        foreach ($feed as &$r) {
+            if ($r['action'] === 'usuario.alterado') {
+                $r['attrs'] = array_map([AttributeCatalog::class, 'label'], array_column(Db::all('SELECT attribute FROM audit_log WHERE change_id = ? ORDER BY id', [$r['change_id']]), 'attribute'));
             }
         }
-        unset($f);
+        unset($r);
+
         $this->view('dashboard/index', [
-            'title' => 'Painel',
-            'nav' => 'dashboard',
-            'kpi' => Stats::kpis(),
-            'ad' => Stats::adCounts(),
-            'daily' => Stats::daily(14),
-            'topAttrs' => Stats::topAttributes(6),
-            'heat' => Stats::heatmap(),
-            'ops' => Stats::topOperators(5),
-            'chain' => Audit::verify(),
-            'adOnline' => DirectoryFactory::get()->ping(),
+            'title' => 'Painel', 'nav' => 'dashboard', 'bare' => true,
+            'p' => $p, 'f' => $f, 'days' => $days,
+            'now' => Stats::summary($days), 'prev' => Stats::summary($days, 1),
+            'cal' => Stats::calendar(self::CAL_WEEKS),
+            'attrs' => Stats::attributes($days), 'ops' => Stats::operators($days),
+            'attention' => Stats::attention($days), 'rec' => Stats::recipients(),
+            'ad' => Stats::adCounts(), 'adOnline' => DirectoryFactory::get()->ping(), 'chain' => Audit::verify(),
             'feed' => $feed,
         ]);
     }

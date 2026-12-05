@@ -15,9 +15,14 @@ O pertencimento é lido **no próprio AD** (inclusive grupos aninhados, `LDAP_MA
 
 | | |
 |---|---|
-| ![Painel](docs/screenshots/02-painel-escuro.png) | ![Painel claro](docs/screenshots/03-painel-claro.png) |
-| ![Editar](docs/screenshots/06-editar-usuario.png) | ![Auditoria](docs/screenshots/08-auditoria.png) |
-| ![Notificações](docs/screenshots/09-notificacoes.png) | ![E-mail](docs/screenshots/10-email-recebido.png) |
+| ![Painel](docs/screenshots/02-painel-claro.png) | ![Painel escuro](docs/screenshots/03b-painel-escuro.png) |
+| ![Painel 30 dias, filtro Segurança](docs/screenshots/03-painel-30-dias-seguranca.png) | ![Editar](docs/screenshots/06-editar-usuario.png) |
+| ![Auditoria](docs/screenshots/08-auditoria.png) | ![Notificações](docs/screenshots/09-notificacoes.png) |
+| ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3](docs/screenshots/11-n3-somente-leitura.png) |
+
+**Painel "briefing"**: em vez de cartões de KPI, o topo é uma frase com os números do período (Hoje / 7 / 30 dias, comparando com o período anterior);
+abaixo, calendário de 6 meses, livro de ocorrências (filtros: tudo, alterações, falhas, segurança), lista **Atenção** (logins inválidos repetidos por IP,
+alterações fora do horário, contas muito alteradas, e-mails não entregues, gravações recusadas pelo AD), treemap dos atributos mais alterados e participação por operador.
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, visão do N3 (somente leitura, e-mails mascarados) e acesso negado.
 

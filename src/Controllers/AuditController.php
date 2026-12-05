@@ -30,8 +30,11 @@ final class AuditController extends Controller
         }
         if (($q = $this->input('q')) !== '') {
             $like = '%' . addcslashes($q, '%_\\') . '%';
-            $w[] = '(actor_sam LIKE ? OR target_sam LIKE ? OR attribute LIKE ? OR change_id = ? OR reason LIKE ? OR old_value LIKE ? OR new_value LIKE ?)';
-            array_push($p, $like, $like, $like, $q, $like, $like, $like);
+            $w[] = '(actor_sam LIKE ? OR target_sam LIKE ? OR attribute LIKE ? OR change_id = ? OR reason LIKE ? OR old_value LIKE ? OR new_value LIKE ? OR ip = ?)';
+            array_push($p, $like, $like, $like, $q, $like, $like, $like, $q);
+        }
+        if ($this->input('off') === '1') {
+            $w[] = '(HOUR(created_at) < 7 OR HOUR(created_at) >= 20 OR DAYOFWEEK(created_at) IN (1,7))';
         }
         foreach (['from' => '>=', 'to' => '<='] as $k => $op) {
             $d = $this->input($k);
@@ -52,7 +55,7 @@ final class AuditController extends Controller
         $rows = Db::all("SELECT * FROM audit_log WHERE {$where} ORDER BY id DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE), $params);
         $this->view('audit/index', [
             'title' => 'Auditoria', 'nav' => 'audit', 'rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages,
-            'f' => ['q' => $this->input('q'), 'action' => $this->input('action'), 'result' => $this->input('result'), 'from' => $this->input('from'), 'to' => $this->input('to')],
+            'f' => ['q' => $this->input('q'), 'action' => $this->input('action'), 'result' => $this->input('result'), 'from' => $this->input('from'), 'to' => $this->input('to'), 'off' => $this->input('off') === '1' ? '1' : ''],
             'chain' => isset($_GET['verificar']) ? Audit::verify() : null, 'actions' => self::ACTIONS,
         ]);
     }

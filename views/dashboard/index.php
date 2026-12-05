@@ -1,129 +1,172 @@
 <?php
+use App\Controllers\DashboardController as D;
 use App\Directory\AttributeCatalog;
+use App\Services\Treemap;
 
-$initials = static fn(string $n): string => mb_strtoupper(mb_substr($n, 0, 1) . mb_substr((string) strrchr(' ' . $n, ' '), 1, 1));
+$pl = static fn(int $n, string $one, string $many): string => $n . ' ' . ($n === 1 ? $one : $many);
+$phrase = ['1' => 'Hoje', '7' => 'Nos últimos 7 dias', '30' => 'Nos últimos 30 dias'][$p];
+$prevPhrase = ['1' => 'ontem', '7' => 'nos 7 dias anteriores', '30' => 'nos 30 dias anteriores'][$p];
+$dow = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+$mon = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+$mon3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+$today = strtotime('today');
+$delta = static function (int $a, int $b) use ($prevPhrase): string {
+    $d = $a - $b;
+    return $d === 0 ? "= igual a {$prevPhrase} ({$b})" : ($d > 0 ? "▲ {$d} a mais que {$prevPhrase} ({$b})" : '▼ ' . abs($d) . " a menos que {$prevPhrase} ({$b})");
+};
 
-// ---------- gráfico de colunas empilhadas (14 dias) ----------
-$W = 640; $H = 300; $L = 30; $B = 26; $T = 8; $R = 4;
-$maxTotal = max(4, ...array_map(static fn($d) => $d['changes'] + $d['errors'] + $d['denied'], $daily));
-$step = $maxTotal <= 8 ? 2 : (int) ceil($maxTotal / 4 / 5) * 5;
-$yMax = (int) ceil($maxTotal / $step) * $step;
-$plotH = $H - $B - $T;
-$band = ($W - $L - $R) / count($daily);
-$bw = min(28, $band - 10);
-$y = static fn(float $v): float => $T + $plotH - ($v / $yMax) * $plotH;
-$series = [['changes', 'bar-1', 'Alterações'], ['errors', 'bar-2', 'Falhas no AD'], ['denied', 'bar-3', 'Acessos negados']];
+// ---------- calendário ----------
+$cellP = 16; $cell = 13; $lx = 26; $ty = 14;
+$calFrom = strtotime($cal['__from']); unset($cal['__from']);
+$maxCal = max(1, ...array_values($cal ?: [0]));
+$lvl = static fn(int $n, int $max): string => $n === 0 ? 'h0' : 'h' . min(4, max(1, (int) ceil($n / $max * 4)));
+$calTotal = array_sum($cal);
 
-// ---------- mapa de calor ----------
-$maxHeat = max(1, ...array_map('max', $heat));
-$lvl = static fn(int $n): string => $n === 0 ? 'h0' : 'h' . min(4, max(1, (int) ceil($n / $maxHeat * 4)));
-$dows = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-$order = [1, 2, 3, 4, 5, 6, 0];
+// ---------- treemap ----------
+$TW = 440; $TH = 250;
+$tiles = Treemap::layout(array_map(static fn($r) => ['label' => AttributeCatalog::label($r['label']), 'value' => (int) $r['value']], $attrs), 0, 0, $TW, $TH);
+$maxTile = max(1, ...array_column($tiles ?: [['value' => 1]], 'value'));
 
-$maxAttr = max(1, ...array_map(static fn($r) => (int) $r['n'], $topAttrs ?: [['n' => 1]]));
+// ---------- operadores ----------
+$opsTotal = max(1, array_sum(array_column($ops, 'n')));
+$shown = array_slice($ops, 0, 4);
+if (count($ops) > 4) {
+    $shown[] = ['sam' => '', 'name' => 'Outros', 'n' => array_sum(array_column(array_slice($ops, 4), 'n'))];
+}
+
 $titles = [
-    'usuario.alterado' => 'alterou', 'usuario.falha' => 'falhou ao gravar', 'usuario.alterar' => 'teve alteração negada em', 'login.ok' => 'entrou', 'login.falha' => 'errou a senha',
-    'login.bloqueado' => 'foi bloqueado no login', 'acesso.negado' => 'teve acesso negado', 'destinatario.criado' => 'adicionou destinatário', 'destinatario.alterado' => 'alterou destinatário',
-    'destinatario.removido' => 'removeu destinatário', 'email.teste' => 'enviou e-mail de teste', 'auditoria.exportada' => 'exportou a auditoria',
+    'usuario.alterado' => 'alterou', 'usuario.falha' => 'não conseguiu gravar', 'usuario.alterar' => 'teve a alteração negada em',
+    'destinatario.criado' => 'adicionou o destinatário', 'destinatario.alterado' => 'alterou o destinatário', 'destinatario.removido' => 'removeu o destinatário',
 ];
-$glyph = static fn(array $r): string => match (true) {
-    $r['result'] === 'erro' => '!', $r['result'] === 'negado' => '⊘', $r['action'] === 'usuario.alterado' => '✎', str_starts_with($r['action'], 'destinatario') => '✉', default => '●',
+$dayLabel = static function (string $dt) use ($dow, $today): string {
+    $d = strtotime(substr($dt, 0, 10));
+    $diff = (int) round(($today - $d) / 86400);
+    return $diff === 0 ? 'Hoje' : ($diff === 1 ? 'Ontem' : date('d/m', $d) . ' · ' . $dow[(int) date('w', $d)]);
 };
 ?>
-<section class="card status-strip" aria-label="Estado do sistema">
-  <span class="chip <?= $adOnline ? 'ok' : 'erro' ?>"><?= $adOnline ? '✓ AD conectado' : '✕ AD fora do ar' ?></span>
-  <span class="chip <?= $chain['ok'] ? 'ok' : 'erro' ?>"><?= $chain['ok'] ? '✓ Trilha de auditoria íntegra (' . number_format($chain['checked'], 0, ',', '.') . ' registros)' : '✕ Trilha ADULTERADA no registro #' . (int) $chain['broken_id'] ?></span>
-  <span class="chip <?= $kpi['mail_pending'] ? 'warn' : 'ok' ?>"><?= $kpi['mail_pending'] ? '! ' . $kpi['mail_pending'] . ' e-mail(s) na fila' : '✓ Fila de e-mails vazia' ?></span>
-  <span class="chip info">E-mail: <?= e(env('MAIL_DRIVER', 'log') === 'smtp' ? 'SMTP' : 'modo log') ?></span>
-  <?php if (!$kpi['rec_visible'] && !$kpi['rec_hidden']): ?><span class="chip erro">✕ Nenhum destinatário cadastrado</span><?php endif; ?>
+<section class="hero">
+  <div class="hero-top">
+    <div class="hero-date"><?= e(ucfirst($dow[(int) date('w')]) . ', ' . date('j') . ' de ' . $mon[(int) date('n') - 1] . ' de ' . date('Y')) ?></div>
+    <nav class="seg" aria-label="Período">
+      <?php foreach (D::PERIODS as $k => $label): ?><a href="?<?= e(http_build_query(['p' => $k, 'f' => $f])) ?>" class="<?= (string) $k === $p ? 'on' : '' ?>"><?= e($label) ?></a><?php endforeach; ?>
+    </nav>
+  </div>
+  <h2>
+    <?php if ($now['changes'] === 0): ?>
+      <?= e($phrase) ?>, <span class="n">ninguém</span> alterou nenhuma conta.
+    <?php else: ?>
+      <?= e($phrase) ?>, o time N2 fez <span class="n"><?= e($pl($now['changes'], 'alteração', 'alterações')) ?></span> em <span class="n"><?= e($pl($now['accounts'], 'conta', 'contas')) ?></span>.
+    <?php endif; ?>
+    <?php if ($now['fails'] === 0): ?>O AD <span class="n ok">não recusou</span> nenhuma gravação<?php else: ?>O AD <span class="n bad">recusou <?= e($pl($now['fails'], 'gravação', 'gravações')) ?></span><?php endif; ?>
+    e houve <span class="n<?= $now['suspicious'] ? ' bad' : ' ok' ?>"><?= e($pl($now['suspicious'], 'tentativa suspeita', 'tentativas suspeitas')) ?></span> de acesso.
+  </h2>
+  <div class="hero-sub">
+    <span class="delta">Alterações <?= e($delta($now['changes'], $prev['changes'])) ?></span>
+    <span class="chip <?= $adOnline ? 'ok' : 'erro' ?>"><?= $adOnline ? '✓ AD conectado' : '✕ AD fora do ar' ?> · <?= number_format($ad['enabled'], 0, ',', '.') ?> ativos</span>
+    <span class="chip <?= $chain['ok'] ? 'ok' : 'erro' ?>"><?= $chain['ok'] ? '✓ Auditoria íntegra · ' . number_format($chain['checked'], 0, ',', '.') . ' registros' : '✕ Auditoria ADULTERADA no #' . (int) $chain['broken_id'] ?></span>
+    <span class="chip info">✉ <?= $now['mails'] ?> aviso(s) enviado(s) · <?= $rec['visible'] ?> visível(is) + <?= $rec['hidden'] ?> oculto(s)</span>
+  </div>
 </section>
 
-<div class="grid g-kpi">
-  <div class="card kpi"><i class="k-bar"></i><div class="k-label">Alterações hoje</div><div class="k-val"><?= $kpi['today'] ?></div><div class="k-sub"><?= $kpi['week'] ?> nos últimos 7 dias</div></div>
-  <div class="card kpi good"><i class="k-bar"></i><div class="k-label">Usuários no AD</div><div class="k-val"><?= number_format($ad['total'], 0, ',', '.') ?></div><div class="k-sub"><?= number_format($ad['enabled'], 0, ',', '.') ?> ativos · <?= number_format($ad['disabled'], 0, ',', '.') ?> desativados</div></div>
-  <div class="card kpi <?= $kpi['fails24'] ? 'warn' : 'good' ?>"><i class="k-bar"></i><div class="k-label">Falhas e negações (24 h)</div><div class="k-val"><?= $kpi['fails24'] ?></div><div class="k-sub">erros no AD, logins inválidos, acessos negados</div></div>
-  <div class="card kpi"><i class="k-bar"></i><div class="k-label">E-mails de aviso (24 h)</div><div class="k-val"><?= $kpi['mail_sent24'] ?></div><div class="k-sub"><?= $kpi['mail_pending'] ?> pendente(s)</div></div>
-  <div class="card kpi"><i class="k-bar"></i><div class="k-label">Destinatários ativos</div><div class="k-val"><?= $kpi['rec_visible'] + $kpi['rec_hidden'] ?></div><div class="k-sub"><?= $kpi['rec_visible'] ?> visíveis · <?= $kpi['rec_hidden'] ?> ocultos (CCO)</div></div>
-</div>
+<div class="dash">
+  <div class="stack">
+    <section class="card">
+      <div class="card-h"><h2>Seis meses de alterações</h2><span class="muted"><?= $pl($calTotal, 'alteração', 'alterações') ?> · cada quadrado é um dia</span></div>
+      <svg class="chart cal" viewBox="0 0 <?= $lx + D::CAL_WEEKS * $cellP ?> <?= $ty + 7 * $cellP ?>" role="img" aria-label="Calendário de alterações por dia nas últimas <?= D::CAL_WEEKS ?> semanas, <?= $calTotal ?> no total. O detalhe está no livro de ocorrências abaixo e na Auditoria.">
+        <?php foreach ([1 => 'seg', 3 => 'qua', 5 => 'sex'] as $r => $lab): ?><text x="<?= $lx - 6 ?>" y="<?= $ty + $r * $cellP + 10 ?>" text-anchor="end"><?= $lab ?></text><?php endforeach; ?>
+        <?php $lastMonth = -1;
+        for ($w = 0; $w < D::CAL_WEEKS; $w++):
+            $wk = strtotime("+{$w} week", $calFrom);
+            $m = (int) date('n', $wk);
+            if ($m !== $lastMonth): $lastMonth = $m; ?><text x="<?= $lx + $w * $cellP ?>" y="9"><?= $mon3[$m - 1] ?></text><?php endif;
+            for ($d = 0; $d < 7; $d++):
+                $ts = strtotime("+{$d} day", $wk);
+                if ($ts > $today) { continue; }
+                $key = date('Y-m-d', $ts); $n = $cal[$key] ?? 0; ?>
+          <rect class="<?= $lvl($n, $maxCal) ?>" x="<?= $lx + $w * $cellP ?>" y="<?= $ty + $d * $cellP ?>" width="<?= $cell ?>" height="<?= $cell ?>" rx="3" data-tip="<?= e(date('d/m/Y', $ts) . ' · ' . $dow[$d] . ' · ' . $pl($n, 'alteração', 'alterações')) ?>"/>
+        <?php endfor; endfor; ?>
+      </svg>
+      <div class="legend"><span>menos</span><span><i class="i-heat h-0"></i><i class="i-heat h-a"></i><i class="i-heat h-b"></i><i class="i-heat h-c"></i><i class="i-heat h-d"></i></span><span>mais</span></div>
+    </section>
 
-<div class="grid g-main">
-  <section class="card">
-    <div class="card-h"><h2>Atividade nos últimos 14 dias</h2><span class="muted">por tipo de evento</span></div>
-    <svg class="chart" viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-label="Gráfico de colunas: alterações, falhas e acessos negados por dia nos últimos 14 dias. Os valores também estão na tabela abaixo.">
-      <?php for ($t = 0; $t <= $yMax; $t += $step): ?>
-        <line class="grid-l" x1="<?= $L ?>" x2="<?= $W - $R ?>" y1="<?= round($y($t), 1) ?>" y2="<?= round($y($t), 1) ?>"/>
-        <text x="<?= $L - 6 ?>" y="<?= round($y($t) + 4, 1) ?>" text-anchor="end"><?= $t ?></text>
-      <?php endfor; ?>
-      <?php foreach ($daily as $i => $d):
-          $x = $L + $i * $band + ($band - $bw) / 2;
-          $acc = 0;
-          foreach ($series as [$key, $cls, $name]):
-              $v = $d[$key];
-              if ($v <= 0) { continue; }
-              $y1 = $y($acc + $v); $h = $y($acc) - $y1 - 2; $acc += $v; ?>
-        <rect class="<?= $cls ?>" x="<?= round($x, 1) ?>" y="<?= round($y1, 1) ?>" width="<?= round($bw, 1) ?>" height="<?= round(max(2, $h), 1) ?>" rx="3" data-tip="<?= e($d['label'] . ' · ' . $name . ': ' . $v) ?>" tabindex="0"/>
-      <?php endforeach; ?>
-        <text x="<?= round($x + $bw / 2, 1) ?>" y="<?= $H - 8 ?>" text-anchor="middle"><?= e($d['label']) ?></text>
-      <?php endforeach; ?>
-    </svg>
-    <div class="legend">
-      <?php foreach ($series as [$key, $cls, $name]): ?><span><i class="i-<?= (int) substr($cls, -1) ?>"></i><?= e($name) ?> (<?= array_sum(array_column($daily, $key)) ?>)</span><?php endforeach; ?>
-    </div>
-    <details class="table-view"><summary class="muted small">Ver como tabela</summary>
-      <div class="table-wrap"><table><thead><tr><th>Dia</th><th class="num">Alterações</th><th class="num">Falhas no AD</th><th class="num">Acessos negados</th></tr></thead><tbody>
-      <?php foreach (array_reverse($daily) as $d): ?><tr><td><?= e($d['label']) ?></td><td class="num"><?= $d['changes'] ?></td><td class="num"><?= $d['errors'] ?></td><td class="num"><?= $d['denied'] ?></td></tr><?php endforeach; ?>
-      </tbody></table></div>
-    </details>
-  </section>
-
-  <section class="card">
-    <div class="card-h"><h2>Atividade recente</h2><a href="<?= e(url('/auditoria')) ?>" class="small">ver tudo →</a></div>
-    <ol class="timeline">
-      <?php foreach ($feed as $r): ?>
-      <li class="tl-<?= e($r['result']) ?>">
-        <span class="tl-dot" aria-hidden="true"><?= $glyph($r) ?></span>
-        <div>
-          <div class="tl-t"><?= e($r['actor_name'] ?: $r['actor_sam']) ?> <span class="muted"><?= e($titles[$r['action']] ?? $r['action']) ?></span><?= $r['target_sam'] ? ' ' . e($r['target_sam']) : '' ?></div>
-          <div class="tl-m"><?= e(fmt_dt($r['created_at'], 'd/m H:i')) ?><?= !empty($r['attrs']) ? ' · ' . e($r['attrs']) : '' ?><?= $r['result'] !== 'ok' ? ' · ' . e($r['result'] === 'erro' ? 'erro' : 'negado') : '' ?></div>
+    <section class="card">
+      <div class="card-h"><h2>Livro de ocorrências</h2>
+        <nav class="chips" aria-label="Filtrar"><?php foreach (D::FILTERS as $k => $label): ?><a href="?<?= e(http_build_query(['p' => $p, 'f' => $k])) ?>" class="<?= $k === $f ? 'on' : '' ?>"><?= e($label) ?></a><?php endforeach; ?></nav>
+      </div>
+      <div class="ledger">
+      <?php $lastDay = ''; foreach ($feed as $r):
+          $dl = $dayLabel($r['created_at']);
+          if ($dl !== $lastDay): $lastDay = $dl; ?><div class="day-sep"><?= e($dl) ?></div><?php endif;
+          $who = '<b>' . e($r['actor_name'] ?: $r['actor_sam']) . '</b>';
+          $target = $r['target_sam'] ? ' <a href="' . e(url('/usuarios/' . rawurlencode($r['target_sam']))) . '">' . e($r['target_sam']) . '</a>' : '';
+          $what = match ($r['action']) {
+              'login.falha' => 'Login inválido para <b>' . e($r['actor_sam']) . '</b> · <span class="mono">' . e($r['ip']) . '</span>',
+              'login.bloqueado' => '<b>' . e($r['actor_sam']) . '</b> bloqueado por excesso de tentativas · <span class="mono">' . e($r['ip']) . '</span>',
+              'acesso.negado' => $who . ' autenticou, mas não está nos grupos N2/N3',
+              default => $who . ' ' . e($titles[$r['action']] ?? $r['action']) . $target . (str_starts_with($r['action'], 'destinatario') ? ' <span class="muted">' . e((string) ($r['new_value'] ?? $r['old_value'])) . '</span>' : ''),
+          }; ?>
+        <div class="entry">
+          <time><?= e(date('H:i', strtotime($r['created_at']))) ?></time>
+          <div>
+            <div class="what"><?= $what ?></div>
+            <?php if (!empty($r['attrs'])): ?><div class="tags"><?php foreach ($r['attrs'] as $a): ?><span class="tag-attr"><?= e($a) ?></span><?php endforeach; ?></div><?php endif; ?>
+            <?php if ($r['reason'] && $r['action'] === 'usuario.alterado'): ?><div class="why">“<?= e($r['reason']) ?>”<?= $r['ticket'] ? ' · ' . e($r['ticket']) : '' ?></div><?php endif; ?>
+          </div>
+          <?php if ($r['result'] !== 'ok'): ?><span class="chip <?= e($r['result']) ?>"><?= $r['result'] === 'erro' ? '✕ erro' : '⊘ negado' ?></span><?php endif; ?>
         </div>
-      </li>
       <?php endforeach; ?>
-    </ol>
-  </section>
-</div>
+      <?php if (!$feed): ?><p class="muted">Nada por aqui.</p><?php endif; ?>
+      </div>
+      <a class="more" href="<?= e(url('/auditoria')) ?>">Abrir a Auditoria completa →</a>
+    </section>
+  </div>
 
-<div class="grid g-sub">
-  <section class="card">
-    <div class="card-h"><h2>Quando alteramos</h2><span class="muted">30 dias · dia × hora</span></div>
-    <svg class="chart heat" viewBox="0 0 400 168" role="img" aria-label="Mapa de calor das alterações por dia da semana e hora">
-      <?php foreach ($order as $ri => $dw): ?>
-        <text x="26" y="<?= 14 + $ri * 20 ?>" text-anchor="end"><?= $dows[$dw] ?></text>
-        <?php for ($h = 0; $h < 24; $h++): $n = $heat[$dw][$h]; ?>
-          <rect class="<?= $lvl($n) ?>" x="<?= 32 + $h * 15.2 ?>" y="<?= 2 + $ri * 20 ?>" width="13.2" height="17" rx="3" data-tip="<?= e($dows[$dw] . ' ' . sprintf('%02d', $h) . 'h · ' . $n . ' alteraç' . ($n === 1 ? 'ão' : 'ões')) ?>"/>
-        <?php endfor; ?>
-      <?php endforeach; ?>
-      <?php for ($h = 0; $h < 24; $h += 3): ?><text x="<?= 32 + $h * 15.2 + 6 ?>" y="162" text-anchor="middle"><?= sprintf('%02d', $h) ?>h</text><?php endfor; ?>
-    </svg>
-    <div class="legend"><span>menos</span><span><i class="i-heat h-a"></i><i class="i-heat h-b"></i><i class="i-heat h-c"></i><i class="i-heat h-d"></i></span><span>mais</span></div>
-  </section>
+  <div class="stack">
+    <section class="card">
+      <div class="card-h"><h2>Atenção</h2><span class="muted"><?= $attention ? count($attention) . ' ponto(s)' : 'tudo em ordem' ?></span></div>
+      <?php if (!$attention): ?><div class="attn-ok">✓ Nada exige atenção no período.</div><?php endif; ?>
+      <ul class="attn">
+        <?php foreach ($attention as $a): ?>
+        <li class="<?= e($a['level']) ?>"><span class="ic" aria-hidden="true"><?= $a['level'] === 'info' ? 'i' : '!' ?></span><a href="<?= e(url($a['href'])) ?>"><?= e($a['text']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
 
-  <section class="card">
-    <div class="card-h"><h2>Atributos mais alterados</h2><span class="muted">30 dias</span></div>
-    <?php if (!$topAttrs): ?><p class="muted">Ainda não há alterações.</p><?php endif; ?>
-    <?php foreach ($topAttrs as $r): ?>
-      <div class="hbar"><span><?= e(AttributeCatalog::label($r['attribute'])) ?></span><progress max="<?= $maxAttr ?>" value="<?= (int) $r['n'] ?>" aria-label="<?= e(AttributeCatalog::label($r['attribute'])) ?>"></progress><b><?= (int) $r['n'] ?></b></div>
-    <?php endforeach; ?>
-  </section>
+    <section class="card">
+      <div class="card-h"><h2>O que mais mudamos</h2><span class="muted"><?= e(D::PERIODS[$p]) ?> · área = nº de alterações</span></div>
+      <?php if (!$tiles): ?><p class="muted">Sem alterações no período.</p><?php else: ?>
+      <svg class="chart tm" viewBox="0 0 <?= $TW ?> <?= $TH ?>" role="img" aria-label="Treemap dos atributos mais alterados. Os valores estão na tabela abaixo.">
+        <?php foreach ($tiles as $t):
+            $ratio = $t['value'] / $maxTile; $cls = $ratio >= .75 ? 't4' : ($ratio >= .5 ? 't3' : ($ratio >= .25 ? 't2' : 't1'));
+            $tx = $cls === 't4' ? 'tw' : 'tx'; ?>
+          <rect class="<?= $cls ?>" x="<?= round($t['x'], 1) ?>" y="<?= round($t['y'], 1) ?>" width="<?= round($t['w'], 1) ?>" height="<?= round($t['h'], 1) ?>" rx="6" data-tip="<?= e($t['label'] . ': ' . $pl($t['value'], 'alteração', 'alterações')) ?>"/>
+          <?php if ($t['w'] >= 64 && $t['h'] >= 36): $max = (int) floor(($t['w'] - 14) / 6.4); ?>
+            <text class="<?= $tx ?>" x="<?= round($t['x'] + 10, 1) ?>" y="<?= round($t['y'] + 20, 1) ?>"><?= e(mb_strlen($t['label']) > $max ? mb_substr($t['label'], 0, $max - 1) . '…' : $t['label']) ?></text>
+            <?php if ($t['h'] >= 58): ?><text class="v <?= $tx ?>" x="<?= round($t['x'] + 10, 1) ?>" y="<?= round($t['y'] + 44, 1) ?>"><?= (int) $t['value'] ?></text><?php endif; ?>
+          <?php endif; ?>
+        <?php endforeach; ?>
+      </svg>
+      <details class="table-view"><summary class="muted small">Ver como tabela</summary>
+        <div class="table-wrap"><table><thead><tr><th>Atributo</th><th class="num">Alterações</th></tr></thead><tbody>
+        <?php foreach ($attrs as $r): ?><tr><td><?= e(AttributeCatalog::label($r['label'])) ?></td><td class="num"><?= (int) $r['value'] ?></td></tr><?php endforeach; ?>
+        </tbody></table></div></details>
+      <?php endif; ?>
+    </section>
 
-  <section class="card">
-    <div class="card-h"><h2>Quem mais altera</h2><span class="muted">30 dias · grupo N2</span></div>
-    <ul class="ops">
-      <?php foreach ($ops as $o): ?>
-      <li><span class="avatar" aria-hidden="true"><?= e($initials($o['actor_name'] ?: $o['actor_sam'])) ?></span>
-        <span class="grow"><b><?= e($o['actor_name'] ?: $o['actor_sam']) ?></b><span class="muted small"><?= e($o['actor_sam']) ?></span></span>
-        <b><?= (int) $o['n'] ?></b></li>
-      <?php endforeach; ?>
-      <?php if (!$ops): ?><li class="muted">Sem dados ainda.</li><?php endif; ?>
-    </ul>
-  </section>
+    <section class="card">
+      <div class="card-h"><h2>Quem alterou</h2><span class="muted"><?= e(D::PERIODS[$p]) ?> · grupo N2</span></div>
+      <?php if (!$ops): ?><p class="muted">Sem alterações no período.</p><?php else: ?>
+      <div class="share"><svg viewBox="0 0 100 18" preserveAspectRatio="none" role="img" aria-label="Participação de cada operador nas alterações">
+        <?php $x = 0; foreach ($shown as $i => $o): $w = $o['n'] / $opsTotal * 100; ?>
+          <rect class="s<?= $o['sam'] === '' ? 5 : $i + 1 ?>" x="<?= round($x, 2) ?>" y="0" width="<?= round(max(0, $w - 0.8), 2) ?>" height="18" data-tip="<?= e($o['name'] . ': ' . $pl((int) $o['n'], 'alteração', 'alterações')) ?>"/>
+        <?php $x += $w; endforeach; ?>
+      </svg></div>
+      <ul class="share-l">
+        <?php foreach ($shown as $i => $o): ?>
+        <li><span class="sw sw-<?= $o['sam'] === '' ? 5 : $i + 1 ?>"></span><span class="grow"><?= e($o['name'] ?: $o['sam']) ?></span><b><?= (int) $o['n'] ?></b><span class="muted small"><?= round($o['n'] / $opsTotal * 100) ?>%</span></li>
+        <?php endforeach; ?>
+      </ul>
+      <?php endif; ?>
+    </section>
+  </div>
 </div>
