@@ -20,11 +20,10 @@ Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no pró
 | ![Auditoria](docs/screenshots/08-auditoria.png) | ![Notificações](docs/screenshots/09-notificacoes.png) |
 | ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3 editando conta protegida](docs/screenshots/11-n3-edita-conta-protegida.png) |
 
-**Painel (console corporativo)**: cabeçalho azul-marinho com busca global, menu lateral (Monitoramento / Diretório / Governança) e, na tela, período
-Hoje / 7 / 30 dias com comparação ao período anterior. Faixa de **5 indicadores com tendência de 14 dias** (alterações, contas alteradas, falhas de gravação no AD,
-acessos suspeitos, avisos enviados), **gráfico de linha** de alterações × eventos de segurança, **estado do ambiente** (AD, integridade da auditoria, fila e modo
-de e-mail, destinatários), atributos mais alterados, operadores (N2/N3), **alertas e pontos de atenção** (logins inválidos repetidos por IP, alterações fora do
-horário, contas muito alteradas, gravações recusadas, e-mails não entregues) e tabela de **atividade recente** com filtros. Tema claro/escuro.
+**Painel (fluxo)**: barra superior clara e **dock de navegação flutuante** embaixo, sem menu lateral nem cartões de indicador. A tela abre com uma frase que
+resume o período (e compara com o anterior), faixas de estado/alertas e um **diagrama de fluxo** (Sankey) *operador → atributo → conta*. Abaixo, o **relógio de 24 h**
+(horário comercial × fora do horário), o **mapa de calor** atributo × dia (30 dias) e o **rastro recente**, uma linha do tempo vertical com filtros. Tudo em SVG gerado
+no servidor (sem bibliotecas JS). Tema claro/escuro.
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 

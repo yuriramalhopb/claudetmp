@@ -128,6 +128,50 @@ final class Stats
         return $out;
     }
 
+    /** Linhas operador x atributo x conta (base do diagrama de fluxo). */
+    public static function flows(int $days): array
+    {
+        $w = self::window($days);
+        return Db::all("SELECT actor_sam op, MAX(actor_name) opn, attribute attr, target_sam acct, COUNT(*) n FROM audit_log
+                         WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? AND created_at < ? AND target_sam IS NOT NULL
+                         GROUP BY actor_sam, attribute, target_sam", [$w['start'], $w['end']]);
+    }
+
+    /** Alterações por hora do dia (0-23) na janela. @return list<int> */
+    public static function hours(int $days): array
+    {
+        $w = self::window($days);
+        $by = array_column(Db::all("SELECT HOUR(created_at) h, COUNT(DISTINCT change_id) n FROM audit_log WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? AND created_at < ? GROUP BY h", [$w['start'], $w['end']]), 'n', 'h');
+        return array_map(static fn($h) => (int) ($by[$h] ?? 0), range(0, 23));
+    }
+
+    /**
+     * Mapa de calor atributo x dia (últimos $n dias).
+     * @return array{rows:list<array{attr:string,total:int,days:list<int>}>,days:list<string>,max:int}
+     */
+    public static function heat(int $n = 30): array
+    {
+        $from = date('Y-m-d 00:00:00', strtotime('-' . ($n - 1) . ' day'));
+        $rows = Db::all("SELECT attribute a, DATE(created_at) d, COUNT(*) c FROM audit_log WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? GROUP BY a, d", [$from]);
+        $days = [];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $days[] = date('Y-m-d', strtotime("-{$i} day"));
+        }
+        $m = [];
+        foreach ($rows as $r) {
+            $m[$r['a']][$r['d']] = (int) $r['c'];
+        }
+        $out = [];
+        $max = 1;
+        foreach ($m as $a => $byDay) {
+            $series = array_map(static fn($d) => (int) ($byDay[$d] ?? 0), $days);
+            $max = max($max, ...$series);
+            $out[] = ['attr' => (string) $a, 'total' => array_sum($series), 'days' => $series];
+        }
+        usort($out, static fn($x, $y) => $y['total'] <=> $x['total']);
+        return ['rows' => array_slice($out, 0, 12), 'days' => $days, 'max' => $max];
+    }
+
     /** O que merece olhar: cada item tem texto, gravidade e link. @return list<array{level:string,text:string,href:string}> */
     public static function attention(int $days): array
     {

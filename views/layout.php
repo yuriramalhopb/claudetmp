@@ -9,11 +9,7 @@ $icons = [
     'audit' => '<path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"/>',
     'notify' => '<path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/>',
 ];
-$groups = [
-    'Monitoramento' => [['dashboard', '/', 'Visão geral']],
-    'Diretório' => [['users', '/usuarios', 'Usuários']],
-    'Governança' => [['audit', '/auditoria', 'Auditoria'], ['notify', '/notificacoes', 'Notificações']],
-];
+$dock = [['dashboard', '/', 'Fluxo'], ['users', '/usuarios', 'Usuários'], ['audit', '/auditoria', 'Auditoria'], ['notify', '/notificacoes', 'Avisos']];
 ?><!doctype html>
 <html lang="pt-BR">
 <head>
@@ -43,15 +39,6 @@ $groups = [
   </div>
 </header>
 <div class="frame">
-  <nav class="sidenav" aria-label="Menu principal">
-    <?php foreach ($groups as $g => $items): ?>
-      <div class="nav-group"><div class="nav-h"><?= e($g) ?></div>
-      <?php foreach ($items as [$key, $href, $label]): ?>
-        <a href="<?= e(url($href)) ?>" class="nav-i<?= $nav === $key ? ' on' : '' ?>"<?= $nav === $key ? ' aria-current="page"' : '' ?>>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><?= $icons[$key] ?></svg><span><?= e($label) ?></span></a>
-      <?php endforeach; ?></div>
-    <?php endforeach; ?>
-  </nav>
   <main class="content">
     <?php if (!$bare): ?>
     <div class="page-head">
@@ -66,6 +53,12 @@ $groups = [
     <footer class="foot">Todas as ações ficam registradas em trilha de auditoria encadeada e são avisadas por e-mail.</footer>
   </main>
 </div>
+<nav class="dock" aria-label="Menu principal">
+  <?php foreach ($dock as [$key, $href, $label]): ?>
+    <a href="<?= e(url($href)) ?>" class="dk<?= $nav === $key ? ' on' : '' ?>"<?= $nav === $key ? ' aria-current="page"' : '' ?>>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><?= $icons[$key] ?></svg><span><?= e($label) ?></span></a>
+  <?php endforeach; ?>
+</nav>
 <script src="<?= e(url('/assets/app.js')) ?>" defer></script>
 </body>
 </html>
