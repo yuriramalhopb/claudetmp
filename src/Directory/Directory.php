@@ -8,7 +8,7 @@ interface Directory
     /** Valida login+senha NO AD (bind com as credenciais do próprio usuário). Retorna o perfil ou null. */
     public function authenticate(string $login, string $password): ?array;
 
-    /** 'N2' | 'N3' | null — pertencimento (inclusive aninhado) aos grupos configurados. N2 prevalece. */
+    /** 'N2' | 'N3' | null — pertencimento (inclusive aninhado) aos grupos configurados. N3 (acesso total) prevalece sobre N2. */
     public function levelOf(string $dn): ?string;
 
     /** @return array{rows:list<array>,truncated:bool} */

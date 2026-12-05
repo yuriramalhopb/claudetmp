@@ -22,7 +22,7 @@ class MockDirectory implements Directory
     {
         $row = Db::one('SELECT groups_ FROM demo_ad_users WHERE dn = ?', [$dn]);
         $g = $row ? json_decode($row['groups_'], true) : [];
-        return in_array('AlterarAD-N2', $g, true) ? 'N2' : (in_array('AlterarAD-N3', $g, true) ? 'N3' : null);
+        return in_array('AlterarAD-N3', $g, true) ? 'N3' : (in_array('AlterarAD-N2', $g, true) ? 'N2' : null);
     }
 
     public function search(string $query, int $limit = 500): array

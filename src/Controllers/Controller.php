@@ -11,7 +11,7 @@ abstract class Controller
 {
     protected function view(string $view, array $data = [], int $status = 200): void
     {
-        View::render($view, $data + ['user' => Auth::user(), 'isN2' => Auth::isN2()], 'layout', $status);
+        View::render($view, $data + ['user' => Auth::user(), 'canEdit' => Auth::canEdit(), 'isFull' => Auth::isFull()], 'layout', $status);
     }
 
     protected function redirect(string $path): never
@@ -20,10 +20,17 @@ abstract class Controller
         exit;
     }
 
-    protected function requireN2(): void
+    protected function requireEdit(): void
     {
-        if (!Auth::isN2()) {
-            throw new HttpError(403, 'Somente o grupo N2 pode fazer isso.');
+        if (!Auth::canEdit()) {
+            throw new HttpError(403, 'Você não tem permissão para alterar usuários.');
+        }
+    }
+
+    protected function requireFull(): void
+    {
+        if (!Auth::isFull()) {
+            throw new HttpError(403, 'Somente o grupo N3 (acesso total) pode fazer isso.');
         }
     }
 

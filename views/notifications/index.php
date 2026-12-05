@@ -3,7 +3,7 @@
   <section class="card">
     <div class="card-h"><h2>Destinatários dos avisos</h2><span class="muted">Cadastrados manualmente · recebem <b>tudo</b> que for feito</span></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Nome</th><th>E-mail</th><th>Como recebe</th><th>Situação</th><?php if ($isN2): ?><th></th><?php endif; ?></tr></thead>
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Como recebe</th><th>Situação</th><?php if ($isFull): ?><th></th><?php endif; ?></tr></thead>
       <tbody>
       <?php foreach ($recipients as $r): ?>
         <tr>
@@ -11,7 +11,7 @@
           <td class="mono"><?= e($r['email']) ?></td>
           <td><span class="chip <?= $r['hidden'] ? 'warn' : 'info' ?>"><?= $r['hidden'] ? '◌ Oculto (CCO)' : '● Visível (Para)' ?></span></td>
           <td><span class="chip <?= $r['active'] ? 'ok' : 'erro' ?>"><?= $r['active'] ? '✓ Ativo' : '✕ Pausado' ?></span></td>
-          <?php if ($isN2): ?><td class="row-actions">
+          <?php if ($isFull): ?><td class="row-actions">
             <form method="post" action="<?= e(url('/notificacoes/' . (int) $r['id'] . '/alternar')) ?>"><?= csrf_field() ?><input type="hidden" name="field" value="hidden"><button class="btn btn-sm"><?= $r['hidden'] ? 'Tornar visível' : 'Ocultar' ?></button></form>
             <form method="post" action="<?= e(url('/notificacoes/' . (int) $r['id'] . '/alternar')) ?>"><?= csrf_field() ?><input type="hidden" name="field" value="active"><button class="btn btn-sm"><?= $r['active'] ? 'Pausar' : 'Ativar' ?></button></form>
             <form method="post" action="<?= e(url('/notificacoes/' . (int) $r['id'] . '/remover')) ?>" data-confirm="Remover este destinatário?"><?= csrf_field() ?><button class="btn btn-sm btn-danger">Remover</button></form>
@@ -21,10 +21,10 @@
       <?php if (!$recipients): ?><tr><td colspan="5" class="muted">Nenhum destinatário. Sem destinatários, ninguém é avisado das alterações.</td></tr><?php endif; ?>
       </tbody>
     </table></div>
-    <?php if (!$isN2): ?><p class="muted small">Você é N3: os endereços aparecem mascarados e só o N2 altera esta lista.</p><?php endif; ?>
+    <?php if (!$isFull): ?><p class="muted small">Você é N2: os endereços aparecem mascarados e só o N3 (acesso total) altera esta lista.</p><?php endif; ?>
 
     <div class="card-h spaced"><h2>Últimos e-mails</h2>
-      <?php if ($isN2): ?><span class="row-actions">
+      <?php if ($isFull): ?><span class="row-actions">
         <form method="post" action="<?= e(url('/notificacoes/teste')) ?>"><?= csrf_field() ?><button class="btn btn-sm">Enviar e-mail de teste</button></form>
         <form method="post" action="<?= e(url('/notificacoes/reenviar')) ?>"><?= csrf_field() ?><button class="btn btn-sm">Reenviar pendentes</button></form></span><?php endif; ?></div>
     <div class="table-wrap"><table>
@@ -42,7 +42,7 @@
   </section>
 
   <aside class="grid">
-    <?php if ($isN2): ?>
+    <?php if ($isFull): ?>
     <form method="post" action="<?= e(url('/notificacoes')) ?>" class="card" autocomplete="off">
       <?= csrf_field() ?>
       <div class="card-h"><h2>Novo destinatário</h2></div>

@@ -120,10 +120,29 @@ check('tentativa negada foi auditada', (int) Db::val("SELECT COUNT(*) FROM audit
 $r = UserEditor::save('bia.souza', ['f' => ['sn' => 'Souza'] + ['userAccountControl' => '512'], 'version' => 'x', 'reason' => 'Motivo de teste válido']);
 check('atributo fora da lista no POST é ignorado', !array_key_exists('userAccountControl', $r['values']));
 
-echo "N3 (somente consulta)\n";
+echo "N3 (acesso total)\n";
 $login('rafael.lima');
-$r = UserEditor::save('bia.souza', $form('bia.souza', ['title' => 'Hack']));
-check('N3 não grava', !$r['ok'] && $dir->find('bia.souza')['attrs']['title'] === 'Analista');
+$r = UserEditor::save('bia.souza', $form('bia.souza', ['title' => 'Coordenadora']));
+check('N3 altera usuário', $r['ok'] && $dir->find('bia.souza')['attrs']['title'] === 'Coordenadora', json_encode($r['errors']));
+$r = UserEditor::save('administrator', $form('administrator', ['title' => 'Admin do domínio']));
+check('N3 altera conta protegida', $r['ok']);
+$r = UserEditor::save('rafael.lima', $form('rafael.lima', ['title' => 'Arquiteto de Segurança']));
+check('N3 altera a própria conta', $r['ok']);
+check('N3 é "full"', App\Services\Auth::isFull() && App\Services\Auth::canEdit());
+$mk('duplo.grupo', 'Duplo', 'Grupo', ['AlterarAD-N2', 'AlterarAD-N3']);
+check('em N2 e N3 ao mesmo tempo prevalece o N3', $dir->levelOf($dir->find('duplo.grupo')['dn']) === 'N3');
+
+echo "N2 (altera usuários, sem acesso total)\n";
+$login('carla.nunes');
+check('N2 não é full, mas altera', !App\Services\Auth::isFull() && App\Services\Auth::canEdit());
+$denied = false;
+try { (new App\Controllers\NotificationController())->store(); } catch (App\Core\HttpError $e) { $denied = $e->status === 403; }
+check('N2 não gerencia destinatários (403)', $denied);
+$denied = false;
+try { (new App\Controllers\NotificationController())->delete(['id' => '1']); } catch (App\Core\HttpError $e) { $denied = $e->status === 403; }
+check('N2 não remove destinatário (403)', $denied);
+$r = UserEditor::save('administrator', $form('administrator', ['title' => 'x']));
+check('N2 continua sem editar conta protegida', !$r['ok']);
 
 echo "Falha do AD\n";
 $login('carla.nunes');
@@ -132,7 +151,7 @@ DirectoryFactory::set($bad);
 $r = UserEditor::save('bia.souza', $form('bia.souza', ['title' => 'Gerente']));
 check('falha vira erro para o usuário', !$r['ok']);
 check('falha auditada e avisada por e-mail', (int) Db::val("SELECT COUNT(*) FROM audit_log WHERE action='usuario.falha' AND result='erro'") === 1 && (int) Db::val("SELECT COUNT(*) FROM mail_queue WHERE event='usuario.falha'") === 1);
-check('AD não foi alterado na falha', $dir->find('bia.souza')['attrs']['title'] === 'Analista');
+check('AD não foi alterado na falha', $dir->find('bia.souza')['attrs']['title'] === 'Coordenadora');
 
 echo "\n{$n} verificações, {$fail} falha(s).\n";
 exit($fail ? 1 : 0);

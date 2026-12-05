@@ -17,7 +17,7 @@
   <form method="post" action="<?= e(url('/login')) ?>" class="card login-card" autocomplete="off">
     <?= csrf_field() ?>
     <h1>Entrar</h1>
-    <p class="muted">Use seu usuário e senha do domínio. O acesso depende de estar nos grupos <b>N2</b> (consulta e altera) ou <b>N3</b> (consulta) do AD.</p>
+    <p class="muted">Use seu usuário e senha do domínio. O acesso depende de estar nos grupos <b>N2</b> (consulta e altera usuários) ou <b>N3</b> (acesso total) do AD.</p>
     <?php foreach (\App\Core\Session::pullFlash() as [$t, $m]): ?><div class="flash flash-<?= e($t) ?>"><?= e($m) ?></div><?php endforeach; ?>
     <?php if ($error): ?><div class="flash flash-err" role="alert"><?= e($error) ?></div><?php endif; ?>
     <label>Usuário<input name="login" value="<?= e($login) ?>" placeholder="logon ou logon@dominio" required autofocus autocomplete="username"></label>

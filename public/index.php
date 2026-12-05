@@ -22,7 +22,7 @@ set_exception_handler(static function (Throwable $e): void {
         @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('c') . '] ' . $e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n", FILE_APPEND);
     }
     $msg = $status >= 500 ? (env_bool('APP_DEBUG') ? $e->getMessage() : 'Erro interno. Tente novamente; se persistir, avise o administrador.') : $e->getMessage();
-    View::render('errors/error', ['title' => "Erro {$status}", 'status' => $status, 'message' => $msg, 'user' => \App\Services\Auth::user(), 'nav' => '', 'isN2' => \App\Services\Auth::isN2()], 'layout', $status);
+    View::render('errors/error', ['title' => "Erro {$status}", 'status' => $status, 'message' => $msg, 'user' => \App\Services\Auth::user(), 'nav' => '', 'canEdit' => \App\Services\Auth::canEdit(), 'isFull' => \App\Services\Auth::isFull()], 'layout', $status);
 });
 
 Session::start();

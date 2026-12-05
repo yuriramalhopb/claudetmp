@@ -13,18 +13,13 @@ final class NotificationController extends Controller
     public function index(): void
     {
         $recipients = Db::all('SELECT * FROM notify_recipients ORDER BY hidden, name');
-        if (!$this->isN2()) { // N3 enxerga os endereços mascarados
+        if (!\App\Services\Auth::isFull()) { // só o N3 vê os endereços por extenso
             foreach ($recipients as &$r) {
                 $r['email'] = mask_email($r['email']);
             }
         }
         $queue = Db::all('SELECT id, event, subject, status, attempts, last_error, created_at, sent_at, JSON_LENGTH(to_addrs) n_to, JSON_LENGTH(bcc_addrs) n_bcc FROM mail_queue ORDER BY id DESC LIMIT 10');
         $this->view('notifications/index', ['title' => 'Notificações', 'nav' => 'notify', 'recipients' => $recipients, 'queue' => $queue]);
-    }
-
-    private function isN2(): bool
-    {
-        return \App\Services\Auth::isN2();
     }
 
     /** Descrição segura para log/e-mail: endereço oculto nunca aparece por extenso. */
@@ -35,7 +30,7 @@ final class NotificationController extends Controller
 
     public function store(): void
     {
-        $this->requireN2();
+        $this->requireFull();
         $name = mb_substr(trim(preg_replace('/\s+/u', ' ', $this->input('name')) ?? ''), 0, 120);
         $email = strtolower($this->input('email'));
         $hidden = !empty($_POST['hidden']);
@@ -58,7 +53,7 @@ final class NotificationController extends Controller
 
     public function toggle(array $p): void
     {
-        $this->requireN2();
+        $this->requireFull();
         $field = $this->input('field') === 'hidden' ? 'hidden' : 'active';
         $r = Db::one('SELECT * FROM notify_recipients WHERE id = ?', [(int) $p['id']]);
         if ($r) {
@@ -76,7 +71,7 @@ final class NotificationController extends Controller
 
     public function delete(array $p): void
     {
-        $this->requireN2();
+        $this->requireFull();
         $r = Db::one('SELECT * FROM notify_recipients WHERE id = ?', [(int) $p['id']]);
         if ($r) {
             Db::exec('DELETE FROM notify_recipients WHERE id = ?', [$r['id']]);
@@ -91,7 +86,7 @@ final class NotificationController extends Controller
 
     public function test(): void
     {
-        $this->requireN2();
+        $this->requireFull();
         Audit::log(['action' => 'email.teste', 'detail' => 'Enviou e-mail de teste.']);
         Notifier::notify('teste', 'E-mail de teste', ['Observação' => 'Se você recebeu esta mensagem, a configuração de notificações está funcionando.']);
         Session::flash('ok', 'E-mail de teste enviado para os destinatários ativos.');
@@ -100,7 +95,7 @@ final class NotificationController extends Controller
 
     public function flush(): void
     {
-        $this->requireN2();
+        $this->requireFull();
         $n = Notifier::flush();
         Session::flash('ok', "{$n} e-mail(s) pendente(s) reenviado(s).");
         $this->redirect('/notificacoes');

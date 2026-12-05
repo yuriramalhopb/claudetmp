@@ -41,9 +41,16 @@ final class Auth
         return true;
     }
 
-    public static function isN2(): bool
+    /** N3 = acesso total (edita, gerencia destinatários, ignora contas protegidas). */
+    public static function isFull(): bool
     {
-        return (self::user()['level'] ?? '') === 'N2';
+        return (self::user()['level'] ?? '') === 'N3';
+    }
+
+    /** N2 e N3 alteram usuários; quem está logado já pertence a um dos dois grupos. */
+    public static function canEdit(): bool
+    {
+        return in_array(self::user()['level'] ?? '', ['N2', 'N3'], true);
     }
 
     public static function ip(): string

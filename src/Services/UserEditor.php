@@ -23,14 +23,17 @@ final class UserEditor
     /** null = pode editar; senão o motivo. */
     public static function blockReason(array $user): ?string
     {
-        if (!Auth::isN2()) {
-            return 'Seu grupo (N3) é somente consulta.';
+        if (!Auth::canEdit()) {
+            return 'Seu usuário não pertence aos grupos que alteram contas.';
+        }
+        if (Auth::isFull()) {
+            return null; // N3: acesso total (inclusive contas protegidas e a própria conta; tudo fica auditado e avisado)
         }
         if (self::isProtected($user)) {
-            return 'Conta protegida: não pode ser alterada por este sistema.';
+            return 'Conta protegida: só o N3 (acesso total) pode alterá-la.';
         }
         if (!env_bool('ALLOW_SELF_EDIT', false) && strcasecmp($user['sam'], (string) Auth::user()['sam']) === 0) {
-            return 'Você não pode alterar a própria conta (separação de funções).';
+            return 'Você não pode alterar a própria conta (separação de funções). Peça a outra pessoa ou ao N3.';
         }
         return null;
     }

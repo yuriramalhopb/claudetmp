@@ -55,7 +55,7 @@ $dayLabel = static function (string $dt) use ($dow, $today): string {
     <?php if ($now['changes'] === 0): ?>
       <?= e($phrase) ?>, <span class="n">ninguém</span> alterou nenhuma conta.
     <?php else: ?>
-      <?= e($phrase) ?>, o time N2 fez <span class="n"><?= e($pl($now['changes'], 'alteração', 'alterações')) ?></span> em <span class="n"><?= e($pl($now['accounts'], 'conta', 'contas')) ?></span>.
+      <?= e($phrase) ?>, o time fez <span class="n"><?= e($pl($now['changes'], 'alteração', 'alterações')) ?></span> em <span class="n"><?= e($pl($now['accounts'], 'conta', 'contas')) ?></span>.
     <?php endif; ?>
     <?php if ($now['fails'] === 0): ?>O AD <span class="n ok">não recusou</span> nenhuma gravação<?php else: ?>O AD <span class="n bad">recusou <?= e($pl($now['fails'], 'gravação', 'gravações')) ?></span><?php endif; ?>
     e houve <span class="n<?= $now['suspicious'] ? ' bad' : ' ok' ?>"><?= e($pl($now['suspicious'], 'tentativa suspeita', 'tentativas suspeitas')) ?></span> de acesso.
@@ -154,7 +154,7 @@ $dayLabel = static function (string $dt) use ($dow, $today): string {
     </section>
 
     <section class="card">
-      <div class="card-h"><h2>Quem alterou</h2><span class="muted"><?= e(D::PERIODS[$p]) ?> · grupo N2</span></div>
+      <div class="card-h"><h2>Quem alterou</h2><span class="muted"><?= e(D::PERIODS[$p]) ?> · N2 e N3</span></div>
       <?php if (!$ops): ?><p class="muted">Sem alterações no período.</p><?php else: ?>
       <div class="share"><svg viewBox="0 0 100 18" preserveAspectRatio="none" role="img" aria-label="Participação de cada operador nas alterações">
         <?php $x = 0; foreach ($shown as $i => $o): $w = $o['n'] / $opsTotal * 100; ?>

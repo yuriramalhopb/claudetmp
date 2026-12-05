@@ -63,13 +63,18 @@ foreach ($people as $i => [$first, $last, $dept, $title, $lvl]) {
         json_encode($groups), $created, date('Y-m-d H:i:s', strtotime('-' . mt_rand(1, 40) . ' days')), date('Y-m-d H:i:s', strtotime('-' . mt_rand(0, 10) . ' days'))]);
 }
 
+// conta protegida (PROTECTED_USERS): N2 não edita, N3 edita
+$adm = ['givenName' => 'Administrador', 'sn' => 'do Domínio', 'displayName' => 'Administrador do Domínio', 'initials' => '', 'sAMAccountName' => 'administrator', 'userPrincipalName' => 'administrator@empresa.local',
+    'mail' => 'admin@empresa.com.br', 'title' => 'Conta administrativa', 'department' => 'TI', 'company' => 'Empresa S.A.'];
+$ins->execute(['administrator', 'CN=Administrator,CN=Users,DC=empresa,DC=local', 1, json_encode($adm, JSON_UNESCAPED_UNICODE), json_encode(['Domain Admins']), date('Y-m-d H:i:s', strtotime('-1800 days')), date('Y-m-d H:i:s', strtotime('-90 days')), null]);
+
 $rec = [['Segurança da Informação', 'seginfo@empresa.com.br', 0], ['Gestão de TI', 'gestao-ti@empresa.com.br', 0], ['Auditoria Interna', 'auditoria@empresa.com.br', 1], ['Diretoria de TI', 'beatriz.monteiro@empresa.com.br', 1]];
 foreach ($rec as [$n, $e, $h]) {
     Db::exec('INSERT INTO notify_recipients (name, email, hidden, active, created_by, created_at) VALUES (?,?,?,1,?,NOW())', [$n, $e, $h, 'carla.nunes']);
 }
 
 // ---- 30 dias de histórico ----
-$ops = [['carla.nunes', 'Carla Nunes', 'N2', 0.55], ['marcos.teixeira', 'Marcos Teixeira', 'N2', 0.45]];
+$ops = [['carla.nunes', 'Carla Nunes', 'N2', 0.5], ['marcos.teixeira', 'Marcos Teixeira', 'N2', 0.35], ['rafael.lima', 'Rafael Lima', 'N3', 0.15]];
 $ips = ['10.20.4.31', '10.20.4.57', '10.20.8.12'];
 $reasons = ['Atualização cadastral solicitada pelo RH.', 'Mudança de cargo conforme promoção.', 'Correção de grafia do nome.', 'Transferência de departamento (chamado de movimentação).',
     'Novo telefone corporativo informado pelo usuário.', 'Mudança de endereço comunicada ao RH.', 'Padronização do e-mail corporativo.', 'Alteração de sobrenome após casamento.'];
@@ -81,7 +86,7 @@ $pools = [
 $weights = ['title' => 5, 'department' => 4, 'telephoneNumber' => 6, 'mobile' => 5, 'physicalDeliveryOfficeName' => 3, 'streetAddress' => 3, 'mail' => 2, 'displayName' => 2, 'sn' => 1, 'l' => 2];
 $bag = [];
 foreach ($weights as $k => $w) { $bag = array_merge($bag, array_fill(0, $w, $k)); }
-$sams = array_column(Db::all('SELECT sam FROM demo_ad_users WHERE sam NOT IN ("carla.nunes","marcos.teixeira")'), 'sam');
+$sams = array_column(Db::all('SELECT sam FROM demo_ad_users WHERE sam NOT IN ("carla.nunes","marcos.teixeira","rafael.lima")'), 'sam');
 
 $mailIns = Db::pdo()->prepare("INSERT INTO mail_queue (change_id, event, to_addrs, bcc_addrs, subject, body_html, body_text, status, attempts, created_at, sent_at) VALUES (?,?,?,?,?,?,?,'sent',1,?,?)");
 for ($d = 209; $d >= 0; $d--) {
@@ -96,12 +101,12 @@ for ($d = 209; $d >= 0; $d--) {
     }
     sort($events);
     foreach ($events as $ts) {
-        $op = $ops[mt_rand(0, 99) < 55 ? 0 : 1];
+        $roll = mt_rand(0, 99); $op = $ops[$roll < 50 ? 0 : ($roll < 85 ? 1 : 2)];
         $sam = $sams[mt_rand(0, count($sams) - 1)];
         $u = Db::one('SELECT dn, attrs FROM demo_ad_users WHERE sam = ?', [$sam]);
         $attrs = json_decode($u['attrs'], true);
         $common = ['actor_sam' => $op[0], 'actor_name' => $op[1], 'actor_level' => $op[2], 'ip' => $ips[mt_rand(0, 2)], 'user_agent' => 'Mozilla/5.0', 'created_at' => date('Y-m-d H:i:s', $ts - 40)];
-        Audit::log($common + ['action' => 'login.ok', 'detail' => 'Entrou como N2.']);
+        Audit::log($common + ['action' => 'login.ok', 'detail' => 'Entrou como ' . $op[2] . '.']);
         $cid = Audit::newChangeId();
         $ctx = $common + ['created_at' => date('Y-m-d H:i:s', $ts), 'change_id' => $cid, 'target_sam' => $sam, 'target_dn' => $u['dn'], 'reason' => $reasons[mt_rand(0, count($reasons) - 1)], 'ticket' => mt_rand(0, 2) ? 'CH-' . mt_rand(20000, 24999) : null];
         if (mt_rand(0, 99) < 6) {
@@ -140,4 +145,4 @@ for ($d = 209; $d >= 0; $d--) {
     }
 }
 echo "Demo pronta: " . count($people) . " usuários, " . Db::val('SELECT COUNT(*) FROM audit_log') . " registros de auditoria.\n";
-echo "Entre com carla.nunes (N2, altera) ou rafael.lima (N3, consulta) e a senha de DEMO_PASSWORD.\n";
+echo "Entre com carla.nunes (N2, altera) ou rafael.lima (N3, acesso total) e a senha de DEMO_PASSWORD.\n";

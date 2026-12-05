@@ -5,11 +5,11 @@ Sistema em **PHP 8.1+ (sem framework, sem Composer)** + **MySQL/MariaDB** para o
 
 | Grupo no AD | Pode |
 |---|---|
-| **N2** | consultar **e alterar** usuários; gerenciar os destinatários dos avisos |
-| **N3** | só **consultar** (usuários, auditoria; destinatários com e-mail mascarado) |
+| **N2** | consultar e **alterar usuários**; ver auditoria e painel. Contas protegidas e a própria conta ficam bloqueadas; a lista de destinatários aparece **mascarada** (só leitura) |
+| **N3** | **acesso total**: tudo do N2 + **gerenciar destinatários dos avisos** (vê os e-mails por extenso, ativa/oculta/remove, e-mail de teste, reenvio) + altera **contas protegidas** e a **própria conta** |
 | nenhum dos dois | não entra (e isso gera auditoria + e-mail) |
 
-O pertencimento é lido **no próprio AD** (inclusive grupos aninhados, `LDAP_MATCHING_RULE_IN_CHAIN`) no login e **reconferido a cada 5 min** — saiu do grupo, perde o acesso na hora.
+Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no próprio AD** (inclusive grupos aninhados, `LDAP_MATCHING_RULE_IN_CHAIN`) no login e **reconferido a cada 5 min** — saiu do grupo, perde o acesso na hora.
 
 ## Telas
 
@@ -18,20 +18,20 @@ O pertencimento é lido **no próprio AD** (inclusive grupos aninhados, `LDAP_MA
 | ![Painel](docs/screenshots/02-painel-claro.png) | ![Painel escuro](docs/screenshots/03b-painel-escuro.png) |
 | ![Painel 30 dias, filtro Segurança](docs/screenshots/03-painel-30-dias-seguranca.png) | ![Editar](docs/screenshots/06-editar-usuario.png) |
 | ![Auditoria](docs/screenshots/08-auditoria.png) | ![Notificações](docs/screenshots/09-notificacoes.png) |
-| ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3](docs/screenshots/11-n3-somente-leitura.png) |
+| ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3 editando conta protegida](docs/screenshots/11-n3-edita-conta-protegida.png) |
 
 **Painel "briefing"**: em vez de cartões de KPI, o topo é uma frase com os números do período (Hoje / 7 / 30 dias, comparando com o período anterior);
 abaixo, calendário de 6 meses, livro de ocorrências (filtros: tudo, alterações, falhas, segurança), lista **Atenção** (logins inválidos repetidos por IP,
 alterações fora do horário, contas muito alteradas, e-mails não entregues, gravações recusadas pelo AD), treemap dos atributos mais alterados e participação por operador.
 
-Também em `docs/screenshots/`: login, lista e ficha do usuário, visão do N3 (somente leitura, e-mails mascarados) e acesso negado.
+Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 
 ## O que o sistema faz
 
 - **Login com a senha do AD** (bind do próprio usuário; a senha nunca é guardada). Senha vazia é recusada (evita bind anônimo).
 - **Edição com lista branca de atributos** (`src/Directory/AttributeCatalog.php`): validação por tipo (e-mail, UPN, sAMAccountName ≤ 20, UF, CEP, telefone), normalização, tamanho máximo do schema do AD.
 - **Justificativa obrigatória** (mín. 10 caracteres) + nº de chamado opcional em toda alteração.
-- **Proteções**: contas protegidas (`PROTECTED_USERS`), N2 não edita a própria conta (`ALLOW_SELF_EDIT`), troca de logon exige confirmação e checagem de duplicidade, **detecção de edição concorrente** (alguém mexeu depois que você abriu a tela), releitura do AD após gravar para conferir.
+- **Proteções**: contas protegidas (`PROTECTED_USERS`) e a própria conta bloqueadas para o N2 (`ALLOW_SELF_EDIT`; o N3 sempre pode, e tudo fica auditado e avisado), troca de logon exige confirmação e checagem de duplicidade, **detecção de edição concorrente** (alguém mexeu depois que você abriu a tela), releitura do AD após gravar para conferir.
 - **Auditoria encadeada** (`audit_log`): uma linha por atributo com **de → para**, quem (logon, nome, nível), IP, navegador, motivo, chamado e protocolo. Cada linha tem um **HMAC-SHA256 encadeado** com a anterior: editar ou apagar qualquer linha no banco quebra a cadeia (botão *Verificar integridade* e `bin/verify-audit.php`). Exporta CSV (com proteção contra injeção de fórmula).
 - **E-mails de aviso** para os destinatários **cadastrados manualmente** na tela *Notificações*. Cada um pode ser:
   - **Visível** → vai em *Para*;
@@ -71,14 +71,14 @@ Rode `database/grants.sql` (ajustando usuário/host): a aplicação **não** rec
 php bin/migrate.php && php bin/seed-demo.php
 php -S 127.0.0.1:8080 -t public public/router.php
 ```
-Entre com `carla.nunes` (N2) ou `rafael.lima` (N3). O "AD de mentira" fica em MySQL (`demo_ad_users`); o modo `mock` **recusa rodar com `APP_ENV=production`**. Com `MAIL_DRIVER=log` os e-mails vão para `storage/mails/*.eml`.
+Entre com `carla.nunes` (N2) ou `rafael.lima` (N3, acesso total). O "AD de mentira" fica em MySQL (`demo_ad_users`); o modo `mock` **recusa rodar com `APP_ENV=production`**. Com `MAIL_DRIVER=log` os e-mails vão para `storage/mails/*.eml`.
 
 ## Testes
 
 ```bash
 DB_NAME=alterarad_test AD_DRIVER=mock APP_KEY=teste php tests/run.php
 ```
-39 verificações (validação, N2/N3, cadeia de auditoria e adulteração, CCO fora dos cabeçalhos, edição concorrente, conta protegida, falha do AD…). O banco precisa terminar em `_test`. CI no GitHub Actions com MySQL 8.
+47 verificações (validação, N2/N3 e o que cada um pode, cadeia de auditoria e adulteração, CCO fora dos cabeçalhos, edição concorrente, conta protegida, falha do AD…). O banco precisa terminar em `_test`. CI no GitHub Actions com MySQL 8.
 
 ## Limites conhecidos
 

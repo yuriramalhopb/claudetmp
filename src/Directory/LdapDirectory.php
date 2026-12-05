@@ -130,7 +130,7 @@ final class LdapDirectory implements Directory
 
     public function levelOf(string $dn): ?string
     {
-        foreach (['N2' => 'LDAP_GROUP_N2', 'N3' => 'LDAP_GROUP_N3'] as $level => $envKey) {
+        foreach (['N3' => 'LDAP_GROUP_N3', 'N2' => 'LDAP_GROUP_N2'] as $level => $envKey) {
             $group = (string) env($envKey);
             if ($group === '') {
                 continue;

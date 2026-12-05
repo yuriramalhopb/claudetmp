@@ -29,7 +29,7 @@ $items = ['dashboard' => ['/', 'Painel'], 'users' => ['/usuarios', 'Usuários'],
       <button type="button" class="icon-btn" id="theme-toggle" aria-label="Alternar tema claro/escuro" title="Tema">◐</button>
       <?php if ($user ?? null): ?>
       <div class="me">
-        <span class="lvl lvl-<?= e(strtolower($user['level'])) ?>" title="<?= $user['level'] === 'N2' ? 'Consulta e altera' : 'Somente consulta' ?>"><?= e($user['level']) ?></span>
+        <span class="lvl lvl-<?= e(strtolower($user['level'])) ?>" title="<?= $user['level'] === 'N3' ? 'Acesso total' : 'Consulta e altera usuários' ?>"><?= e($user['level']) ?></span>
         <span class="me-name"><?= e($user['name']) ?></span>
         <form method="post" action="<?= e(url('/logout')) ?>"><?= csrf_field() ?><button class="link-btn" type="submit">Sair</button></form>
       </div>

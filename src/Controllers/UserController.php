@@ -41,7 +41,7 @@ final class UserController extends Controller
 
     public function edit(array $p): void
     {
-        $this->requireN2();
+        $this->requireEdit();
         $u = $this->load($p['sam']);
         if ($why = UserEditor::blockReason($u)) {
             Session::flash('err', $why);
@@ -52,7 +52,7 @@ final class UserController extends Controller
 
     public function update(array $p): void
     {
-        $this->requireN2();
+        $this->requireEdit();
         $u = $this->load($p['sam']);
         $r = UserEditor::save($u['sam'], $_POST);
         if ($r['ok']) {
