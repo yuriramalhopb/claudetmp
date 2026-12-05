@@ -19,6 +19,7 @@ $dock = [['dashboard', '/', 'Fluxo'], ['users', '/usuarios', 'Usuários'], ['aud
 <title><?= e($title ?? 'AlterarAD') ?> · <?= e(env('APP_NAME', 'AlterarAD')) ?></title>
 <script src="<?= e(url('/assets/theme.js')) ?>"></script>
 <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>">
+<?php if (!empty($css)): ?><link rel="stylesheet" href="<?= e(url('/assets/' . $css . '.css')) ?>"><?php endif; ?>
 </head>
 <body>
 <header class="appbar">

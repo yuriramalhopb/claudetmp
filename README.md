@@ -20,10 +20,18 @@ Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no pró
 | ![Auditoria](docs/screenshots/08-auditoria.png) | ![Notificações](docs/screenshots/09-notificacoes.png) |
 | ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3 editando conta protegida](docs/screenshots/11-n3-edita-conta-protegida.png) |
 
-**Painel (fluxo)**: barra superior clara e **dock de navegação flutuante** embaixo, sem menu lateral nem cartões de indicador. A tela abre com uma frase que
-resume o período (e compara com o anterior), faixas de estado/alertas e um **diagrama de fluxo** (Sankey) *operador → atributo → conta*. Abaixo, o **relógio de 24 h**
-(horário comercial × fora do horário), o **mapa de calor** atributo × dia (30 dias) e o **rastro recente**, uma linha do tempo vertical com filtros. Tudo em SVG gerado
-no servidor (sem bibliotecas JS). Tema claro/escuro.
+**Painel: 6 modelos à escolha** (seletor no topo da tela inicial, `/?modelo=...`; todos usam os mesmos dados, período Hoje / 7 / 30 dias e tema claro/escuro). Navegação por dock flutuante, sem menu lateral.
+
+| Modelo | O que é |
+|---|---|
+| `fluxo` (padrão) | frase-resumo, diagrama Sankey operador → atributo → conta, relógio de 24 h, mapa de calor atributo × dia e rastro vertical |
+| `terminal` | console em texto: contadores, barras ASCII, histograma por hora, estado do ambiente e log ao vivo |
+| `kanban` | quatro colunas (gravadas, recusadas pelo AD, segurança, fora do horário) com cartões |
+| `bento` | mosaico de blocos: número grande com tendência, rosca de atributos, barras por dia/hora, operadores, ambiente |
+| `raias` | uma raia por operador ao longo dos dias (tamanho = quantidade), fim de semana sombreado e raia de segurança |
+| `planilha` | tabelas densas estilo planilha, com barras e tendência de 14 dias dentro das células |
+
+Prints de todos (claro e escuro) em `docs/screenshots/modelos/`, junto com os três painéis anteriores (`antigo-*`), que não estão mais no código. Tudo é SVG gerado no servidor, sem bibliotecas JS.
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 

@@ -36,39 +36,8 @@ $hrows = $heat['rows']; $hn = count($heat['days']);
 $HW = $lw + $hn * $pitch; $HH = $hy + max(1, count($hrows)) * $pitch + 22;
 $lvl = static fn(int $n): int => $n === 0 ? 0 : (int) max(1, ceil($n / $heat['max'] * 5));
 ?>
-<div class="dash-top">
-  <div>
-    <h1>Fluxo de alterações</h1>
-    <p class="lede">
-      <?php if ($now['changes'] === 0): ?>Nenhuma alteração <?= $days === 1 ? 'hoje' : 'nos últimos ' . $days . ' dias' ?>.
-      <?php else: ?><?= $days === 1 ? 'Hoje' : 'Nos últimos ' . $days . ' dias' ?>, <b><?= $pl($now['operators'], 'operador fez', 'operadores fizeram') ?></b>
-        <b><?= $pl($now['changes'], 'alteração', 'alterações') ?></b> em <b><?= $pl($now['accounts'], 'conta', 'contas') ?></b>
-        (<?= e($vs($now['changes'], $prev['changes'])) ?>).<?php endif; ?>
-      <?php if ($now['fails']): ?> O AD recusou <b class="neg"><?= $pl($now['fails'], 'gravação', 'gravações') ?></b>.<?php endif; ?>
-      <?php if ($now['suspicious']): ?> Houve <b class="neg"><?= $pl($now['suspicious'], 'evento', 'eventos') ?> de segurança</b>.<?php endif; ?>
-      <?php if ($now['offhours']): ?> <?= $now['offhours'] ?> fora do horário comercial.<?php endif; ?>
-    </p>
-  </div>
-  <div class="toolbar">
-    <nav class="seg" aria-label="Período">
-      <?php foreach (D::PERIODS as $k => $label): ?><a href="?<?= e(http_build_query(['p' => $k, 'f' => $f])) ?>" class="<?= (string) $k === $p ? 'on' : '' ?>"><?= e($label) ?></a><?php endforeach; ?>
-    </nav>
-    <a class="btn" href="<?= e(url('/auditoria/exportar')) ?>">Exportar CSV</a>
-  </div>
-</div>
-
-<?php if (!$adOnline): ?><div class="banner" role="alert">✕ Não foi possível conectar ao Active Directory. Alterações estão indisponíveis até a conexão voltar.</div><?php endif; ?>
-<?php if (!$chain['ok']): ?><div class="banner" role="alert">✕ A trilha de auditoria foi adulterada a partir do registro #<?= (int) $chain['broken_id'] ?>. Acione a segurança da informação.</div><?php endif; ?>
-
-<div class="pills" aria-label="Estado do ambiente e alertas">
-  <span class="pill <?= $adOnline ? 'ok' : 'bad' ?>"><i><?= $adOnline ? '✓' : '✕' ?></i>AD <?= $adOnline ? number_format($ad['enabled'], 0, ',', '.') . ' ativos' : 'sem conexão' ?></span>
-  <span class="pill <?= $chain['ok'] ? 'ok' : 'bad' ?>"><i><?= $chain['ok'] ? '✓' : '✕' ?></i>Auditoria <?= $chain['ok'] ? 'íntegra · ' . number_format($chain['checked'], 0, ',', '.') . ' registros' : 'adulterada' ?></span>
-  <span class="pill <?= $queue ? 'warn' : 'ok' ?>"><i><?= $queue ? '!' : '✓' ?></i>E-mails <?= $queue ? $queue . ' pendente(s)' : 'em dia' ?><?= $mailLog ? ' · modo log' : '' ?></span>
-  <span class="pill <?= $nRec ? 'ok' : 'bad' ?>"><i><?= $nRec ? '✓' : '✕' ?></i><?= $nRec ? $rec['visible'] . ' Para · ' . $rec['hidden'] . ' CCO' : 'sem destinatários' ?></span>
-  <?php foreach ($attention as $a): $k = $a['level'] === 'bad' ? 'bad' : ($a['level'] === 'warn' ? 'warn' : 'info'); ?>
-    <a class="pill <?= $k ?> link" href="<?= e(url($a['href'])) ?>"><i><?= $k === 'bad' ? '✕' : ($k === 'warn' ? '!' : 'i') ?></i><?= e($trunc($a['text'], 74)) ?></a>
-  <?php endforeach; ?>
-</div>
+<?php require __DIR__ . '/_bar.php'; ?>
+<?php require __DIR__ . '/_status.php'; ?>
 
 <section class="pn flow" aria-labelledby="h-flow">
   <div class="pn-h"><h2 id="h-flow">Quem altera, o quê e em quem</h2><span class="muted">cada faixa é um conjunto de alterações · largura = quantidade</span></div>

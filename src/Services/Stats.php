@@ -172,6 +172,35 @@ final class Stats
         return ['rows' => array_slice($out, 0, 12), 'days' => $days, 'max' => $max];
     }
 
+    /**
+     * Raias por operador: alterações por dia nos últimos $n dias + eventos de segurança por dia.
+     * @return array{days:list<string>,ops:list<array<string,mixed>>,sec:list<int>}
+     */
+    public static function lanes(int $n): array
+    {
+        $from = date('Y-m-d 00:00:00', strtotime('-' . ($n - 1) . ' day'));
+        $days = [];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $days[] = date('Y-m-d', strtotime("-{$i} day"));
+        }
+        $rows = Db::all("SELECT actor_sam sam, MAX(actor_name) name, MAX(actor_level) level, DATE(created_at) d, COUNT(DISTINCT change_id) n FROM audit_log
+                          WHERE action='usuario.alterado' AND result='ok' AND created_at >= ? GROUP BY actor_sam, d", [$from]);
+        $ops = [];
+        foreach ($rows as $r) {
+            $ops[$r['sam']] ??= ['sam' => $r['sam'], 'name' => $r['name'] ?: $r['sam'], 'level' => $r['level'], 'by' => [], 'total' => 0];
+            $ops[$r['sam']]['by'][$r['d']] = (int) $r['n'];
+            $ops[$r['sam']]['total'] += (int) $r['n'];
+        }
+        foreach ($ops as &$o) {
+            $o['days'] = array_map(static fn($d) => (int) ($o['by'][$d] ?? 0), $days);
+            unset($o['by']);
+        }
+        unset($o);
+        uasort($ops, static fn($a, $b) => $b['total'] <=> $a['total']);
+        $sec = array_column(Db::all("SELECT DATE(created_at) d, COUNT(*) c FROM audit_log WHERE action IN ('login.falha','login.bloqueado','acesso.negado','usuario.falha') AND created_at >= ? GROUP BY d", [$from]), 'c', 'd');
+        return ['days' => $days, 'ops' => array_slice(array_values($ops), 0, 8), 'sec' => array_map(static fn($d) => (int) ($sec[$d] ?? 0), $days)];
+    }
+
     /** O que merece olhar: cada item tem texto, gravidade e link. @return list<array{level:string,text:string,href:string}> */
     public static function attention(int $days): array
     {
