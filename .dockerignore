@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+docs
+tests
+storage/*
+openshift
+docker-compose*.yml
+*.md
+!README.md

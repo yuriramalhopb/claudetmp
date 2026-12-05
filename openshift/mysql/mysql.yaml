@@ -1,0 +1,63 @@
+# MySQL simples dentro do cluster (1 réplica, volume persistente). Em produção, prefira um MySQL gerenciado/externo
+# (então remova este arquivo do kustomization.yaml e aponte DB_HOST). Imagem pública sclorg, compatível com UID arbitrário.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: alterarad-mysql
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 5Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alterarad-mysql
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: alterarad-mysql}
+  template:
+    metadata:
+      labels: {app: alterarad-mysql}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mysql
+          image: quay.io/sclorg/mysql-80-c9s:latest
+          ports:
+            - {containerPort: 3306}
+          env:
+            - {name: MYSQL_DATABASE, value: alterarad}
+            - {name: MYSQL_USER, value: alterarad}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: alterarad-secret, key: DB_PASS}}
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: alterarad-secret, key: MYSQL_ROOT_PASSWORD}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            exec: {command: ["/bin/sh", "-c", "MYSQL_PWD=\"$MYSQL_PASSWORD\" mysqladmin -h 127.0.0.1 -u $MYSQL_USER ping"]}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 768Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/mysql/data}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: alterarad-mysql}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alterarad-mysql
+spec:
+  selector: {app: alterarad-mysql}
+  ports:
+    - {port: 3306, targetPort: 3306}

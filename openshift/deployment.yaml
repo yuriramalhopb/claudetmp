@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alterarad
+  annotations:
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"alterarad:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"app\")].image"},
+       {"from":{"kind":"ImageStreamTag","name":"alterarad:latest"},"fieldPath":"spec.template.spec.initContainers[?(@.name==\"migrate\")].image"}]
+spec:
+  replicas: 2            # sessões ficam no MySQL: pode escalar sem sticky session
+  selector:
+    matchLabels: {app: alterarad}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app: alterarad}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: migrate        # cria/atualiza as tabelas; tenta de novo até o MySQL responder
+          image: alterarad:latest
+          command: ["sh", "-c", "until php bin/migrate.php; do echo aguardando o banco; sleep 3; done"]
+          envFrom:
+            - configMapRef: {name: alterarad-config}
+            - secretRef: {name: alterarad-secret}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      containers:
+        - name: app
+          image: alterarad:latest
+          ports:
+            - {name: http, containerPort: 8080}
+          envFrom:
+            - configMapRef: {name: alterarad-config}
+            - secretRef: {name: alterarad-secret}
+          env:
+            - {name: MAIL_LOG_DIR, value: /tmp/mails}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 384Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: ca, mountPath: /etc/alterarad/ca, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: ca
+          configMap:
+            name: alterarad-ca
+            optional: true
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: alterarad
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: alterarad}

@@ -52,3 +52,9 @@ function csrf_field(): string
 {
     return '<input type="hidden" name="_csrf" value="' . e(App\Core\Session::csrf()) . '">';
 }
+
+/** Log de erro em stderr (vira log do pod/container); nunca grava segredo nem senha. */
+function app_log(string $msg): void
+{
+    file_put_contents('php://stderr', '[' . date('c') . '] ' . $msg . "\n");
+}

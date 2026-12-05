@@ -31,6 +31,36 @@ Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no pró
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 
+## Rodar: local e OpenShift
+
+Uma imagem só (`Dockerfile`: PHP 8.3 + Apache, usuário sem privilégios, porta 8080, logs em stdout/stderr) serve os dois.
+
+**Local com containers** (MySQL + app com AD de demonstração, já migrado e populado):
+
+```bash
+docker compose up --build        # ou: make up      -> http://localhost:8080
+# entre com carla.nunes (N2) ou rafael.lima (N3), senha Demo@2026. Limpar tudo: make reset
+```
+
+AD real no compose: copie `.env.example` para `.env.docker`, ponha `AD_DRIVER=ldap` e os `LDAP_*` (o compose lê esse arquivo).
+**Local sem containers:** `cp .env.example .env`, preencha, `make dev` (precisa de PHP 8.1+ com `pdo_mysql` e `ldap`, e MySQL). Testes: `make test`.
+
+**OpenShift** (`oc` e kustomize embutido):
+
+```bash
+oc new-project alterarad
+cd openshift
+cp secret.env.example secret.env && $EDITOR secret.env      # APP_KEY (php -r "echo bin2hex(random_bytes(32));"), senhas
+$EDITOR configmap.yaml                                      # APP_URL, LDAP_*, grupos N2/N3, SMTP
+oc create configmap alterarad-ca --from-file=ca.pem=/caminho/ca-do-ad.pem   # só se o AD usa CA interna
+oc apply -k .
+oc start-build alterarad --follow                           # builda a imagem no cluster; o Deployment atualiza sozinho
+oc get route alterarad -o jsonpath='{.spec.host}'           # copie para APP_URL (https://...) e: oc rollout restart deploy/alterarad
+```
+
+O que vem pronto: BuildConfig + ImageStream, Deployment com 2 réplicas (initContainer que migra o banco, probes `/healthz` e `/readyz`, roda sob a SCC `restricted-v2`, sem root), Route com TLS edge e redirecionamento HTTPS, ConfigMap/Secret, PodDisruptionBudget e MySQL opcional com volume (`openshift/mysql/`; para MySQL externo, tire-o do `kustomization.yaml` e ajuste `DB_HOST`).
+Sessões ficam no MySQL (`SESSION_DRIVER=db`), então escalar réplicas não derruba login. O pod egressa para o AD (636) e SMTP: libere no firewall/EgressNetworkPolicy se houver. Em produção, aplique também `database/grants.sql` (o usuário da app não pode alterar a trilha de auditoria) e prefira MySQL gerenciado.
+
 ## O que o sistema faz
 
 - **Login com a senha do AD** (bind do próprio usuário; a senha nunca é guardada). Senha vazia é recusada (evita bind anônimo).

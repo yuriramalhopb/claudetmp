@@ -1,0 +1,21 @@
+# oc apply -k openshift/        (antes: cp secret.env.example secret.env e preencha)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: alterarad
+    includeSelectors: false
+resources:
+  - imagestream.yaml
+  - buildconfig.yaml
+  - configmap.yaml
+  - deployment.yaml
+  - service.yaml
+  - route.yaml
+  # MySQL dentro do cluster (opcional). Para MySQL externo, comente esta linha e ajuste DB_HOST no configmap.yaml.
+  - mysql/mysql.yaml
+secretGenerator:
+  - name: alterarad-secret
+    envs: [secret.env]
+generatorOptions:
+  disableNameSuffixHash: true

@@ -39,7 +39,7 @@ final class Mailer
         if (env('MAIL_DRIVER', 'log') === 'smtp') {
             self::smtp($from, array_merge($to, $bcc), $raw);
         } else {
-            $dir = BASE_PATH . '/storage/mails';
+            $dir = rtrim((string) env('MAIL_LOG_DIR', BASE_PATH . '/storage/mails'), '/');
             @mkdir($dir, 0750, true);
             // o arquivo guarda também quem recebeu oculto (cabeçalho X-Envelope, só no modo log)
             file_put_contents($dir . '/' . date('Ymd-His') . '-' . bin2hex(random_bytes(3)) . '.eml',

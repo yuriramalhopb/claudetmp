@@ -1,0 +1,11 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: alterarad
+spec:
+  # host: alterarad.apps.cluster.empresa.local   # opcional; vazio = gerado pelo cluster (copie para APP_URL)
+  to: {kind: Service, name: alterarad}
+  port: {targetPort: http}
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

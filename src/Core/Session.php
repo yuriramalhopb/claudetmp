@@ -15,6 +15,13 @@ final class Session
         session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        $ttl = max(5, (int) env('SESSION_IDLE_MINUTES', '30')) * 60;
+        if (env('SESSION_DRIVER', 'db') === 'db') {
+            session_set_save_handler(new DbSessionHandler($ttl), true);
+        }
+        ini_set('session.gc_maxlifetime', (string) $ttl);
+        ini_set('session.gc_probability', '1');
+        ini_set('session.gc_divisor', '100');
         session_start();
     }
 

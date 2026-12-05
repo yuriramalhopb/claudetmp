@@ -1,0 +1,24 @@
+# Build dentro do cluster a partir do Dockerfile do repositório.
+#   oc start-build alterarad --follow
+# Repositório privado: oc create secret generic git-token --type=kubernetes.io/basic-auth --from-literal=password=<token>
+#   e acrescente `sourceSecret: {name: git-token}` em spec.source.
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: alterarad
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/yuriramalhopb/claudetmp
+      ref: alterarad
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: alterarad:latest
+  triggers:
+    - type: ConfigChange

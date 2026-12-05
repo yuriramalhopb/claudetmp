@@ -4,3 +4,6 @@
 !/storage/logs/.gitkeep
 !/storage/mails/.gitkeep
 .phpunit.result.cache
+
+/.env.docker
+/openshift/secret.env

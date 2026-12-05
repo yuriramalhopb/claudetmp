@@ -18,3 +18,15 @@ jobs:
       - name: Testes (MySQL)
         env: { DB_HOST: 127.0.0.1, DB_PORT: 3306, DB_NAME: alterarad_test, DB_USER: root, DB_PASS: root, APP_KEY: ci-key }
         run: php tests/run.php
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build da imagem (a mesma usada no OpenShift)
+        run: docker build -t alterarad:ci .
+      - name: Imagem sobe e responde ao health check
+        run: |
+          docker run -d --name app -p 8080:8080 -e APP_KEY=$(openssl rand -hex 32) alterarad:ci
+          for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 1; done
+          curl -fs localhost:8080/healthz
+          docker exec app id -u

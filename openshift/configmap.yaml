@@ -1,0 +1,42 @@
+# Configuração NÃO secreta. Senhas e APP_KEY ficam no Secret (secret.env).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alterarad-config
+data:
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_NAME: AlterarAD
+  APP_TIMEZONE: America/Sao_Paulo
+  # Ajuste para o host da Route (oc get route alterarad -o jsonpath='{.spec.host}'): precisa ser https://
+  APP_URL: https://alterarad.apps.cluster.empresa.local
+  # Rede dos routers do OpenShift (para ler o IP real em X-Forwarded-For). Padrão do OVN-Kubernetes: 10.128.0.0/14
+  TRUSTED_PROXY: 10.128.0.0/14
+  SESSION_DRIVER: db
+  DB_HOST: alterarad-mysql
+  DB_PORT: "3306"
+  DB_NAME: alterarad
+  DB_USER: alterarad
+  AD_DRIVER: ldap
+  LDAP_HOST: ldaps://dc01.empresa.local
+  LDAP_PORT: "636"
+  LDAP_BASE_DN: DC=empresa,DC=local
+  LDAP_USERS_DN: ""
+  LDAP_SERVICE_USER: CN=svc-alterarad,OU=Servico,DC=empresa,DC=local
+  LDAP_TLS_VERIFY: "true"
+  # CA interna do AD: oc create configmap alterarad-ca --from-file=ca.pem=/caminho/ca.pem
+  LDAP_CA_FILE: /etc/alterarad/ca/ca.pem
+  LDAP_GROUP_N2: CN=AlterarAD-N2,OU=Grupos,DC=empresa,DC=local
+  LDAP_GROUP_N3: CN=AlterarAD-N3,OU=Grupos,DC=empresa,DC=local
+  PROTECTED_USERS: administrator,krbtgt,guest
+  ALLOW_SELF_EDIT: "false"
+  MAIL_DRIVER: smtp
+  MAIL_FROM: alterarad@empresa.local
+  MAIL_FROM_NAME: AlterarAD
+  SMTP_HOST: smtp.empresa.local
+  SMTP_PORT: "587"
+  SMTP_SECURITY: tls
+  SMTP_USER: ""
+  SESSION_IDLE_MINUTES: "30"
+  LOGIN_MAX_ATTEMPTS: "5"
+  LOGIN_LOCK_MINUTES: "15"

@@ -19,7 +19,7 @@ if ($https) {
 set_exception_handler(static function (Throwable $e): void {
     $status = $e instanceof HttpError ? $e->status : 500;
     if ($status >= 500) {
-        @file_put_contents(BASE_PATH . '/storage/logs/app.log', '[' . date('c') . '] ' . $e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . "\n", FILE_APPEND);
+        app_log($e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     }
     $msg = $status >= 500 ? (env_bool('APP_DEBUG') ? $e->getMessage() : 'Erro interno. Tente novamente; se persistir, avise o administrador.') : $e->getMessage();
     View::render('errors/error', ['title' => "Erro {$status}", 'status' => $status, 'message' => $msg, 'user' => \App\Services\Auth::user(), 'nav' => '', 'canEdit' => \App\Services\Auth::canEdit(), 'isFull' => \App\Services\Auth::isFull()], 'layout', $status);
@@ -28,6 +28,18 @@ set_exception_handler(static function (Throwable $e): void {
 Session::start();
 
 $r = new Router();
+$r->add('GET', '/healthz', static function (): void { header('Content-Type: text/plain'); echo "ok\n"; }, true);
+$r->add('GET', '/readyz', static function (): void {
+    header('Content-Type: text/plain');
+    try {
+        \App\Core\Db::val('SELECT 1');
+        echo "ok\n";
+    } catch (Throwable $e) {
+        http_response_code(503);
+        app_log('readyz: ' . $e->getMessage());
+        echo "banco indisponível\n";
+    }
+}, true);
 $r->add('GET', '/login', [new AuthController(), 'form'], true);
 $r->add('POST', '/login', [new AuthController(), 'login'], true);
 $r->add('POST', '/logout', [new AuthController(), 'logout']);

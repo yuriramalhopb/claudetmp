@@ -56,14 +56,38 @@ final class Auth
     public static function ip(): string
     {
         $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
-        $proxy = (string) env('TRUSTED_PROXY', '');
-        if ($proxy !== '' && $ip === $proxy && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR']) && self::trusted($ip)) {
             $cand = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
             if (filter_var($cand, FILTER_VALIDATE_IP)) {
                 return $cand;
             }
         }
         return $ip;
+    }
+
+    /** TRUSTED_PROXY: IPs ou CIDRs separados por vírgula (ex.: 10.128.0.0/14 no OpenShift). Vazio = não confia. */
+    private static function trusted(string $ip): bool
+    {
+        foreach (array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXY', '')))) as $net) {
+            if ($net === $ip) {
+                return true;
+            }
+            if (str_contains($net, '/')) {
+                [$base, $bits] = explode('/', $net, 2);
+                $a = @inet_pton($ip); $b = @inet_pton($base); $bits = (int) $bits;
+                if ($a === false || $b === false || strlen($a) !== strlen($b) || $bits < 0 || $bits > strlen($a) * 8) {
+                    continue;
+                }
+                $full = intdiv($bits, 8); $rest = $bits % 8;
+                if (substr($a, 0, $full) !== substr($b, 0, $full)) {
+                    continue;
+                }
+                if ($rest === 0 || ((ord($a[$full]) ^ ord($b[$full])) >> (8 - $rest)) === 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** @return string|null mensagem de erro (null = logado) */

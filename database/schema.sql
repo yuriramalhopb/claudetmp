@@ -73,6 +73,14 @@ CREATE TABLE IF NOT EXISTS app_cache (
   expires_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Sessões em MySQL (várias réplicas/pods compartilham o login)
+CREATE TABLE IF NOT EXISTS app_sessions (
+  id         VARCHAR(128) NOT NULL PRIMARY KEY,
+  data       MEDIUMBLOB NOT NULL,
+  updated_at INT UNSIGNED NOT NULL,
+  KEY ix_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Somente AD_DRIVER=mock (demonstração): "AD de mentira" guardado em MySQL
 CREATE TABLE IF NOT EXISTS demo_ad_users (
   sam      VARCHAR(20) NOT NULL PRIMARY KEY,

@@ -1,0 +1,50 @@
+# Local: `docker compose up --build`  (ou `podman compose up --build`)  ->  http://localhost:8080
+# Sobe MySQL + app com AD de DEMONSTRAÇÃO (carla.nunes N2 / rafael.lima N3, senha Demo@2026).
+# Para usar um AD real, crie .env.docker a partir de .env.example (AD_DRIVER=ldap, LDAP_*, etc.).
+services:
+  db:
+    image: docker.io/library/mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS:-root}
+      MYSQL_DATABASE: alterarad
+      MYSQL_USER: alterarad
+      MYSQL_PASSWORD: ${DB_PASS:-alterarad}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    env_file:
+      - path: .env.docker
+        required: false
+    environment:
+      APP_ENV: development
+      APP_URL: http://localhost:${APP_PORT:-8080}
+      APP_KEY: ${APP_KEY:-chave-local-so-para-desenvolvimento-0123456789}
+      DB_HOST: db
+      DB_NAME: alterarad
+      DB_USER: alterarad
+      DB_PASS: ${DB_PASS:-alterarad}
+      AD_DRIVER: ${AD_DRIVER:-mock}
+      DEMO_PASSWORD: Demo@2026
+      SEED_DEMO: once
+      AUTO_MIGRATE: "true"
+      MAIL_DRIVER: log
+      MAIL_LOG_DIR: /tmp/mails
+      PROTECTED_USERS: administrator,krbtgt,guest
+    volumes:
+      - ./storage/mails:/tmp/mails   # e-mails do modo log aparecem como .eml na sua pasta storage/mails
+
+volumes:
+  dbdata:
