@@ -3,7 +3,7 @@
 <html lang="pt-BR"><body style="margin:0;background:#f2f4f8;font-family:Segoe UI,Arial,sans-serif;color:#17202b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f4f8;padding:24px 0"><tr><td align="center">
 <table role="presentation" width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #dbe1ea">
-  <tr><td style="background:#0d1117;color:#ffffff;padding:18px 24px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8b97a5">AlterarAD · Active Directory</div>
+  <tr><td style="background:#3b1d5e;color:#ffffff;padding:18px 24px"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#cdbbea">AlterarAD · Active Directory</div>
     <div style="font-size:20px;font-weight:700;margin-top:4px"><?= e($title) ?></div></td></tr>
   <tr><td style="padding:20px 24px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">

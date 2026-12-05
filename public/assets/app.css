@@ -1,10 +1,10 @@
 /* AlterarAD — console corporativo: cabeçalho azul-marinho, menu lateral, painéis densos. Sem CSS/JS inline (CSP estrita). */
 :root {
   color-scheme: light;
-  --bg: #f1f4f8; --panel: #ffffff; --panel-2: #f7f9fc; --line: #dde3ea; --line-soft: #eaeef3;
-  --text: #17212e; --muted: #5a6778; --accent: #0b5cad; --accent-soft: #e6f0fb; --accent-ink: #ffffff;
-  --appbar: #0b2545; --appbar-ink: #ffffff;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --bg: #f6f3f9; --panel: #ffffff; --panel-2: #faf8fc; --line: #e2dce9; --line-soft: #eee9f3;
+  --text: #201a2b; --muted: #645b72; --accent: #6b3fc0; --accent-soft: #f0eafb; --accent-ink: #ffffff;
+  --appbar: #3b1d5e; --appbar-ink: #ffffff;
+  --s1: #7a4fd1; --s2: #cc7800; --s3: #0f9d8a;
   --good: #1a7f37; --good-soft: #e3f4e8; --warn: #9a6700; --warn-soft: #fbf1d8; --bad: #cf222e; --bad-soft: #fde8ea;
   --radius: 8px; --shadow: 0 1px 2px rgba(16,24,40,.05);
   --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -13,17 +13,17 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --bg: #0d1117; --panel: #151b24; --panel-2: #1b222d; --line: #2a3441; --line-soft: #212a35;
-    --text: #e6edf3; --muted: #8e9bad; --accent: #4c9aff; --accent-soft: #14253c; --accent-ink: #06182e;
-    --appbar: #0a1626; --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --bg: #121016; --panel: #1a1721; --panel-2: #211d2a; --line: #342d41; --line-soft: #29232f;
+    --text: #ece8f2; --muted: #9b92a9; --accent: #b08cf5; --accent-soft: #2a1f40; --accent-ink: #1a0f2e;
+    --appbar: #1c1029; --s1: #9a73ea; --s2: #dc860a; --s3: #0fa890;
     --good: #3fb950; --good-soft: #12301c; --warn: #d4a72c; --warn-soft: #33290d; --bad: #ff6b6b; --bad-soft: #3a1618; --shadow: none;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0d1117; --panel: #151b24; --panel-2: #1b222d; --line: #2a3441; --line-soft: #212a35;
-  --text: #e6edf3; --muted: #8e9bad; --accent: #4c9aff; --accent-soft: #14253c; --accent-ink: #06182e;
-  --appbar: #0a1626; --s1: #338ced; --s2: #e76624; --s3: #00a888;
+  --bg: #121016; --panel: #1a1721; --panel-2: #211d2a; --line: #342d41; --line-soft: #29232f;
+  --text: #ece8f2; --muted: #9b92a9; --accent: #b08cf5; --accent-soft: #2a1f40; --accent-ink: #1a0f2e;
+  --appbar: #1c1029; --s1: #9a73ea; --s2: #dc860a; --s3: #0fa890;
   --good: #3fb950; --good-soft: #12301c; --warn: #d4a72c; --warn-soft: #33290d; --bad: #ff6b6b; --bad-soft: #3a1618; --shadow: none;
 }
 
@@ -39,12 +39,12 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 /* --- barra superior --- */
 .appbar { position: sticky; top: 0; z-index: 30; height: 52px; background: var(--appbar); color: var(--appbar-ink); display: flex; align-items: center; gap: 16px; padding: 0 18px; box-shadow: 0 1px 0 rgba(0,0,0,.2); }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--appbar-ink); font-weight: 600; font-size: 15px; letter-spacing: .01em; min-width: 196px; }
-.brand:hover { text-decoration: none; } .brand svg { color: #6cb2ff; }
+.brand:hover { text-decoration: none; } .brand svg { color: #c4a8f7; }
 .env-badge { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; padding: 3px 8px; border-radius: 4px; background: #f2c744; color: #3a2c00; white-space: nowrap; }
 .app-search { flex: 1; max-width: 520px; margin-left: 8px; }
 .app-search input { width: 100%; margin: 0; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 6px; padding: 7px 12px; }
 .app-search input::placeholder { color: rgba(255,255,255,.65); }
-.app-search input:focus { background: rgba(255,255,255,.2); outline-color: #6cb2ff; border-color: transparent; }
+.app-search input:focus { background: rgba(255,255,255,.2); outline-color: #c4a8f7; border-color: transparent; }
 .appbar-r { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .icon-btn { font-size: 17px; line-height: 1; width: 32px; height: 32px; border-radius: 6px; border: 1px solid rgba(255,255,255,.22); background: transparent; color: #fff; cursor: pointer; }
 .icon-btn:hover { background: rgba(255,255,255,.14); }
@@ -52,8 +52,8 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 .me form { margin: 0; }
 .me-txt { display: flex; flex-direction: column; line-height: 1.2; }
 .me-txt b { font-weight: 600; font-size: 13px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lvl { font-size: 11px; color: #9fc4ee; }
-.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 11.5px; background: #1c4a82; color: #fff; flex: none; }
+.lvl { font-size: 11px; color: #cdbbea; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 11.5px; background: #5a3590; color: #fff; flex: none; }
 .signout { background: transparent; border: 1px solid rgba(255,255,255,.28); color: #fff; padding: 4px 11px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; }
 .signout:hover { background: rgba(255,255,255,.14); }
 
@@ -165,7 +165,7 @@ textarea { min-height: 74px; resize: vertical; }
 .login-card { display: grid; gap: 14px; padding: 24px; } .login-card h1 { font-size: 20px; font-weight: 600; } .login-card p { margin: 0; }
 
 /* --- tooltip --- */
-.tip { position: fixed; z-index: 50; pointer-events: none; background: #0b2545; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 12px; max-width: 280px; box-shadow: 0 6px 18px rgba(0,0,0,.3); line-height: 1.45; }
+.tip { position: fixed; z-index: 50; pointer-events: none; background: #2a1545; color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 12px; max-width: 280px; box-shadow: 0 6px 18px rgba(0,0,0,.3); line-height: 1.45; }
 .tip[hidden] { display: none; }
 
 /* ======== painel ======== */
