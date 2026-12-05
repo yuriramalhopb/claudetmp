@@ -9,7 +9,7 @@ $icons = [
     'audit' => '<path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"/>',
     'notify' => '<path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/>',
 ];
-$dock = [['dashboard', '/', 'Fluxo'], ['users', '/usuarios', 'Usuários'], ['audit', '/auditoria', 'Auditoria'], ['notify', '/notificacoes', 'Avisos']];
+$dock = [['dashboard', '/', 'Início'], ['users', '/usuarios', 'Usuários'], ['audit', '/auditoria', 'Auditoria'], ['notify', '/notificacoes', 'Avisos']];
 ?><!doctype html>
 <html lang="pt-BR">
 <head>
@@ -19,7 +19,6 @@ $dock = [['dashboard', '/', 'Fluxo'], ['users', '/usuarios', 'Usuários'], ['aud
 <title><?= e($title ?? 'AlterarAD') ?> · <?= e(env('APP_NAME', 'AlterarAD')) ?></title>
 <script src="<?= e(url('/assets/theme.js')) ?>"></script>
 <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>">
-<?php if (!empty($css)): ?><link rel="stylesheet" href="<?= e(url('/assets/' . $css . '.css')) ?>"><?php endif; ?>
 </head>
 <body>
 <header class="appbar">

@@ -25,5 +25,15 @@ interface Directory
     /** @return array{total:int,enabled:int,disabled:int} */
     public function stats(): array;
 
+    /**
+     * Qualidade do cadastro das contas ATIVAS: quantas estão sem cada atributo.
+     * @param list<string> $attrs atributos do catálogo
+     * @return array{total:int,missing:array<string,int>}
+     */
+    public function quality(array $attrs): array;
+
+    /** Contas ativas sem o atributo (vazio ou ausente). @return array{rows:list<array>,truncated:bool} */
+    public function searchMissing(string $attr, int $limit = 500): array;
+
     public function ping(): bool;
 }

@@ -8,6 +8,7 @@ use App\Core\HttpError;
 use App\Core\Session;
 use App\Directory\DirectoryFactory;
 use App\Services\Audit;
+use App\Services\Stats;
 use App\Services\UserEditor;
 
 final class UserController extends Controller
@@ -17,13 +18,16 @@ final class UserController extends Controller
     public function index(): void
     {
         $q = $this->input('q');
-        $res = DirectoryFactory::get()->search($q);
+        $falta = $this->input('falta');
+        $falta = isset(Stats::QUALITY[$falta]) ? $falta : '';
+        $dir = DirectoryFactory::get();
+        $res = $falta !== '' ? $dir->searchMissing($falta) : $dir->search($q);
         $page = max(1, (int) $this->input('page', '1'));
         $total = count($res['rows']);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min($page, $pages);
         $this->view('users/index', [
-            'title' => 'Usuários', 'nav' => 'users', 'q' => $q,
+            'title' => 'Usuários', 'nav' => 'users', 'q' => $q, 'falta' => $falta,
             'rows' => array_slice($res['rows'], ($page - 1) * self::PER_PAGE, self::PER_PAGE),
             'total' => $total, 'page' => $page, 'pages' => $pages, 'truncated' => $res['truncated'],
         ]);

@@ -15,23 +15,19 @@ Quem estiver nos dois grupos vale como **N3**. O pertencimento é lido **no pró
 
 | | |
 |---|---|
-| ![Painel](docs/screenshots/02-painel-claro.png) | ![Painel escuro](docs/screenshots/03b-painel-escuro.png) |
-| ![Painel 30 dias, atividade de segurança](docs/screenshots/03-painel-30-dias-seguranca.png) | ![Editar](docs/screenshots/06-editar-usuario.png) |
+| ![Início](docs/screenshots/02-painel-claro.png) | ![Início escuro](docs/screenshots/03b-painel-escuro.png) |
+| ![Usuários sem celular](docs/screenshots/03-usuarios-sem-celular.png) | ![Editar](docs/screenshots/06-editar-usuario.png) |
 | ![Auditoria](docs/screenshots/08-auditoria.png) | ![Notificações](docs/screenshots/09-notificacoes.png) |
 | ![E-mail](docs/screenshots/10-email-recebido.png) | ![N3 editando conta protegida](docs/screenshots/11-n3-edita-conta-protegida.png) |
 
-**Painel: 6 modelos à escolha** (seletor no topo da tela inicial, `/?modelo=...`; todos usam os mesmos dados, período Hoje / 7 / 30 dias e tema claro/escuro). Navegação por dock flutuante, sem menu lateral.
+**Tela inicial** (uma só, simples, tema claro/escuro; navegação por dock flutuante, sem menu lateral):
 
-| Modelo | O que é |
-|---|---|
-| `grafana` (padrão) | painéis escuros de monitoramento: stat com limite de cor, série temporal com legenda mín/máx/média, medidor de horas fora do expediente, barras de atributos |
-| `siem` | busca de eventos (`q=`), histograma empilhado por resultado, campos filtráveis com contagem e lista de eventos brutos `chave=valor` com detalhe expansível |
-| `executivo` | relatório em formato de documento (resumo em texto, tabelas, pontos de atenção, conformidade e parecer); botão para imprimir / salvar PDF |
-| `agenda` | semana em grade de horas, como calendário: cada alteração no dia e hora em que ocorreu, horário comercial destacado |
-| `grafo` | rede radial: operadores no centro, contas alteradas ao redor, espessura = quantidade |
-| `tv` | telão de sala de operações: blocos gigantes de status (verde/âmbar/vermelho), relógio e faixa de eventos ao vivo |
+- **Busca grande** de usuário e saudação.
+- **Trabalho do dia:** "minhas alterações" e "alterações da equipe", agrupadas por operação, com os campos mexidos.
+- **Qualidade do cadastro:** quantas contas ativas estão sem e-mail, cargo, departamento, telefone, celular ou escritório; cada linha leva a `/usuarios?falta=<atributo>` com a lista das contas a corrigir (o indicador é atualizado ao salvar uma alteração).
+- **Auditoria e segurança (7 dias):** totais, pontos de atenção e estado da cadeia de integridade do log.
+- **Avisos por e-mail:** destinatários (N2 vê mascarados), fila e os últimos e-mails enviados.
 
-Prints (claro e escuro) em `docs/screenshots/modelos/`. Tudo é SVG gerado no servidor, sem bibliotecas JS. Os modelos anteriores (fluxo/Sankey, terminal, kanban, bento, raias, planilha) estão no histórico do git.
 
 Também em `docs/screenshots/`: login, lista e ficha do usuário, N3 gerenciando destinatários (`11b`), N2 com a lista mascarada (`12`) e bloqueado numa conta protegida (`12b`), e acesso negado.
 

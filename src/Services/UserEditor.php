@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Db;
 use App\Directory\AttributeCatalog;
 use App\Directory\DirectoryException;
 use App\Directory\DirectoryFactory;
@@ -123,6 +124,7 @@ final class UserEditor
                 Audit::log($ctx + ['action' => 'usuario.alterado', 'result' => $okRead ? 'ok' : 'erro', 'attribute' => $k, 'old_value' => $c['old'], 'new_value' => $c['new'],
                     'detail' => $okRead ? null : 'Gravou, mas a releitura do AD não confere com o valor enviado.']);
             }
+            Db::exec('DELETE FROM app_cache WHERE k = "ad_quality"');
             Notifier::notify('usuario.alterado', 'Usuário alterado: ' . $user['sam'], $info, $list, $changeId);
             $res['ok'] = true;
             $res['changes'] = $list;

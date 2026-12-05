@@ -97,6 +97,30 @@ class MockDirectory implements Directory
         return ['total' => (int) $r['t'], 'enabled' => (int) $r['e'], 'disabled' => (int) $r['t'] - (int) $r['e']];
     }
 
+    private static function emptyAttr(string $attr): string
+    {
+        $path = '$."' . $attr . '"';
+        return "(JSON_EXTRACT(attrs, '{$path}') IS NULL OR JSON_UNQUOTE(JSON_EXTRACT(attrs, '{$path}')) IN ('', 'null'))";
+    }
+
+    public function quality(array $attrs): array
+    {
+        $missing = [];
+        foreach (array_intersect($attrs, AttributeCatalog::keys()) as $a) {
+            $missing[$a] = (int) Db::val('SELECT COUNT(*) FROM demo_ad_users WHERE enabled = 1 AND ' . self::emptyAttr($a));
+        }
+        return ['total' => (int) Db::val('SELECT COUNT(*) FROM demo_ad_users WHERE enabled = 1'), 'missing' => $missing];
+    }
+
+    public function searchMissing(string $attr, int $limit = 500): array
+    {
+        if (!in_array($attr, AttributeCatalog::keys(), true)) {
+            return ['rows' => [], 'truncated' => false];
+        }
+        $rows = Db::all('SELECT sam FROM demo_ad_users WHERE enabled = 1 AND ' . self::emptyAttr($attr) . ' ORDER BY JSON_UNQUOTE(JSON_EXTRACT(attrs, "$.displayName")) LIMIT ' . ($limit + 1));
+        return ['rows' => array_map(fn($r) => $this->find($r['sam']), array_slice($rows, 0, $limit)), 'truncated' => count($rows) > $limit];
+    }
+
     public function ping(): bool
     {
         return true;

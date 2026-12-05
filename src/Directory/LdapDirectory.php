@@ -188,28 +188,51 @@ final class LdapDirectory implements Directory
         }
     }
 
+    /** Contagem paginada (o AD limita 1000 objetos por consulta sem paginação). */
+    private function countFilter(string $filter): int
+    {
+        $c = $this->svc();
+        $cookie = '';
+        $n = 0;
+        do {
+            $res = @ldap_search($c, $this->base(), $filter, ['cn'], 1, -1, -1, LDAP_DEREF_NEVER,
+                [['oid' => LDAP_CONTROL_PAGEDRESULTS, 'iscritical' => false, 'value' => ['size' => 500, 'cookie' => $cookie]]]);
+            if (!$res) {
+                return $n;
+            }
+            $n += ldap_count_entries($c, $res);
+            ldap_parse_result($c, $res, $code, $matched, $msg, $refs, $ctrls);
+            $cookie = $ctrls[LDAP_CONTROL_PAGEDRESULTS]['value']['cookie'] ?? '';
+        } while ($cookie !== '');
+        return $n;
+    }
+
+    private const ENABLED = '(!(userAccountControl:1.2.840.113556.1.4.803:=2))';
+
     public function stats(): array
     {
-        // contagem paginada (o AD limita 1000 objetos por consulta sem paginação)
-        $count = function (string $filter): int {
-            $c = $this->svc();
-            $cookie = '';
-            $n = 0;
-            do {
-                $res = @ldap_search($c, $this->base(), $filter, ['cn'], 1, -1, -1, LDAP_DEREF_NEVER,
-                    [['oid' => LDAP_CONTROL_PAGEDRESULTS, 'iscritical' => false, 'value' => ['size' => 500, 'cookie' => $cookie]]]);
-                if (!$res) {
-                    return $n;
-                }
-                $n += ldap_count_entries($c, $res);
-                ldap_parse_result($c, $res, $code, $matched, $msg, $refs, $ctrls);
-                $cookie = $ctrls[LDAP_CONTROL_PAGEDRESULTS]['value']['cookie'] ?? '';
-            } while ($cookie !== '');
-            return $n;
-        };
-        $enabled = $count(self::USER_FILTER . '(!(userAccountControl:1.2.840.113556.1.4.803:=2)))');
-        $disabled = $count(self::USER_FILTER . '(userAccountControl:1.2.840.113556.1.4.803:=2))');
+        $enabled = $this->countFilter(self::USER_FILTER . self::ENABLED . ')');
+        $disabled = $this->countFilter(self::USER_FILTER . '(userAccountControl:1.2.840.113556.1.4.803:=2))');
         return ['total' => $enabled + $disabled, 'enabled' => $enabled, 'disabled' => $disabled];
+    }
+
+    public function quality(array $attrs): array
+    {
+        $missing = [];
+        foreach (array_intersect($attrs, AttributeCatalog::keys()) as $a) {
+            $missing[$a] = $this->countFilter(self::USER_FILTER . self::ENABLED . "(!({$a}=*)))");
+        }
+        return ['total' => $this->countFilter(self::USER_FILTER . self::ENABLED . ')'), 'missing' => $missing];
+    }
+
+    public function searchMissing(string $attr, int $limit = 500): array
+    {
+        if (!in_array($attr, AttributeCatalog::keys(), true)) {
+            return ['rows' => [], 'truncated' => false];
+        }
+        $rows = $this->query(self::USER_FILTER . self::ENABLED . "(!({$attr}=*)))", $limit + 1);
+        usort($rows, static fn($a, $b) => strcasecmp($a['attrs']['displayName'], $b['attrs']['displayName']));
+        return ['rows' => array_slice($rows, 0, $limit), 'truncated' => count($rows) > $limit];
     }
 
     public function ping(): bool

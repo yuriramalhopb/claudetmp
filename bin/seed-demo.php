@@ -57,6 +57,10 @@ foreach ($people as $i => [$first, $last, $dept, $title, $lvl]) {
         'title' => $title, 'department' => $dept, 'company' => 'Empresa S.A.', 'physicalDeliveryOfficeName' => 'Matriz — ' . $c[0],
         'employeeID' => (string) (10000 + $i * 7), 'description' => '', 'streetAddress' => $c[3], 'l' => $c[0], 'st' => $c[1], 'postalCode' => $c[2],
     ];
+    // lacunas realistas de cadastro (para o indicador de qualidade do painel)
+    foreach (['mail' => [13, 6], 'title' => [9, 4], 'department' => [19, 7], 'telephoneNumber' => [5, 2], 'mobile' => [4, 1], 'physicalDeliveryOfficeName' => [11, 3]] as $k => [$mod, $rem]) {
+        if ($i % $mod === $rem) { $attrs[$k] = ''; }
+    }
     $groups = array_values(array_filter([$lvl ? 'AlterarAD-' . $lvl : null, 'Domain Users', "GRP-$dept"]));
     $created = date('Y-m-d H:i:s', strtotime('-' . mt_rand(200, 1500) . ' days'));
     $ins->execute([$sam, "CN=$first $last,OU=Usuarios,DC=empresa,DC=local", $i % 17 === 16 ? 0 : 1, json_encode($attrs, JSON_UNESCAPED_UNICODE),

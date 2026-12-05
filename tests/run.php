@@ -153,5 +153,14 @@ check('falha vira erro para o usuário', !$r['ok']);
 check('falha auditada e avisada por e-mail', (int) Db::val("SELECT COUNT(*) FROM audit_log WHERE action='usuario.falha' AND result='erro'") === 1 && (int) Db::val("SELECT COUNT(*) FROM mail_queue WHERE event='usuario.falha'") === 1);
 check('AD não foi alterado na falha', $dir->find('bia.souza')['attrs']['title'] === 'Coordenadora');
 
+echo "\nQualidade do cadastro\n";
+DirectoryFactory::set(new MockDirectory());
+$dir = DirectoryFactory::get();
+$q = $dir->quality(['mail', 'title']);
+check('quality devolve total e faltantes por atributo', isset($q['total'], $q['missing']['mail'], $q['missing']['title']) && $q['total'] > 0);
+$miss = $dir->searchMissing('mail');
+check('searchMissing coerente com quality', count($miss['rows']) === min(500, $q['missing']['mail']));
+check('searchMissing recusa atributo fora do catálogo', (function () use ($dir) { try { $dir->searchMissing('userPassword'); return false; } catch (Throwable $e) { return true; } })() || $dir->searchMissing('userPassword')['rows'] === []);
+
 echo "\n{$n} verificações, {$fail} falha(s).\n";
 exit($fail ? 1 : 0);
