@@ -393,8 +393,8 @@ Outros: **Luquet** (realismo fortuito → falhado → **intelectual** → visual
 - Componente da área de **Linguagens**.
 - **Unidades temáticas:** **Artes visuais, Dança, Música, Teatro e Artes integradas**.
 - **Seis dimensões do conhecimento:** **criação, crítica, estesia, expressão, fruição, reflexão** (**estesia** = experiência sensível).
-- **Objetos de conhecimento (artes visuais, anos iniciais):** contextos e práticas, elementos da linguagem, matrizes estéticas e culturais, materialidades, processos de criação.
-- **Matrizes:** **indígenas, africanas e europeias**.
+- **Objetos de conhecimento (artes visuais, anos iniciais):** contextos e práticas, elementos da linguagem, matrizes estéticas e culturais, materialidades, processos de criação e **sistemas da linguagem** (6 no total).
+- **Matrizes:** **indígenas, africanas e europeias** aparecem nas habilidades de **patrimônio cultural** (EF15AR25 e EF69AR34), não no texto da competência 3.
 
 **Habilidades de Artes visuais (anos iniciais, 1º ao 5º):**
 
@@ -415,7 +415,7 @@ Outros: **Luquet** (realismo fortuito → falhado → **intelectual** → visual
 | EF69AR01 | Pesquisar, apreciar e analisar formas distintas (tradicionais e contemporâneas) |
 | EF69AR02 | Pesquisar e analisar **estilos visuais** no tempo e no espaço |
 | EF69AR03 | Analisar a **integração** das artes visuais a linguagens audiovisuais, gráficas, cenográficas etc. |
-| EF69AR04 | Analisar **elementos constitutivos** (ponto, linha, forma, cor, espaço, movimento, **gesto, textura, valor, ritmo**) |
+| EF69AR04 | Analisar **elementos constitutivos** (ponto, linha, forma, **direção**, cor, **tom, escala, dimensão**, espaço, movimento etc.) |
 | EF69AR05 | Experimentar e analisar formas de expressão (inclui **performance**) |
 | EF69AR06 | Desenvolver **processos de criação** (materiais convencionais, **alternativos e digitais**) |
 | EF69AR07 | Dialogar com princípios conceituais, proposições temáticas, repertórios e processos de criação |
@@ -423,7 +423,7 @@ Outros: **Luquet** (realismo fortuito → falhado → **intelectual** → visual
 
 **Artes integradas:** relações entre linguagens, patrimônio cultural **material e imaterial**, tecnologias digitais; nos anos finais, problematizar narrativas **eurocêntricas** e categorizações da arte.
 
-**Competências específicas de Arte (resumo das 9):** explorar e analisar práticas artísticas; compreender relações entre linguagens e tecnologias; conhecer **matrizes estéticas e culturais** (indígena, africana, europeia); vivenciar ludicidade, percepção e expressividade; usar recursos tecnológicos; relacionar **arte, mídia, mercado e consumo**; problematizar questões sociais, políticas e culturais; desenvolver **autonomia, crítica, autoria e trabalho coletivo**; valorizar o **patrimônio** nacional e internacional.
+**Competências específicas de Arte (resumo das 9):** explorar, conhecer, fruir e analisar criticamente práticas artísticas (entorno social, povos indígenas, comunidades tradicionais); compreender relações entre linguagens e tecnologias; pesquisar **matrizes estéticas e culturais** (especialmente as da identidade brasileira, tradição e manifestações contemporâneas, reelaborando-as nas criações); vivenciar ludicidade, percepção e expressividade; usar recursos tecnológicos; relacionar **arte, mídia, mercado e consumo**; problematizar questões sociais, políticas e culturais; desenvolver **autonomia, crítica, autoria e trabalho coletivo**; valorizar o **patrimônio** nacional e internacional.
 
 ## 14.3 Educação Infantil
 
@@ -433,7 +433,7 @@ Outros: **Luquet** (realismo fortuito → falhado → **intelectual** → visual
 - **Faixas etárias:** **bebês** (0 a 1a6m), **crianças bem pequenas** (1a7m a 3a11m), **crianças pequenas** (4a a 5a11m).
 - **Código:** EI03TS02 = **EI** (Educação Infantil), **03** (crianças pequenas), **TS** (Traços, sons, cores e formas), **02** (ordem).
   - **EI01TS02:** traçar marcas gráficas em diferentes suportes, com instrumentos riscantes e tintas.
-  - **EI02TS02:** utilizar materiais manipuláveis (argila, massa de modelar), criando objetos **tridimensionais**.
+  - **EI02TS02:** utilizar materiais variados com possibilidades de manipulação (argila, massa de modelar), explorando cores, texturas, superfícies, planos, formas e volumes ao criar objetos **tridimensionais**.
   - **EI03TS02:** expressar-se livremente por desenho, pintura, colagem, dobradura e escultura, criando produções **bi e tridimensionais**.
 - **Avaliação (LDB, art. 31):** por **acompanhamento e registro**, **sem objetivo de promoção**, mesmo para o acesso ao ensino fundamental. A **síntese das aprendizagens** subsidia a transição, **sem** ser pré-requisito ou classificação.
 - **Papel do professor:** **intencionalidade educativa**; organizar espaços, tempos e materiais; mediar interações; observar, registrar e documentar.
@@ -446,7 +446,7 @@ Outros: **Luquet** (realismo fortuito → falhado → **intelectual** → visual
 - **Dois componentes:** **fluxo** (taxas de aprovação, **Censo Escolar**) e **desempenho** (**Saeb**: proficiência em **Língua Portuguesa e Matemática**).
 - **Cálculo:** **IDEB = N × P** (N = proficiência padronizada; P = indicador de rendimento/fluxo, **média harmônica** das taxas de aprovação). Alta reprovação/evasão **reduz** o índice mesmo com boas notas.
 - **Etapas:** **5º ano** e **9º ano** do EF e **3ª série do EM**.
-- **Meta nacional:** **6,0 em 2021** (nível de países desenvolvidos da OCDE), **PNE (Lei 13.005/2014), meta 7**.
+- **Metas nacionais para 2021 (PNE, Lei 13.005/2014, meta 7):** **6,0** nos anos iniciais (nível de países desenvolvidos da OCDE), **5,5** nos anos finais e **5,2** no ensino médio.
 - **Uso:** diagnóstico e planejamento de ações; **não esgota** a qualidade da educação nem deve reduzir o currículo às avaliações externas.
 - ⚠️ Valores do **município:** consultar **ideb.inep.gov.br** e o edital.
 
@@ -477,7 +477,7 @@ Outros: **Luquet** (realismo fortuito → falhado → **intelectual** → visual
 - **LDB, art. 13 (incumbências dos docentes):** participar da elaboração da **proposta pedagógica**; elaborar e cumprir **plano de trabalho**; **zelar pela aprendizagem**; estabelecer **estratégias de recuperação**; ministrar os dias letivos e horas-aula; participar dos períodos de planejamento, avaliação e desenvolvimento profissional; **colaborar com a articulação escola–família–comunidade**.
 - **LDB, art. 24 (verificação do rendimento):** avaliação **contínua e cumulativa**, com **prevalência dos aspectos qualitativos** sobre os quantitativos e dos resultados ao longo do período sobre eventuais provas finais.
 - **LDB, art. 67:** período reservado a **estudos, planejamento e avaliação** incluído na carga de trabalho.
-- **Lei do Piso (Lei 11.738/2008):** **no máximo 2/3** da carga horária para interação com os educandos.
+- **Lei do Piso (Lei 11.738/2008):** **no máximo 2/3** da carga horária para interação com os educandos. (STF, ADI 4.167: constitucional). ⚠️ A Lei do Piso teve alterações em 2026 (Lei 15.437/2026); confira a redação vigente e o edital.
 - **PPP:** construído **coletivamente** com a comunidade escolar.
 - **Professor de Artes:** planejar e ministrar aulas conforme **BNCC e currículo municipal**, avaliar processualmente, participar de reuniões e conselhos de classe, colaborar com projetos e articular-se com famílias e comunidade. ⚠️ **Consulte as atribuições específicas no edital.**
 

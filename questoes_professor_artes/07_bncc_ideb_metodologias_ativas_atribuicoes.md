@@ -83,7 +83,7 @@
 - D) à venda de obras
 - E) à memorização de estilos
 
-**10.** As matrizes estéticas e culturais destacadas na BNCC de Arte, especialmente a brasileira, incluem as matrizes:
+**10.** Nas habilidades de Artes integradas (EF15AR25 e EF69AR34), a BNCC orienta conhecer e valorizar o patrimônio cultural, material e imaterial, "em especial a brasileira", incluindo-se suas matrizes:
 
 - A) somente europeias
 - B) somente asiáticas
@@ -91,18 +91,18 @@
 - D) somente as indígenas
 - E) indígenas, africanas e europeias
 
-**11.** A competência específica de Arte para o Ensino Fundamental que trata de pesquisar e conhecer distintas matrizes estéticas e culturais, especialmente a brasileira, valoriza:
+**11.** A competência específica 3 de Arte para o Ensino Fundamental propõe pesquisar e conhecer distintas matrizes estéticas e culturais, especialmente aquelas manifestas na arte e nas culturas que constituem a identidade brasileira, e prevê:
 
-- A) a diversidade, em diferentes épocas
-- B) a uniformidade cultural
-- C) a eliminação da arte popular
-- D) a supremacia de uma cultura
-- E) a exclusão das culturas indígenas
+- A) a uniformidade cultural, com a eliminação da arte popular
+- B) a supremacia de uma cultura sobre as demais
+- C) o conhecimento da tradição e das manifestações contemporâneas, reelaborando-as nas criações em Arte
+- D) a exclusão das culturas indígenas
+- E) apenas a reprodução de obras europeias
 
 **12.** Os objetos de conhecimento de Artes Visuais para os anos iniciais do Ensino Fundamental na BNCC incluem:
 
 - A) Alfabetização, Letramento e Numeramento
-- B) Contextos e práticas, Elementos da linguagem, Matrizes estéticas e culturais, Materialidades e Processos de criação
+- B) Contextos e práticas, Elementos da linguagem, Matrizes estéticas e culturais, Materialidades, Processos de criação e Sistemas da linguagem
 - C) Fração, Geometria e Medidas
 - D) Ecossistemas, Matéria e Energia
 - E) Tempo, Espaço e Sociedade
@@ -157,7 +157,7 @@
 
 **19.** A habilidade EF69AR04 propõe analisar elementos constitutivos das artes visuais, como:
 
-- A) ponto, linha, forma, cor, espaço, movimento, gesto, textura, valor e ritmo
+- A) ponto, linha, forma, direção, cor, tom, escala, dimensão, espaço e movimento
 - B) apenas cor
 - C) apenas linha
 - D) apenas escala
@@ -257,7 +257,7 @@
 - B) cantar
 - C) dançar
 - D) contar até dez
-- E) utilizar materiais variados com possibilidades de manipulação (argila, massa de modelar), criando objetos tridimensionais
+- E) utilizar materiais variados com possibilidades de manipulação (argila, massa de modelar), explorando cores, texturas, superfícies, planos, formas e volumes ao criar objetos tridimensionais
 
 **32.** O objetivo EI01TS02, para bebês, propõe:
 
@@ -355,7 +355,7 @@
 - D) a reprovação não afeta o índice
 - E) a evasão não afeta o índice
 
-**44.** A meta nacional do IDEB para 2021, no Plano Nacional de Educação (Lei nº 13.005/2014, meta 7), foi de:
+**44.** A meta nacional do IDEB para 2021 nos anos iniciais do Ensino Fundamental, no Plano Nacional de Educação (Lei nº 13.005/2014, meta 7), foi de:
 
 - A) 3,0
 - B) 4,0
@@ -522,16 +522,16 @@
 | 7 | **A** | Artes Visuais, Dança, Música, Teatro e Artes Integradas. |
 | 8 | **A** | Criação, crítica, estesia, expressão, fruição e reflexão. |
 | 9 | **C** | Estesia: experiência sensível. |
-| 10 | **E** | Matrizes indígenas, africanas e europeias. |
-| 11 | **A** | Valorização da diversidade. |
-| 12 | **B** | Objetos de conhecimento (anos iniciais). |
+| 10 | **E** | EF15AR25 e EF69AR34: matrizes indígenas, africanas e europeias. |
+| 11 | **C** | Competência 3: matrizes estéticas e culturais, tradição e manifestações contemporâneas, reelaboradas nas criações. |
+| 12 | **B** | Seis objetos de conhecimento de Artes visuais nos anos iniciais (inclui Sistemas da linguagem, EF15AR07). |
 | 13 | **C** | EF15AR02: elementos constitutivos. |
 | 14 | **E** | EF15AR04: formas de expressão e uso sustentável de materiais. |
 | 15 | **A** | EF15AR07: sistema das artes visuais. |
 | 16 | **D** | EF15AR06: dialogar sobre a criação, sentidos plurais. |
 | 17 | **B** | EF69AR02: estilos visuais no tempo e no espaço. |
 | 18 | **C** | EF69AR03: integração com outras linguagens. |
-| 19 | **A** | EF69AR04: elementos constitutivos (inclui gesto, textura, valor, ritmo). |
+| 19 | **A** | EF69AR04: ponto, linha, forma, direção, cor, tom, escala, dimensão, espaço, movimento etc. |
 | 20 | **E** | EF69AR05: inclui performance. |
 | 21 | **D** | EF69AR06: processos de criação. |
 | 22 | **B** | EF69AR08: artista, artesão, produtor cultural, curador, designer. |
@@ -556,7 +556,7 @@
 | 41 | **E** | Saeb: Língua Portuguesa e Matemática. |
 | 42 | **B** | IDEB = N × P. |
 | 43 | **A** | A média harmônica penaliza reprovação/evasão. |
-| 44 | **D** | Meta 6,0 em 2021. |
+| 44 | **D** | Meta 7 do PNE para 2021: 6,0 (anos iniciais), 5,5 (anos finais) e 5,2 (ensino médio). |
 | 45 | **C** | 5º e 9º anos do EF e 3ª série do EM. |
 | 46 | **B** | Uso como diagnóstico, sem reduzir o currículo. |
 | 47 | **A** | Protagonismo do estudante. |
