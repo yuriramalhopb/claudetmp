@@ -18,8 +18,14 @@ Questões de múltipla escolha (A–E) com gabarito comentado, itens Certo/Errad
 > Pontos que dependem do **edital/município** (valores do IDEB local e atribuições específicas do cargo): conferir no edital, no estatuto do magistério municipal e em ideb.inep.gov.br.
 
 
+## Resumos (md)
+
+- `00A` a `00F_resumo_aprofundado_parte*.md`: resumo explicado (história; correntes; fundamentos e metodologia; multiculturalismo, interdisciplinaridade e ensino não formal; pintura, cor, espaço e anatomia; BNCC, IDEB, metodologias ativas, LDB e atribuições).
+- `00_RESUMO_ESQUEMATICO.md`: versão esquemática.
+
 ## PDFs (pasta `pdf/`)
 
-- `Material_Completo_Professor_B_Artes.pdf`: resumo + 8 cadernos em um só arquivo (com marcadores).
-- `00_Resumo_Completo.pdf`: resumo de todo o conteúdo programático.
+- `Material_Completo_Professor_B_Artes.pdf` (139 pp): resumo esquemático + resumo aprofundado + 8 cadernos em um só arquivo (com marcadores).
+- `00_Resumo_Aprofundado.pdf` (42 pp): resumo **explicado**, em 6 partes (`00A` a `00F`), cobrindo todo o edital.
+- `00_Resumo_Esquematico_Revisao_Rapida.pdf` (15 pp): versão em tabelas e listas, para revisão rápida.
 - `01_...pdf` a `08_...pdf`: cada caderno de questões com gabarito comentado.

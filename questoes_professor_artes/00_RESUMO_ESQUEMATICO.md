@@ -1,10 +1,10 @@
 ---
-title: "Resumo Completo — Professor B (Artes)"
+title: "Resumo Esquemático — Professor B (Artes)"
 ---
 
-# Resumo Completo — Professor B (Artes)
+# Resumo Esquemático (revisão rápida) — Professor B (Artes)
 
-**Material de estudo para concurso** · acompanha os cadernos de questões (arquivos 01 a 08).
+**Material de estudo para concurso** · versão **esquemática** (tabelas e listas) para **revisão rápida**, acompanha os cadernos de questões (arquivos 01 a 08). O texto **explicado e aprofundado** está no **Resumo Aprofundado** (6 partes, arquivo separado).
 
 > **Como usar:** leia cada bloco, faça o caderno de questões correspondente e volte aos pontos errados. Os itens marcados com ⚠️ são os que mais "pegam" candidatos. Os valores do IDEB do seu município e as atribuições específicas do cargo devem ser conferidos no **edital** e no **estatuto do magistério** do município.
 
