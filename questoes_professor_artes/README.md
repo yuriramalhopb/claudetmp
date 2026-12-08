@@ -1,4 +1,4 @@
-# Banco de Questões — Professor B (Artes)
+# Banco de Questões e Resumo — Professor B (Artes)
 
 Questões de múltipla escolha (A–E) com gabarito comentado, itens Certo/Errado e discursivas, cobrindo todo o conteúdo programático do edital.
 
@@ -16,3 +16,10 @@ Questões de múltipla escolha (A–E) com gabarito comentado, itens Certo/Errad
 **Total: 372 questões de múltipla escolha + 120 Certo/Errado + 20 discursivas = 512 itens.**
 
 > Pontos que dependem do **edital/município** (valores do IDEB local e atribuições específicas do cargo): conferir no edital, no estatuto do magistério municipal e em ideb.inep.gov.br.
+
+
+## PDFs (pasta `pdf/`)
+
+- `Material_Completo_Professor_B_Artes.pdf`: resumo + 8 cadernos em um só arquivo (com marcadores).
+- `00_Resumo_Completo.pdf`: resumo de todo o conteúdo programático.
+- `01_...pdf` a `08_...pdf`: cada caderno de questões com gabarito comentado.
