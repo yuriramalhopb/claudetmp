@@ -113,6 +113,10 @@
     $('#texto').hidden = !q.texto;
     $('#texto-p').textContent = q.texto || '';
     $('#pergunta').textContent = q.pergunta;
+    const fig = $('#figuras');
+    fig.innerHTML = '';
+    (q.figuras || []).forEach((linha) => { const d = document.createElement('div'); d.textContent = linha; fig.appendChild(d); });
+    fig.hidden = !q.figuras;
 
     const box = $('#opcoes');
     box.innerHTML = '';
@@ -303,7 +307,7 @@
   }
 
   // gancho para testes automáticos
-  window.__DM = { estado: () => J, banco: () => banco };
+  window.__DM = { estado: () => J, banco: () => banco, testar: (q) => { J.lista[J.i] = q; carregar(q); } };
 
   iniciar();
 })();

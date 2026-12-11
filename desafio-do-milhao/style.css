@@ -110,6 +110,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   box-shadow:0 0 24px rgba(255,210,63,.12) inset;
 }
 .cartao h2{font-size:1.3rem; line-height:1.3; font-weight:800}
+.figuras{
+  margin-top:12px; padding:14px 10px; border-radius:14px; text-align:center;
+  background:linear-gradient(180deg,#fff6d9,#ffe9a8); color:#3b2a10; border:3px dashed var(--ouro2);
+  font-size:1.65rem; line-height:1.7; font-weight:800; letter-spacing:.5px; overflow-wrap:anywhere;
+}
+.figuras div + div{margin-top:2px}
 .texto{
   background:#fff6d9; color:#3b2a10; border-left:6px solid var(--ouro2); border-radius:12px; padding:12px 14px; margin-bottom:12px;
   font-family:Georgia,"Times New Roman",serif; font-size:1.02rem; line-height:1.5;
