@@ -95,6 +95,7 @@
     for (let i = 0; i < PREMIOS.length; i++) {
       const q = sortear(Math.floor(i / 5) + 1, usadas, anterior);
       usadas.add(q.id); lista.push(q); anterior = q.area;
+      if (q.texto) banco.filter((x) => x.texto === q.texto).forEach((x) => usadas.add(x.id)); // não repete o mesmo texto na partida
     }
     return { lista, usadas };
   }
@@ -215,6 +216,7 @@
     const nivel = Math.floor(J.i / 5) + 1;
     const nova = sortear(nivel, J.usadas, J.q.area);
     J.usadas.add(nova.id);
+    if (nova.texto) banco.filter((x) => x.texto === nova.texto).forEach((x) => J.usadas.add(x.id));
     J.lista[J.i] = nova;
     carregar(nova);
   }
