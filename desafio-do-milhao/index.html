@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Desafio do Milhão</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <button class="som" id="btn-som" aria-label="Ligar ou desligar o som">🔊</button>
+
+  <!-- INÍCIO -->
+  <section id="tela-inicio" class="tela ativa">
+    <div class="inicio">
+      <div class="coruja" aria-hidden="true">🦉</div>
+      <h1 class="titulo"><span class="peq">Desafio</span><span class="grande">do Milhão</span></h1>
+      <p class="sub">Responda 15 perguntas e ganhe<br>1 milhão de estrelas!</p>
+
+      <ul class="regras">
+        <li><b>15</b><span>perguntas</span></li>
+        <li><b>3</b><span>ajudas</span></li>
+        <li><b>⭐ 1 mi</b><span>de prêmio</span></li>
+      </ul>
+
+      <button class="btn-ouro" id="btn-jogar">JOGAR</button>
+
+      <div class="areas" id="areas-lista" aria-label="Assuntos do jogo"></div>
+
+      <p class="recorde">Seu recorde: <b id="recorde">⭐ 0</b></p>
+      <p class="offline" id="status-offline" hidden>✓ Pronto para jogar sem internet</p>
+    </div>
+  </section>
+
+  <!-- JOGO -->
+  <section id="tela-jogo" class="tela">
+    <header class="topo">
+      <span class="chip" id="area-chip"></span>
+      <span class="contador">Pergunta <b id="num">1</b> de 15</span>
+    </header>
+
+    <div class="escada" id="escada" aria-hidden="true"></div>
+
+    <div class="premios">
+      <div class="p errar"><small>ERRAR</small><b id="p-errar">⭐ 0</b></div>
+      <div class="p parar"><small>PARAR</small><b id="p-parar">⭐ 0</b></div>
+      <div class="p acertar"><small>ACERTAR</small><b id="p-acertar">⭐ 100</b></div>
+    </div>
+
+    <article class="cartao">
+      <div class="texto" id="texto" hidden>
+        <span class="rotulo">📖 Leia o texto</span>
+        <p id="texto-p"></p>
+      </div>
+      <h2 id="pergunta"></h2>
+    </article>
+
+    <div class="opcoes" id="opcoes"></div>
+
+    <div class="ajudas" id="ajudas">
+      <button class="aj" id="aj-pular"><span class="ico">⏭️</span><span class="nome">Pular</span><i id="n-pular">2</i></button>
+      <button class="aj" id="aj-50"><span class="ico c50">50:50</span><span class="nome">Eliminar</span><i id="n-50">1</i></button>
+      <button class="aj" id="aj-pais"><span class="ico">👪</span><span class="nome">Pais</span><i id="n-pais">1</i></button>
+      <button class="aj parar" id="aj-parar"><span class="ico">✋</span><span class="nome">Parar</span></button>
+    </div>
+
+    <div class="feedback" id="feedback" hidden>
+      <div class="fb-corpo">
+        <span class="fb-ico" id="fb-ico">🦉</span>
+        <div><b id="fb-tit"></b><p id="fb-txt"></p></div>
+      </div>
+      <button class="btn-ouro" id="btn-continuar">Próxima pergunta</button>
+    </div>
+  </section>
+
+  <!-- FIM -->
+  <section id="tela-fim" class="tela">
+    <div class="confete" id="confete" aria-hidden="true"></div>
+    <div class="fim">
+      <div class="fim-ico" id="fim-ico">🏆</div>
+      <h2 id="fim-tit"></h2>
+      <p id="fim-sub"></p>
+      <div class="fim-estrelas"><small>Você levou</small><b id="fim-valor">⭐ 0</b></div>
+      <div class="fim-stats">
+        <div><b id="st-acertos">0</b><span>acertos</span></div>
+        <div><b id="st-recorde">⭐ 0</b><span>recorde</span></div>
+      </div>
+      <button class="btn-ouro" id="btn-de-novo">Jogar de novo</button>
+      <button class="btn-sec" id="btn-inicio">Voltar ao início</button>
+    </div>
+  </section>
+
+  <!-- MODAIS -->
+  <div class="modal" id="modal-pais" hidden>
+    <div class="modal-box">
+      <div class="mi">👪</div>
+      <h3>Chame o papai ou a mamãe!</h3>
+      <p>Leia a pergunta em voz alta e escute o palpite deles. Mas lembre: a decisão final é sua!</p>
+      <div class="tempo" id="tempo">30</div>
+      <button class="btn-ouro" id="fechar-pais">Voltar ao jogo</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-parar" hidden>
+    <div class="modal-box">
+      <div class="mi">✋</div>
+      <h3>Quer parar agora?</h3>
+      <p id="parar-txt"></p>
+      <button class="btn-ouro" id="parar-sim">Sim, parar</button>
+      <button class="btn-sec" id="parar-nao">Continuar jogando</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
