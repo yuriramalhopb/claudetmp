@@ -63,9 +63,24 @@
     window.scrollTo(0, 0);
   }
 
+  // Caderninho das perguntas já vistas (fica guardado no celular).
+  // Uma pergunta só volta depois que todas as outras do mesmo nível já saíram.
+  let vistas = new Set(store.get('vistas', []));
+  const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  const chaveDe = (q) => hash([q.area, q.nivel, q.texto || '', q.pergunta, (q.figuras || []).join('/'), q.opcoes[0]].join('|'));
+  function marcar(q, guardar = true) {
+    vistas.add(q.chave);
+    if (guardar) store.set('vistas', [...vistas]);
+  }
+
   // Sorteia primeiro o assunto (para o jogo ficar variado) e depois a pergunta.
   function sortear(nivel, usadas, evitarArea) {
-    const livres = banco.filter((q) => q.nivel === nivel && !usadas.has(q.id));
+    const doNivel = banco.filter((q) => q.nivel === nivel && !usadas.has(q.id));
+    let livres = doNivel.filter((q) => !vistas.has(q.chave));
+    if (!livres.length) { // já saíram todas deste nível: começa um novo ciclo
+      banco.filter((q) => q.nivel === nivel).forEach((q) => vistas.delete(q.chave));
+      livres = doNivel;
+    }
     const areas = [...new Set(livres.map((q) => q.area))];
     const opcoes = areas.filter((a) => a !== evitarArea);
     const area = sorteio(opcoes.length ? opcoes : areas);
@@ -73,11 +88,7 @@
     return sorteio(pool.length ? pool : banco.filter((q) => !usadas.has(q.id)));
   }
 
-  const valorErrar = (i) => (i > SEGUROS[1] ? PREMIOS[SEGUROS[1]] : i > SEGUROS[0] ? PREMIOS[SEGUROS[0]] : 0);
-  const valorParar = (i) => (i > 0 ? PREMIOS[i - 1] : 0);
-
-  // ---------- fluxo do jogo ----------
-  function novoJogo() {
+  function montarLista() {
     const usadas = new Set();
     const lista = [];
     let anterior = null;
@@ -85,6 +96,15 @@
       const q = sortear(Math.floor(i / 5) + 1, usadas, anterior);
       usadas.add(q.id); lista.push(q); anterior = q.area;
     }
+    return { lista, usadas };
+  }
+
+  const valorErrar = (i) => (i > SEGUROS[1] ? PREMIOS[SEGUROS[1]] : i > SEGUROS[0] ? PREMIOS[SEGUROS[0]] : 0);
+  const valorParar = (i) => (i > 0 ? PREMIOS[i - 1] : 0);
+
+  // ---------- fluxo do jogo ----------
+  function novoJogo() {
+    const { lista, usadas } = montarLista();
     J = { lista, usadas, i: 0, acertos: 0, ajudas: { pular: 2, c50: 1, pais: 1 }, travado: false, q: null, ops: [] };
     mostrar('tela-jogo');
     carregar(lista[0]);
@@ -92,6 +112,7 @@
 
   function carregar(q) {
     J.q = q;
+    marcar(q);
     J.ops = embaralhar(q.opcoes.map((t, idx) => ({ t, ok: idx === 0, fora: false })));
     J.travado = false;
     desenhar();
@@ -292,7 +313,7 @@
 
     try {
       const r = await fetch('perguntas.json');
-      banco = (await r.json()).map((q, id) => ({ ...q, id }));
+      banco = (await r.json()).map((q, id) => ({ ...q, id, chave: chaveDe(q) }));
     } catch {
       $('#btn-jogar').disabled = true;
       $('.sub').textContent = 'Não consegui carregar as perguntas. Abra o jogo pelo endereço do site.';
@@ -307,7 +328,14 @@
   }
 
   // gancho para testes automáticos
-  window.__DM = { estado: () => J, banco: () => banco, testar: (q) => { J.lista[J.i] = q; carregar(q); } };
+  window.__DM = {
+    estado: () => J, banco: () => banco, testar: (q) => { J.lista[J.i] = q; carregar(q); },
+    simular(n) { // joga n partidas "no papel" e devolve a chave das perguntas de cada uma
+      const salvo = vistas; vistas = new Set(); const jogos = [];
+      for (let g = 0; g < n; g++) { const { lista } = montarLista(); lista.forEach((q) => marcar(q, false)); jogos.push(lista.map((q) => q.chave)); }
+      vistas = salvo; return jogos;
+    },
+  };
 
   iniciar();
 })();

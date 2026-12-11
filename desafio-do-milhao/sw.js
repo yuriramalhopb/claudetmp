@@ -1,7 +1,7 @@
 // Service worker: guarda tudo no celular para o jogo abrir sem internet.
 // Estratégia: responde do cache na hora e atualiza em segundo plano.
 // Mudou algum arquivo? Troque o número da versão abaixo.
-const VERSAO = 'dm-v5';
+const VERSAO = 'dm-v6';
 const ARQUIVOS = [
   './', 'index.html', 'style.css', 'app.js', 'perguntas.json',
   'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'
