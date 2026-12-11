@@ -291,8 +291,15 @@
   }
 
   // ---------- início ----------
+  function mostraVistas() {
+    const atuais = banco.filter((q) => vistas.has(q.chave)).length;
+    $('#vistas-n').textContent = atuais.toLocaleString('pt-BR');
+    $('#vistas-total').textContent = banco.length.toLocaleString('pt-BR');
+  }
+
   function montaInicio() {
     $('#recorde').textContent = fmt(store.get('recorde', 0));
+    mostraVistas();
     $('#areas-lista').innerHTML = Object.values(AREAS).map((a) => `<span>${a.ico} ${a.nome}</span>`).join('');
   }
 
@@ -308,12 +315,17 @@
     $('#aj-pais').addEventListener('click', abrirPais);
     $('#aj-parar').addEventListener('click', pedirParada);
     $('#fechar-pais').addEventListener('click', fecharPais);
+    $('#btn-zerar').addEventListener('click', () => {
+      if (!confirm('Zerar a memória das perguntas já vistas? Elas poderão aparecer de novo.')) return;
+      vistas = new Set(); store.set('vistas', []); mostraVistas();
+    });
     $('#parar-nao').addEventListener('click', () => { $('#modal-parar').hidden = true; });
     $('#parar-sim').addEventListener('click', () => { $('#modal-parar').hidden = true; fim('parou'); });
 
     try {
       const r = await fetch('perguntas.json');
       banco = (await r.json()).map((q, id) => ({ ...q, id, chave: chaveDe(q) }));
+      mostraVistas();
     } catch {
       $('#btn-jogar').disabled = true;
       $('.sub').textContent = 'Não consegui carregar as perguntas. Abra o jogo pelo endereço do site.';

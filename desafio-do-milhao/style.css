@@ -83,6 +83,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .areas span{font-size:.78rem; font-weight:700; padding:5px 10px; border-radius:999px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.18)}
 .recorde{color:var(--suave); font-size:.95rem}
 .recorde b{color:var(--ouro)}
+.vistas{color:var(--suave); font-size:.85rem}
+.vistas b{color:var(--ouro)}
+.link{font-size:.78rem; color:var(--suave); text-decoration:underline; padding:4px 8px; opacity:.8}
 .offline{font-size:.82rem; color:#86efac}
 
 /* ---------- jogo ---------- */
