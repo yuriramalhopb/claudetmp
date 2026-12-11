@@ -12,6 +12,7 @@
     artes:      { nome: 'Artes',        ico: '🎨', cor: '#ff9f5a' },
     ciencias:   { nome: 'Ciências',     ico: '🔬', cor: '#7ee081' },
     matematica: { nome: 'Matemática',   ico: '➗', cor: '#7cc4ff' },
+    logica:     { nome: 'Raciocínio lógico', curto: 'Lógica', ico: '🧩', cor: '#f4a6e0' },
   };
   const LETRAS = ['A', 'B', 'C', 'D'];
   const ACERTOS_MSG = ['Mandou bem!', 'Isso mesmo!', 'Excelente!', 'Você é demais!', 'Acertou em cheio!'];
@@ -62,12 +63,14 @@
     window.scrollTo(0, 0);
   }
 
+  // Sorteia primeiro o assunto (para o jogo ficar variado) e depois a pergunta.
   function sortear(nivel, usadas, evitarArea) {
-    let pool = banco.filter((q) => q.nivel === nivel && !usadas.has(q.id));
-    const variado = pool.filter((q) => q.area !== evitarArea);
-    if (variado.length) pool = variado;
-    if (!pool.length) pool = banco.filter((q) => !usadas.has(q.id));
-    return sorteio(pool);
+    const livres = banco.filter((q) => q.nivel === nivel && !usadas.has(q.id));
+    const areas = [...new Set(livres.map((q) => q.area))];
+    const opcoes = areas.filter((a) => a !== evitarArea);
+    const area = sorteio(opcoes.length ? opcoes : areas);
+    const pool = livres.filter((q) => q.area === area);
+    return sorteio(pool.length ? pool : banco.filter((q) => !usadas.has(q.id)));
   }
 
   const valorErrar = (i) => (i > SEGUROS[1] ? PREMIOS[SEGUROS[1]] : i > SEGUROS[0] ? PREMIOS[SEGUROS[0]] : 0);
