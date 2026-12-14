@@ -1,0 +1,59 @@
+# =============================================================================
+#  Coleta do snapshot DHCP (coletar_dhcp.php) executada DENTRO do pod do sistema,
+#  com "oc exec", no mesmo padrão do cronjob-atualizastatus.yaml. O JSON é gravado
+#  no próprio pod, onde o sistema lê (sem volume RWX).
+#
+#  Reaproveita o ServiceAccount/Role/RoleBinding "acessoexterior-cron" que já
+#  existem no projeto (deployments:get, pods:get/list, pods/exec:create).
+#
+#  ANTES DE APLICAR:
+#    1) deployment/acessoexterior -> o Deployment onde o coletar_dhcp.php estará
+#       (em /opt/app-root/src/, junto do restante do sistema).
+#    2) O pod precisa ter os binários "ssh" e "sshpass". Confira com:
+#         oc rsh deployment/acessoexterior sh -c 'which ssh sshpass'
+#    3) Credencial vai por Secret -> variáveis do Deployment (exec herda o ambiente):
+#         oc create secret generic dhcp-ssh \
+#           --from-literal=SSH_USER='usuario@intrajus.tjrn' --from-literal=SSH_PASS='SENHA'
+#         oc set env deployment/acessoexterior --from=secret/dhcp-ssh
+#       (opcional) OUTPUT=/opt/app-root/src/dhcp/dhcpsnapshot/dhcp-snapshot.json
+#         oc set env deployment/acessoexterior OUTPUT=/opt/app-root/src/dhcp/dhcpsnapshot/dhcp-snapshot.json
+#       O diretório do OUTPUT precisa existir e ser gravável pelo pod.
+#
+#  Aplicar:   oc apply -f openshift/cronjob-coletar-dhcp.yaml
+#  Testar já: oc create job teste-dhcp --from=cronjob/coletar-dhcp
+#             oc logs job/teste-dhcp
+#
+#  Mantenha o Deployment com replicas: 1 (o comando roda em um pod só).
+#  Obs.: se o pod reiniciar, o JSON some até a próxima execução (máx. 5 min).
+# =============================================================================
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: coletar-dhcp
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid        # nunca duas execuções ao mesmo tempo
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0              # a próxima execução (5 min) já é a nova tentativa
+      activeDeadlineSeconds: 280
+      template:
+        spec:
+          serviceAccountName: acessoexterior-cron
+          restartPolicy: Never
+          containers:
+            - name: coleta
+              image: image-registry.openshift-image-registry.svc:5000/openshift/cli:latest
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  LIMITE=""; command -v timeout >/dev/null 2>&1 && LIMITE="timeout 240"
+                  exec $LIMITE oc exec deployment/acessoexterior -- php /opt/app-root/src/coletar_dhcp.php
+              resources:
+                requests: { cpu: 10m, memory: 64Mi }
+                limits: { cpu: 200m, memory: 128Mi }
