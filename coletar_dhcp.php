@@ -1,46 +1,46 @@
 <?php
-// Uso: php coletar_dhcp.php   (PHP 7.4+, Windows, com mbstring)
+// Uso: php coletar_dhcp.php   (Linux, PHP 7.4+, requer: sshpass + openssh-client)
+// Acessa os servidores Windows por SSH (OpenSSH Server ligado neles) e roda o PowerShell localmente lá.
 if (PHP_SAPI !== 'cli') exit("Somente CLI\n");
 
-const DHCP_USER = 'INTRAJUS\\usuario';
-const DHCP_PASS = 'senha';
-const SERVERS   = ['darin-brath.intrajus.tjrn', 'lynne-stepro.intrajus.tjrn'];
-const OUTPUT    = 'C:\\xampp\\htdocs\\dhcp\\dhcpsnapshot\\dhcp-snapshot.json';
+const SSH_USER = 'usuario@intrajus.tjrn';
+const SSH_PASS = 'senha';
+const SERVERS  = ['darin-brath.intrajus.tjrn', 'lynne-stepro.intrajus.tjrn'];
+const OUTPUT   = '/var/www/html/dhcp/dhcpsnapshot/dhcp-snapshot.json';
 
-// Transporte: o DHCP do Windows só é acessível via CIM/RPC, então o PS roda aqui dentro.
-// Credenciais vão por variável de ambiente (não aparecem na linha de comando).
+// Roda no servidor DHCP (Windows PowerShell), sem credenciais: já executa como o usuário do SSH.
 const PS = <<<'PS'
 $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
 try {
-  $cred=New-Object PSCredential($env:DHCP_USER,(ConvertTo-SecureString $env:DHCP_PASS -AsPlainText -Force))
-  $s=New-CimSession -ComputerName $env:DHCP_SERVER -Credential $cred
-  try {
-    $sc=@(Get-DhcpServerv4Scope -CimSession $s)
-    [ordered]@{
-      scopes=@($sc|%{[ordered]@{scope_id="$($_.ScopeId)";name=$_.Name;start_ip="$($_.StartRange)";end_ip="$($_.EndRange)";subnet_mask="$($_.SubnetMask)";state="$($_.State)"}})
-      leases=@($sc|Get-DhcpServerv4Lease -CimSession $s|%{[ordered]@{scope_id="$($_.ScopeId)";hostname=$_.HostName;client_id=$_.ClientId;ip_address="$($_.IPAddress)";lease_expires=$(if($_.LeaseExpiryTime){$_.LeaseExpiryTime.ToString('o')});address_state="$($_.AddressState)"}})
-      reservations=@($sc|Get-DhcpServerv4Reservation -CimSession $s|%{[ordered]@{scope_id="$($_.ScopeId)";name=$_.Name;client_id=$_.ClientId;ip_address="$($_.IPAddress)";description=$_.Description}})
-    } | ConvertTo-Json -Depth 5 -Compress
-  } finally { Remove-CimSession $s }
+  $sc=@(Get-DhcpServerv4Scope)
+  [ordered]@{
+    scopes=@($sc|%{[ordered]@{scope_id="$($_.ScopeId)";name=$_.Name;start_ip="$($_.StartRange)";end_ip="$($_.EndRange)";subnet_mask="$($_.SubnetMask)";state="$($_.State)"}})
+    leases=@($sc|Get-DhcpServerv4Lease|%{[ordered]@{scope_id="$($_.ScopeId)";hostname=$_.HostName;client_id=$_.ClientId;ip_address="$($_.IPAddress)";lease_expires=$(if($_.LeaseExpiryTime){$_.LeaseExpiryTime.ToString('o')});address_state="$($_.AddressState)"}})
+    reservations=@($sc|Get-DhcpServerv4Reservation|%{[ordered]@{scope_id="$($_.ScopeId)";name=$_.Name;client_id=$_.ClientId;ip_address="$($_.IPAddress)";description=$_.Description}})
+  } | ConvertTo-Json -Depth 5 -Compress
 } catch { @{error=$_.Exception.Message} | ConvertTo-Json -Compress }
 PS;
 
 function coletar(string $server): array
 {
-    $cmd = ['powershell', '-NoProfile', '-NonInteractive', '-EncodedCommand',
-            base64_encode(mb_convert_encoding(PS, 'UTF-16LE', 'UTF-8'))];
-    $env = array_merge(getenv(), ['DHCP_USER' => DHCP_USER, 'DHCP_PASS' => DHCP_PASS, 'DHCP_SERVER' => $server]);
+    $remoto = 'powershell -NoProfile -NonInteractive -EncodedCommand '
+            . base64_encode(mb_convert_encoding(PS, 'UTF-16LE', 'UTF-8'));
+    $cmd = ['sshpass', '-e', 'ssh', '-l', SSH_USER,
+            '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=15',
+            '-o', 'PreferredAuthentications=password', '-o', 'PubkeyAuthentication=no',
+            $server, $remoto];
 
-    $p = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
-    if (!is_resource($p)) return ['error' => 'não foi possível iniciar o powershell'];
+    $p = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null,
+                   array_merge(getenv(), ['SSHPASS' => SSH_PASS]));
+    if (!is_resource($p)) return ['error' => 'não foi possível iniciar o ssh (sshpass instalado?)'];
     fclose($pipes[0]);
     $out = stream_get_contents($pipes[1]);
-    stream_get_contents($pipes[2]);
+    $err = stream_get_contents($pipes[2]);
     proc_close($p);
 
-    $r = json_decode(trim($out), true);
-    if (!is_array($r))      return ['error' => 'saída inválida: ' . substr($out, 0, 200)];
+    $r = json_decode(trim($out, "\xEF\xBB\xBF \r\n\t"), true);
+    if (!is_array($r))      return ['error' => trim($err) ?: 'saída inválida: ' . substr($out, 0, 200)];
     if (isset($r['error'])) return ['error' => $r['error']];
     return $r;
 }
