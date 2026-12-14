@@ -1,0 +1,43 @@
+# Pré-requisitos (ver comandos na resposta): imagem coletar-dhcp, Secret dhcp-ssh e PVC dhcp-snapshot.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dhcp-snapshot
+spec:
+  accessModes: [ReadWriteMany]   # RWX para o pod do site conseguir ler enquanto o job grava
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: coletar-dhcp
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: coletar
+              image: image-registry.openshift-image-registry.svc:5000/NAMESPACE/coletar-dhcp:latest
+              env:
+                - name: OUTPUT
+                  value: /out/dhcp-snapshot.json
+              envFrom:
+                - secretRef:
+                    name: dhcp-ssh
+              volumeMounts:
+                - name: out
+                  mountPath: /out
+          volumes:
+            - name: out
+              persistentVolumeClaim:
+                claimName: dhcp-snapshot

@@ -3,10 +3,11 @@
 // Acessa os servidores Windows por SSH (OpenSSH Server ligado neles) e roda o PowerShell localmente lá.
 if (PHP_SAPI !== 'cli') exit("Somente CLI\n");
 
-const SSH_USER = 'usuario@intrajus.tjrn';
-const SSH_PASS = 'senha';
-const SERVERS  = ['darin-brath.intrajus.tjrn', 'lynne-stepro.intrajus.tjrn'];
-const OUTPUT   = '/var/www/html/dhcp/dhcpsnapshot/dhcp-snapshot.json';
+// Variáveis de ambiente (Secret no OpenShift) têm prioridade; os valores à direita são o padrão.
+define('SSH_USER', getenv('SSH_USER') ?: 'usuario@intrajus.tjrn');
+define('SSH_PASS', getenv('SSH_PASS') ?: 'senha');
+define('OUTPUT',   getenv('OUTPUT')   ?: '/var/www/html/dhcp/dhcpsnapshot/dhcp-snapshot.json');
+const SERVERS = ['darin-brath.intrajus.tjrn', 'lynne-stepro.intrajus.tjrn'];
 
 // Roda no servidor DHCP (Windows PowerShell), sem credenciais: já executa como o usuário do SSH.
 const PS = <<<'PS'
@@ -27,7 +28,8 @@ function coletar(string $server): array
     $remoto = 'powershell -NoProfile -NonInteractive -EncodedCommand '
             . base64_encode(mb_convert_encoding(PS, 'UTF-16LE', 'UTF-8'));
     $cmd = ['sshpass', '-e', 'ssh', '-l', SSH_USER,
-            '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ConnectTimeout=15',
+            '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'LogLevel=ERROR',
+            '-o', 'ConnectTimeout=15',
             '-o', 'PreferredAuthentications=password', '-o', 'PubkeyAuthentication=no',
             $server, $remoto];
 
