@@ -6,7 +6,9 @@ if (PHP_SAPI !== 'cli') exit("Somente CLI\n");
 // Variáveis de ambiente (Secret no OpenShift) têm prioridade; os valores à direita são o padrão.
 define('SSH_USER', getenv('SSH_USER') ?: 'usuario@intrajus.tjrn');
 define('SSH_PASS', getenv('SSH_PASS') ?: 'senha');
-define('OUTPUT',   getenv('OUTPUT')   ?: '/var/www/html/dhcp/dhcpsnapshot/dhcp-snapshot.json');
+define('SSH_PORT', getenv('SSH_PORT') ?: '22');
+define('OUTPUT',   is_dir($o = getenv('OUTPUT') ?: '/var/www/html/dhcp/dhcpsnapshot/dhcp-snapshot.json')
+                   ? rtrim($o, '/') . '/dhcp-snapshot.json' : $o);   // aceita diretório ou arquivo
 const SERVERS = ['darin-brath.intrajus.tjrn', 'lynne-stepro.intrajus.tjrn'];
 
 // Roda no servidor DHCP (Windows PowerShell), sem credenciais: já executa como o usuário do SSH.
@@ -27,7 +29,7 @@ function coletar(string $server): array
 {
     $remoto = 'powershell -NoProfile -NonInteractive -EncodedCommand '
             . base64_encode(mb_convert_encoding(PS, 'UTF-16LE', 'UTF-8'));
-    $cmd = ['sshpass', '-e', 'ssh', '-l', SSH_USER,
+    $cmd = ['sshpass', '-e', 'ssh', '-p', SSH_PORT, '-l', SSH_USER,
             '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-o', 'LogLevel=ERROR',
             '-o', 'ConnectTimeout=15',
             '-o', 'PreferredAuthentications=password', '-o', 'PubkeyAuthentication=no',
