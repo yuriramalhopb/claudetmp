@@ -1,0 +1,101 @@
+<?php $k = $link['keyword']; $agora = date('Y-m-d H:i:s'); ?>
+<section class="caixa">
+  <h1>/<?= $this->e($k) ?>
+    <?php if (!$vigente): ?><span class="selo ativa">✔ Ativa</span>
+    <?php elseif ($vigente['tipo'] === 'bloqueio'): ?><span class="selo bloqueada">⛔ Bloqueada</span>
+    <?php else: ?><span class="selo inativa">⏸ Inativa<?= $vigente['fim'] ? ' até ' . $this->data($vigente['fim']) : ' sem prazo' ?></span><?php endif ?>
+  </h1>
+  <p class="quebra"><a href="<?= $this->e($link['url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= $this->e($link['url']) ?></a></p>
+  <p class="fraco">Criada em <?= $this->data($link['timestamp']) ?> pelo IP <?= $this->e($link['ip']) ?></p>
+</section>
+
+<div class="cartoes">
+  <div><span>Contador de acessos</span><b><?= $this->num($link['clicks']) ?></b></div>
+  <div><span>Registros no log</span><b><?= $this->num($resumo['acessos']) ?></b></div>
+  <div><span>IPs diferentes</span><b><?= $this->num($resumo['ips']) ?></b></div>
+  <div><span>Último acesso</span><b class="menor"><?= $this->data($resumo['ultimo']) ?></b></div>
+</div>
+
+<div class="duas">
+  <section class="caixa">
+    <h2>Bloquear</h2>
+    <p class="fraco">Quem acessar vê “URL bloqueada”. Vale até alguém desbloquear.</p>
+    <form method="post">
+      <?= $this->csrf() ?><input type="hidden" name="acao" value="bloquear">
+      <label>Motivo <input name="motivo" maxlength="255" required></label>
+      <button class="perigo">Bloquear URL</button>
+    </form>
+  </section>
+  <section class="caixa">
+    <h2>Inativar</h2>
+    <p class="fraco">Começa agora ou na data escolhida. Sem quantidade de dias, fica sem prazo.</p>
+    <form method="post">
+      <?= $this->csrf() ?><input type="hidden" name="acao" value="inativar">
+      <div class="colunas">
+        <label><span>A partir de <small>(vazio = agora)</small></span><input type="datetime-local" name="de"></label>
+        <label><span>Dias <small>(vazio = sem prazo)</small></span><input type="number" name="dias" min="1" max="3650"></label>
+      </div>
+      <label><span>Motivo <small>(opcional)</small></span><input name="motivo" maxlength="255"></label>
+      <button class="atencao">Inativar URL</button>
+    </form>
+  </section>
+</div>
+
+<?php if ($regras): ?>
+<section class="caixa">
+  <h2>Histórico de bloqueios e inativações</h2>
+  <div class="rolagem">
+  <table>
+    <tr><th>Tipo</th><th>Início</th><th>Fim</th><th>Motivo</th><th>Por</th><th>Situação</th><th></th></tr>
+    <?php foreach ($regras as $r):
+        $aberta = !$r['encerrado_em'] && (!$r['fim'] || $r['fim'] > $agora);
+        $agendada = $aberta && $r['inicio'] > $agora;
+    ?>
+      <tr>
+        <td><?= $r['tipo'] === 'bloqueio' ? 'Bloqueio' : 'Inativação' ?></td>
+        <td class="nq"><?= $this->data($r['inicio']) ?></td>
+        <td class="nq"><?= $r['fim'] ? $this->data($r['fim']) : 'sem prazo' ?></td>
+        <td><?= $this->e($r['motivo'] ?: '—') ?></td>
+        <td><?= $this->e($r['criado_por']) ?></td>
+        <td>
+          <?php if ($r['encerrado_em']): ?>Encerrada em <?= $this->data($r['encerrado_em']) ?> por <?= $this->e($r['encerrado_por']) ?>
+          <?php elseif (!$aberta): ?>Expirada
+          <?php else: ?><?= $agendada ? 'Agendada' : 'Em vigor' ?><?php endif ?>
+        </td>
+        <td>
+          <?php if ($aberta): ?>
+            <form method="post">
+              <?= $this->csrf() ?><input type="hidden" name="acao" value="encerrar"><input type="hidden" name="regra" value="<?= (int) $r['id'] ?>">
+              <button class="leve"><?= $agendada ? 'Cancelar' : ($r['tipo'] === 'bloqueio' ? 'Desbloquear' : 'Reativar') ?></button>
+            </form>
+          <?php endif ?>
+        </td>
+      </tr>
+    <?php endforeach ?>
+  </table>
+  </div>
+</section>
+<?php endif ?>
+
+<section class="caixa">
+  <h2>Acessos por dia (30 dias)</h2>
+  <?php $this->parcial('grafico', ['dias' => $dias]) ?>
+</section>
+
+<section class="caixa">
+  <h2>IPs que mais acessaram</h2>
+  <table>
+    <tr><th>IP</th><th class="num">Acessos</th><th>Último</th></tr>
+    <?php foreach ($porIp as $r): ?>
+      <tr><td><a href="<?= $this->e($this->url('_/acessos', ['k' => $k, 'ip' => $r['ip_address']])) ?>"><?= $this->e($r['ip_address']) ?></a></td>
+          <td class="num"><?= $this->num($r['n']) ?></td><td><?= $this->data($r['ultimo']) ?></td></tr>
+    <?php endforeach ?>
+    <?php if (!$porIp): ?><tr><td colspan="3" class="fraco">Nenhum acesso.</td></tr><?php endif ?>
+  </table>
+</section>
+
+<section class="caixa">
+  <h2>Registros de acesso</h2>
+  <p><a class="botao leve" href="<?= $this->e($this->url('_/acessos.csv', ['k' => $k])) ?>">Baixar CSV</a></p>
+  <?php $this->parcial('tabela_acessos', ['acessos' => $pagina->itens]); $this->parcial('paginacao', ['pagina' => $pagina]) ?>
+</section>

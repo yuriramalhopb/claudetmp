@@ -1,0 +1,81 @@
+<?php
+declare(strict_types=1);
+
+namespace Lnk\Links;
+
+use Lnk\Nucleo\{Banco, Pagina, Texto};
+use PDOException;
+
+/** Tabela <prefixo>url do sistema atual. */
+final class Links
+{
+    public function __construct(private Banco $banco) {}
+
+    public function buscar(string $keyword): ?array
+    {
+        if ($keyword === '' || !mb_check_encoding($keyword, 'UTF-8') || mb_strlen($keyword) > 100) {
+            return null;
+        }
+        return $this->banco->linha("SELECT * FROM {$this->banco->tabela('url')} WHERE keyword = ?", [$keyword]);
+    }
+
+    /** @return bool false quando a chave já existe */
+    public function inserir(string $keyword, string $url, string $titulo, string $ip): bool
+    {
+        try {
+            $this->banco->executar(
+                "INSERT INTO {$this->banco->tabela('url')} (keyword, url, title, timestamp, ip, clicks) VALUES (?,?,?,?,?,0)",
+                [$keyword, $url, $titulo, date('Y-m-d H:i:s'), $ip]
+            );
+            return true;
+        } catch (PDOException $ex) {
+            if (($ex->errorInfo[1] ?? 0) === 1062) {
+                return false;
+            }
+            throw $ex;
+        }
+    }
+
+    public function contarClique(string $keyword): void
+    {
+        $this->banco->executar("UPDATE {$this->banco->tabela('url')} SET clicks = clicks + 1 WHERE keyword = ?", [$keyword]);
+    }
+
+    public function totais(): array
+    {
+        return $this->banco->linha("SELECT COUNT(*) AS urls, COALESCE(SUM(clicks),0) AS cliques FROM {$this->banco->tabela('url')}");
+    }
+
+    public function maisAcessadas(int $limite = 10): array
+    {
+        return $this->banco->linhas(
+            "SELECT keyword, url, clicks FROM {$this->banco->tabela('url')} ORDER BY clicks DESC LIMIT " . $limite
+        );
+    }
+
+    /**
+     * @param string $status '', 'bloqueada' ou 'inativa'
+     * @param string $ordem  'recentes' ou 'acessos'
+     */
+    public function listar(string $busca, string $status, string $ordem, int $pagina): Pagina
+    {
+        $agora = date('Y-m-d H:i:s');
+        $sql = 'SELECT u.keyword, u.url, u.title, u.timestamp, u.clicks, '
+             . Regras::sqlVigente('bloqueio') . ' AS bloqueada, '
+             . Regras::sqlVigente('inativacao') . " AS inativa FROM {$this->banco->tabela('url')} u WHERE 1=1";
+        $params = [$agora, $agora, $agora, $agora];
+
+        if ($busca !== '') {
+            // As colunas são utf8mb4_bin; o COLLATE faz a busca ignorar maiúsculas.
+            $sql .= ' AND (u.keyword COLLATE utf8mb4_unicode_ci LIKE ? OR u.url COLLATE utf8mb4_unicode_ci LIKE ? OR u.title LIKE ?)';
+            array_push($params, Texto::like($busca), Texto::like($busca), Texto::like($busca));
+        }
+        if ($status === 'bloqueada' || $status === 'inativa') {
+            $sql .= ' AND ' . Regras::sqlVigente($status === 'bloqueada' ? 'bloqueio' : 'inativacao');
+            array_push($params, $agora, $agora);
+        }
+        $sql .= $ordem === 'acessos' ? ' ORDER BY u.clicks DESC, u.keyword' : ' ORDER BY u.timestamp DESC, u.keyword';
+
+        return $this->banco->pagina($sql, $params, $pagina);
+    }
+}

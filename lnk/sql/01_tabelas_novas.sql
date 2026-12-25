@@ -1,0 +1,50 @@
+-- Só CRIA tabelas novas. Não altera, não converte e não apaga nada do banco atual.
+CREATE TABLE IF NOT EXISTS lnk_usuario (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  login         VARCHAR(64)  NOT NULL,
+  senha_hash    VARCHAR(255) NOT NULL,
+  perfil        ENUM('admin','usuario') NOT NULL DEFAULT 'usuario',
+  ativo         TINYINT(1)   NOT NULL DEFAULT 1,
+  criado_em     DATETIME     NOT NULL,
+  ultimo_login  DATETIME     NULL,
+  UNIQUE KEY uk_login (login)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bloqueios e inativações (fim NULL = sem prazo).
+CREATE TABLE IF NOT EXISTS lnk_regra (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  keyword       VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  tipo          ENUM('bloqueio','inativacao') NOT NULL,
+  inicio        DATETIME     NOT NULL,
+  fim           DATETIME     NULL,
+  motivo        VARCHAR(255) NOT NULL DEFAULT '',
+  criado_por    VARCHAR(64)  NOT NULL DEFAULT '',
+  criado_em     DATETIME     NOT NULL,
+  encerrado_em  DATETIME     NULL,
+  encerrado_por VARCHAR(64)  NULL,
+  KEY ix_keyword (keyword, encerrado_em),
+  KEY ix_vigentes (encerrado_em, tipo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS lnk_auditoria (
+  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  data_hora     DATETIME     NOT NULL,
+  usuario       VARCHAR(64)  NULL,
+  acao          VARCHAR(40)  NOT NULL,
+  keyword       VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,
+  ip            VARCHAR(45)  NOT NULL,
+  ip_conexao    VARCHAR(45)  NOT NULL,
+  cadeia_proxy  VARCHAR(500) NOT NULL DEFAULT '',
+  user_agent    VARCHAR(255) NOT NULL DEFAULT '',
+  detalhes      TEXT         NULL,
+  KEY ix_data (data_hora),
+  KEY ix_keyword (keyword),
+  KEY ix_falhas (acao, ip, data_hora)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Complemento de cada linha do <prefixo>log: de onde a conexão veio de fato.
+CREATE TABLE IF NOT EXISTS lnk_acesso_ip (
+  click_id      INT          NOT NULL PRIMARY KEY,
+  ip_conexao    VARCHAR(45)  NOT NULL,
+  cadeia_proxy  VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

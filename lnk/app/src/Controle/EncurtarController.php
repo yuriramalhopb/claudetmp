@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+
+namespace Lnk\Controle;
+
+use Lnk\Nucleo\ErroValidacao;
+
+final class EncurtarController extends Controller
+{
+    public function formulario(): void
+    {
+        $req = $this->app->req;
+        $form = [];
+        foreach (['url', 'keyword', 'titulo', 'valida_ate'] as $campo) {
+            $form[$campo] = $req->post($campo);
+        }
+        $erro = null;
+
+        if ($req->ehPost()) {
+            try {
+                $chave = $this->app->servicoLink->criar($form['url'], $form['keyword'], $form['titulo'], $form['valida_ate']);
+                $this->ir('', ['ok' => $chave]);
+                return;
+            } catch (ErroValidacao $ex) {
+                $erro = $ex->getMessage();
+            }
+        }
+
+        $this->app->visao->render('encurtar', [
+            'form'   => $form,
+            'erro'   => $erro,
+            'criada' => $req->get('ok') !== '' ? $this->app->links->buscar($req->get('ok')) : null,
+        ], $erro ? 422 : 200);
+    }
+}

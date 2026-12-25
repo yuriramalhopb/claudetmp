@@ -1,0 +1,3 @@
+.env
+*.log
+public/assets/img/logo-*
