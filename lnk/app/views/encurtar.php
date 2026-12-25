@@ -45,6 +45,9 @@
         <input type="date" name="valida_ate" value="<?= $this->e($form['valida_ate']) ?>" min="<?= date('Y-m-d') ?>">
       </label>
     </div>
+    <?php if ($externo): ?>
+      <label class="confirma"><input type="checkbox" name="confirmar" value="1"> Conferi o endereço e quero encurtar um site de fora</label>
+    <?php endif ?>
     <button>Encurtar</button>
   </form>
 </section>

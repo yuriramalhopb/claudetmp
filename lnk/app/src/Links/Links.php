@@ -36,6 +36,25 @@ final class Links
         }
     }
 
+    public function atualizarDestino(string $keyword, string $url, ?string $titulo): void
+    {
+        $this->banco->executar("UPDATE {$this->banco->tabela('url')} SET url = ?, title = ? WHERE keyword = ?", [$url, $titulo, $keyword]);
+    }
+
+    /** URLs criadas por um usuário nesta versão (o sistema antigo não guardava o autor). */
+    public function criadasPor(string $usuario, int $pagina): Pagina
+    {
+        $agora = date('Y-m-d H:i:s');
+        return $this->banco->pagina(
+            'SELECT u.keyword, u.url, u.title, u.timestamp, u.clicks, ' . Regras::sqlVigente('bloqueio') . ' AS bloqueada, '
+            . Regras::sqlVigente('inativacao') . " AS inativa
+               FROM lnk_auditoria a JOIN {$this->banco->tabela('url')} u ON u.keyword = a.keyword
+              WHERE a.usuario = ? AND a.acao = 'url_criada' ORDER BY a.id DESC",
+            [$agora, $agora, $agora, $agora, $usuario],
+            $pagina
+        );
+    }
+
     public function contarClique(string $keyword): void
     {
         $this->banco->executar("UPDATE {$this->banco->tabela('url')} SET clicks = clicks + 1 WHERE keyword = ?", [$keyword]);

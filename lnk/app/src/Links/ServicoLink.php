@@ -4,71 +4,82 @@ declare(strict_types=1);
 namespace Lnk\Links;
 
 use Lnk\Auditoria\Auditoria;
-use Lnk\Nucleo\{Config, ErroValidacao, Texto};
+use Lnk\Nucleo\{Banco, Config, ErroValidacao, Texto};
 use Lnk\Rede\IpCliente;
 use DateTimeImmutable;
 
-/** Regras de negócio para criar uma URL curta. */
+/** Regras de negócio para criar e editar uma URL curta. */
 final class ServicoLink
 {
     public function __construct(
+        private Banco $banco,
         private Links $links,
         private Regras $regras,
         private GeradorChave $gerador,
+        private Destino $destino,
         private Auditoria $auditoria,
         private IpCliente $ip,
         private Config $config,
     ) {}
 
     /** @param string $validaAte AAAA-MM-DD; vazio = sem prazo. @return string chave criada */
-    public function criar(string $url, string $chave, string $titulo, string $validaAte): string
+    public function criar(string $url, string $chave, string $titulo, string $validaAte, bool $confirmado = false): string
     {
-        $this->validarUrl($url);
+        $externo = $this->destino->validar($url, $confirmado);
         $inativaEm = $this->fimDaValidade($validaAte);
         $titulo = Texto::corta($titulo !== '' ? $titulo : $url, 500);
         $inserir = fn (string $k) => !$this->reservada($k) && $this->links->inserir($k, $url, $titulo, $this->ip->ip);
 
         $chave = mb_strtolower($chave);
-        if ($chave === '') {
-            $chave = $this->gerador->gerar($inserir)
-                ?? throw new ErroValidacao('Não foi possível gerar uma chave. Informe uma manualmente.');
-        } else {
-            if (!preg_match('/^[a-z0-9-]{1,100}$/', $chave)) {
-                throw new ErroValidacao('A chave aceita só letras sem acento, números e hífen.');
+        // Link, auditoria e validade entram juntos ou não entram.
+        $this->banco->transacao(function () use (&$chave, $url, $inserir, $externo, $inativaEm) {
+            if ($chave === '') {
+                $chave = $this->gerador->gerar($inserir)
+                    ?? throw new ErroValidacao('Não foi possível gerar uma chave. Informe uma manualmente.');
+            } else {
+                if (!preg_match('/^[a-z0-9-]{1,100}$/', $chave)) {
+                    throw new ErroValidacao('A chave aceita só letras sem acento, números e hífen.');
+                }
+                if ($this->reservada($chave)) {
+                    throw new ErroValidacao("A chave “{$chave}” é reservada.");
+                }
+                if (!$inserir($chave)) {
+                    throw new ErroValidacao("A chave “{$chave}” já existe. Escolha outra.");
+                }
             }
-            if ($this->reservada($chave)) {
-                throw new ErroValidacao("A chave “{$chave}” é reservada.");
-            }
-            if (!$inserir($chave)) {
-                throw new ErroValidacao("A chave “{$chave}” já existe. Escolha outra.");
-            }
-        }
 
-        $this->auditoria->registrar('url_criada', $chave, ['url' => $url]);
-        if ($inativaEm) {
-            $this->regras->criar($chave, 'inativacao', $inativaEm, null, 'Validade definida na criação');
-        }
+            $this->auditoria->registrar('url_criada', $chave, ['url' => $url] + ($externo ? ['externo' => 'confirmado'] : []));
+            if ($inativaEm) {
+                $this->regras->criar($chave, 'inativacao', $inativaEm, null, 'Validade definida na criação');
+            }
+        });
         return $chave;
+    }
+
+    /** Troca o destino; o anterior fica guardado na auditoria. */
+    public function editarDestino(array $link, string $novaUrl, bool $confirmado): void
+    {
+        if ($novaUrl === $link['url']) {
+            throw new ErroValidacao('O destino é o mesmo de antes.');
+        }
+        $externo = $this->destino->validar($novaUrl, $confirmado);
+        // Título automático (igual ao endereço) acompanha a mudança.
+        $titulo = $link['title'] === Texto::corta($link['url'], 500) ? Texto::corta($novaUrl, 500) : $link['title'];
+
+        $this->banco->transacao(function () use ($link, $novaUrl, $titulo, $externo) {
+            $this->links->atualizarDestino($link['keyword'], $novaUrl, $titulo);
+            $this->auditoria->registrar(
+                'url_editada',
+                $link['keyword'],
+                ['antes' => $link['url'], 'depois' => $novaUrl] + ($externo ? ['externo' => 'confirmado'] : [])
+            );
+        });
     }
 
     private function reservada(string $chave): bool
     {
         $lista = preg_split('/[,\s]+/', mb_strtolower($this->config->get('PALAVRAS_RESERVADAS')), -1, PREG_SPLIT_NO_EMPTY);
         return in_array($chave, [...$lista, '_', 'admin', 'assets', 'stats', 'manual'], true);
-    }
-
-    private function validarUrl(string $url): void
-    {
-        if (strlen($url) > 65000 || preg_match('/[\x00-\x20\x7f]/', $url)) {
-            throw new ErroValidacao('A URL não pode ter espaços nem caracteres de controle.');
-        }
-        $p = parse_url($url);
-        if (!$p || !in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true) || empty($p['host'])) {
-            throw new ErroValidacao('Informe uma URL completa, começando com http:// ou https://');
-        }
-        if (strcasecmp($p['host'], (string) parse_url($this->config->get('SITE_URL'), PHP_URL_HOST)) === 0) {
-            throw new ErroValidacao('Esse endereço já é do encurtador.');
-        }
     }
 
     private function fimDaValidade(string $validaAte): ?string

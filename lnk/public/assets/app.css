@@ -62,6 +62,9 @@ table.fixa { table-layout: fixed; }
 .cartoes span { display: block; color: var(--fraco); font-size: 12px; }
 .cartoes b { font-size: 26px; }
 .cartoes b.menor { font-size: 15px; }
+.cartoes.quatro { grid-template-columns: repeat(4, 1fr); }
+.rolagem + .filtros { margin: 12px 0 0; }
+@media screen and (max-width: 620px) { .cartoes.quatro { grid-template-columns: repeat(2, 1fr); } }
 
 .selo { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; vertical-align: middle; white-space: nowrap; }
 .ativa { background: #e3f4e6; color: #17602a; }
@@ -89,3 +92,22 @@ details summary { cursor: pointer; color: var(--azul); margin-top: 8px; }
 details table { max-width: 320px; }
 .dica { position: absolute; background: #1b1f24; color: #fff; padding: 5px 9px; border-radius: 4px; font-size: 12px; pointer-events: none; white-space: nowrap; }
 .paginas { display: flex; gap: 16px; justify-content: center; margin: 14px 0 0; }
+.confirma { display: flex; gap: 8px; align-items: center; color: #6f4800; }
+.confirma input { width: auto; margin: 0; }
+.token { font-family: ui-monospace, monospace; }
+pre { background: #f4f6f8; border: 1px solid var(--linha); border-radius: 4px; padding: 12px; overflow-x: auto; }
+.so-impressao { display: none; }
+@media print {
+  body { background: #fff; font-size: 11px; }
+  nav, footer, .filtros, details, .nao-imprime { display: none !important; }
+  .topo { background: #fff; border: 0; }
+  .marca { color: #000; justify-content: flex-start; font-size: 18px; padding: 0 0 8px; }
+  .marca img { filter: brightness(0); height: 30px; }
+  main { max-width: none; padding: 0; }
+  .caixa { border: 0; padding: 0; margin-top: 12px; }
+  .cartoes > * { border-color: #999; }
+  .corta { max-width: 320px; }
+  tr, .grafico { break-inside: avoid; }
+  .barra { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .so-impressao { display: block; }
+}

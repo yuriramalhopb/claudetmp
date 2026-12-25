@@ -12,7 +12,7 @@ final class Config
     {
         $valores = [];
         foreach (is_readable($arquivo) ? file($arquivo, FILE_IGNORE_NEW_LINES) : [] as $linha) {
-            if (preg_match('/^\s*([A-Z_]+)\s*=(.*)$/', $linha, $m)) {
+            if (preg_match('/^\s*([A-Z][A-Z0-9_]*)\s*=(.*)$/', $linha, $m)) {
                 $valores[$m[1]] = trim(trim($m[2]), "\"'");
             }
         }

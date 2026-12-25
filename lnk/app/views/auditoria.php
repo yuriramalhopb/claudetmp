@@ -5,12 +5,18 @@ $acoes = [
     'url_inativada' => 'Inativou URL', 'url_reativada' => 'Reativou URL',
     'acesso_bloqueado' => 'Tentou URL bloqueada', 'acesso_inativo' => 'Tentou URL inativa',
     'usuario_criado' => 'Criou usuário', 'usuario_alterado' => 'Alterou usuário', 'senha_alterada' => 'Alterou senha',
-    'exportacao_csv' => 'Exportou CSV',
+    'exportacao_csv' => 'Exportou CSV', 'url_editada' => 'Editou destino',
+    '2fa_ativado' => 'Ativou 2º fator', '2fa_desativado' => 'Desligou 2º fator',
+    'token_criado' => 'Criou token', 'token_alterado' => 'Alterou token',
 ];
 ?>
 <section class="caixa">
   <h1>Auditoria</h1>
-  <p class="fraco">Somente leitura: nenhum registro é alterado ou apagado.</p>
+  <p class="fraco">Somente leitura. Cada registro é assinado junto com o anterior.</p>
+  <form method="post" action="<?= $this->e($this->url('_/integridade')) ?>" class="filtros">
+    <?= $this->csrf() ?><button class="leve">Verificar integridade</button>
+    <a class="botao leve" href="<?= $this->e($this->url('_/auditoria.csv', $filtro)) ?>">Baixar CSV</a>
+  </form>
   <form class="filtros" method="get">
     <select name="acao">
       <option value="">Todas as ações</option>

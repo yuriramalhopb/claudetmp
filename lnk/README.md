@@ -1,6 +1,6 @@
 # Encurtador (versão nova, sobre o banco do YOURLS)
 
-PHP 8.1+ (pdo_mysql, mbstring), MySQL/MariaDB e Apache com mod_rewrite. Sem framework e sem composer.
+PHP 8.1+ (pdo_mysql, mbstring, openssl), MySQL/MariaDB e Apache com mod_rewrite. Sem framework e sem composer.
 
 ## Instalar (faça backup do banco antes)
 
@@ -17,6 +17,10 @@ mysql -u root -p NOME_DO_BANCO < sql/03_protecao_sem_apagar.sql
 ```bash
 cp .env.example .env && chmod 640 .env && nano .env
 ```
+Gere a `APP_CHAVE` e cole no `.env` (guarde uma cópia: sem ela a auditoria não confere e o segundo fator não abre):
+```bash
+php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
+```
 ```bash
 php bin/verificar.php
 ```
@@ -28,27 +32,64 @@ php bin/usuario.php importar /caminho/antigo/user/config.php
 `public/` é a pasta do site. `app/` e `.env` ficam fora dela.
 No ISPConfig: conteúdo de `public/` em `web/`, e `app/`, `bin/` e `.env` em `private/` (ficando `private/app`, `private/bin`, `private/.env`).
 
+## Atualizar da primeira versão
+
+Só para quem já tinha rodado o script 01 antes. Faça backup, rode de novo o 01 (cria o que falta),
+depois o 04 (troque `NOME_DO_BANCO`), e acrescente no `.env` a `APP_CHAVE` e as demais variáveis novas do `.env.example`.
+```bash
+mysql -u root -p NOME_DO_BANCO < sql/01_tabelas_novas.sql
+```
+```bash
+mysql -u root -p NOME_DO_BANCO < sql/04_atualizar_da_primeira_versao.sql
+```
+
 ## .env que importa
 
 - `PROXIES_CONFIAVEIS`: IP do proxy/balanceador. Sem isso, atrás de proxy todo acesso aparece com o IP dele.
   O rodapé do painel mostra "Seu IP" para conferir.
-- `REDES_PERMITIDAS`: redes que abrem login e painel (o redirecionamento é sempre público).
+- `REDES_PERMITIDAS`: redes que abrem login, painel e API (o redirecionamento é sempre público).
+- `DOMINIOS_PERMITIDOS` / `DOMINIOS_MODO`: sites de fora dessa lista pedem confirmação (`avisar`) ou são recusados (`recusar`).
+- `APP_CHAVE`: obrigatória. Não mude depois de em uso.
+- `EXIGIR_2FA_ADMIN=1`: administrador precisa ativar o segundo fator (em "Minha conta", no seu nome, no topo).
+  Perdeu o celular: `php bin/usuario.php sem-2fa LOGIN`.
 
 Se o MySQL usar log binário, o script 03 pode exigir `log_bin_trust_function_creators=1`.
 
 ## Endereços
 
-`/` encurtar · `/_/painel` · `/_/urls` · `/_/acessos` · `/_/auditoria` · `/_/usuarios` · `/{chave}` redireciona
+`/` encurtar · `/_/meus` · `/_/painel` · `/_/urls` · `/_/acessos` · `/_/relatorio` · `/_/auditoria` · `/_/usuarios` · `/_/tokens` (API) · `/{chave}` redireciona
+
+## Auditoria assinada
+
+Cada registro é assinado junto com o anterior. Conferir pelo botão na tela de auditoria ou no terminal
+(sai com código 1 se houver problema, bom para o cron):
+```bash
+php bin/auditoria.php
+```
+Limite: quem tem a `APP_CHAVE` e acesso total ao banco consegue refazer a corrente. `AUDITORIA_SYSLOG=1`
+manda cada selo para o syslog, de preferência repassado a outro servidor, como prova independente.
+
+## API
+
+Crie um token em `/_/tokens` (um por sistema). Exemplos de uso na própria tela.
+`POST /_/api/encurtar` (url, keyword, titulo, valida_ate, confirmar) e `GET /_/api/url?k=chave`.
+Não é compatível com o `yourls-api.php` antigo: quem usa a API antiga precisa ser ajustado.
+
+## Robôs e prévias
+
+WhatsApp, buscadores e afins são redirecionados, mas vão para "Robôs e prévias" e não somam na contagem.
+Os números novos tendem a ser menores que os do sistema antigo.
 
 ## Banco
 
 Usa como estão: `yourls_url`, `yourls_log`, `yourls_options`.
-Novas: `lnk_usuario`, `lnk_regra`, `lnk_auditoria`, `lnk_acesso_ip`. Nenhuma coluna existente muda.
+Novas: `lnk_usuario`, `lnk_regra`, `lnk_auditoria`, `lnk_auditoria_topo`, `lnk_acesso_ip`, `lnk_acesso_robo`, `lnk_token`.
+Nenhuma coluna existente muda.
 
 ## Código
 
-`app/src`: `Nucleo` (app, banco, requisição, sessão, telas), `Rede` (IP real), `Auth`, `Links`,
-`Acesso`, `Auditoria`, `Controle` (um controller por área). Telas em `app/views`.
+`app/src`: `Nucleo` (app, banco, requisição, sessão, telas), `Rede` (IP real), `Seguranca`, `Auth`, `Links`,
+`Acesso`, `Auditoria`, `Relatorio`, `Controle` (um controller por área). Telas em `app/views`.
 QR Code: phpqrcode (LGPL) em `app/lib`.
 
 ## Testes (MariaDB local; cria e apaga só o banco `lnk_teste`)

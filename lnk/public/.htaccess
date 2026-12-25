@@ -1,5 +1,7 @@
 Options -Indexes
 DirectoryIndex index.php
 RewriteEngine On
+# Entrega o token da API ao PHP (CGI/FastCGI descarta o cabeçalho).
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^ index.php [L]

@@ -5,10 +5,12 @@ namespace Lnk\Nucleo;
 
 use Lnk\Acesso\RegistroAcessos;
 use Lnk\Auditoria\Auditoria;
-use Lnk\Auth\{Autenticacao, Usuarios};
+use Lnk\Auth\{Autenticacao, Tokens, Usuarios};
 use Lnk\Controle;
-use Lnk\Links\{GeradorChave, Links, Regras, ServicoLink};
+use Lnk\Links\{Destino, GeradorChave, Links, Regras, ServicoLink};
 use Lnk\Rede\IpCliente;
+use Lnk\Relatorio\Relatorios;
+use Lnk\Seguranca\Cofre;
 use Throwable;
 
 /** Monta os objetos e direciona cada requisição ao controller. */
@@ -26,6 +28,10 @@ final class App
     public readonly Regras $regras;
     public readonly ServicoLink $servicoLink;
     public readonly RegistroAcessos $acessos;
+    public readonly Cofre $cofre;
+    public readonly Tokens $tokens;
+    public readonly Relatorios $relatorios;
+    private bool $api = false;
 
     public function __construct(public readonly Config $config, ?Requisicao $req = null)
     {
@@ -39,15 +45,19 @@ final class App
             $this->req->servidor('HTTP_X_FORWARDED_FOR'),
             $config->get('PROXIES_CONFIAVEIS')
         );
-        $this->auditoria   = new Auditoria($this->banco, $this->ip, $this->req);
+        $this->cofre       = new Cofre($config);
+        $this->auditoria   = new Auditoria($this->banco, $this->ip, $this->req, $this->cofre, $config->get('AUDITORIA_SYSLOG') === '1');
         $this->usuarios    = new Usuarios($this->banco);
-        $this->auth        = new Autenticacao($this->usuarios, $this->sessao, $this->auditoria, $this->ip);
+        $this->auth        = new Autenticacao($this->usuarios, $this->sessao, $this->auditoria, $this->ip, $this->cofre);
         $this->links       = new Links($this->banco);
         $this->regras      = new Regras($this->banco, $this->auditoria);
         $this->servicoLink = new ServicoLink(
-            $this->links, $this->regras, new GeradorChave($this->banco), $this->auditoria, $this->ip, $config
+            $this->banco, $this->links, $this->regras, new GeradorChave($this->banco), new Destino($config),
+            $this->auditoria, $this->ip, $config
         );
         $this->acessos = new RegistroAcessos($this->banco, $this->links);
+        $this->tokens     = new Tokens($this->banco);
+        $this->relatorios = new Relatorios($this->banco);
         $this->visao   = new Visao($config, $this->sessao, $this->auth, $this->ip, $this->req);
     }
 
@@ -61,7 +71,9 @@ final class App
         try {
             $this->rotear();
         } catch (ErroHttp $ex) {
-            $this->visao->mensagem($ex->titulo, $ex->getMessage(), $ex->status);
+            $this->api
+                ? $this->visao->json($ex->status, ['erro' => $ex->getMessage() ?: $ex->titulo])
+                : $this->visao->mensagem($ex->titulo, $ex->getMessage(), $ex->status);
         } catch (Throwable $ex) {
             error_log('lnk: ' . $ex);
             http_response_code(503);
@@ -100,9 +112,21 @@ final class App
             return;
         }
 
+        $this->api = str_starts_with($rota, '_/api/');
         $redes = $this->config->get('REDES_PERMITIDAS');
         if ($redes !== '' && !IpCliente::naLista($this->ip->ip, $redes)) {
             throw new ErroHttp(403, 'Acesso restrito', 'Esta área só é acessível pela rede interna.');
+        }
+
+        // A API não usa sessão nem cookie: cada chamada se autentica pelo token.
+        if ($this->api) {
+            $api = new Controle\ApiController($this);
+            match ($rota) {
+                '_/api/encurtar' => $api->encurtar(),
+                '_/api/url'      => $api->consultar(),
+                default          => throw new ErroHttp(404, 'Página não encontrada'),
+            };
+            return;
         }
 
         $this->sessao->iniciar();
@@ -113,18 +137,32 @@ final class App
             '_', '_/painel'  => [Controle\PainelController::class, 'indice', false],
             '_/login'        => [Controle\ContaController::class, 'login', true],
             '_/logout'       => [Controle\ContaController::class, 'logout', true],
-            '_/senha'        => [Controle\ContaController::class, 'senha', false],
+            '_/senha'        => [Controle\ContaController::class, 'conta', false],
             '_/urls'         => [Controle\UrlController::class, 'lista', false],
             '_/url'          => [Controle\UrlController::class, 'detalhe', false],
             '_/acessos'      => [Controle\AcessoController::class, 'lista', false],
             '_/acessos.csv'  => [Controle\AcessoController::class, 'csv', false],
             '_/auditoria'    => [Controle\AuditoriaController::class, 'lista', false],
+            '_/auditoria.csv' => [Controle\AuditoriaController::class, 'csv', false],
+            '_/integridade'  => [Controle\AuditoriaController::class, 'integridade', false],
+            '_/relatorio'    => [Controle\RelatorioController::class, 'tela', false],
+            '_/relatorio.csv' => [Controle\RelatorioController::class, 'csv', false],
+            '_/meus'         => [Controle\MeusLinksController::class, 'lista', false],
+            '_/tokens'       => [Controle\TokenController::class, 'lista', false],
             '_/usuarios'     => [Controle\UsuarioController::class, 'lista', false],
             default          => throw new ErroHttp(404, 'Página não encontrada'),
         };
 
         if (!$livre && !$this->auth->usuario()) {
             $this->visao->ir($this->config->url('_/login'));
+            return;
+        }
+        // EXIGIR_2FA_ADMIN=1: administrador sem segundo fator só acessa a própria conta.
+        $u = $this->auth->usuario();
+        if ($this->config->get('EXIGIR_2FA_ADMIN') === '1' && ($u['perfil'] ?? '') === 'admin' && $u['totp_segredo'] === null
+            && !in_array($rota, ['_/senha', '_/logout', '_/login'], true)) {
+            $this->sessao->aviso('Ative o segundo fator para continuar.', 'erro');
+            $this->visao->ir($this->config->url('_/senha'));
             return;
         }
         if ($this->req->ehPost()) {

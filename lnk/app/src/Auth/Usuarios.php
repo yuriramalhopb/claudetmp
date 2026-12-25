@@ -59,6 +59,21 @@ final class Usuarios
         $this->banco->executar('UPDATE lnk_usuario SET perfil = ? WHERE id = ?', [$perfil === 'admin' ? 'admin' : 'usuario', $id]);
     }
 
+    /** @param string|null $segredoCifrado null desliga o segundo fator */
+    public function definirTotp(int $id, ?string $segredoCifrado, int $ultimo = 0): void
+    {
+        $this->banco->executar('UPDATE lnk_usuario SET totp_segredo = ?, totp_ultimo = ? WHERE id = ?', [$segredoCifrado, $ultimo, $id]);
+    }
+
+    /** Marca o código como usado; false se outra requisição usou antes. */
+    public function usarTotp(int $id, int $periodo): bool
+    {
+        return $this->banco->executar(
+            'UPDATE lnk_usuario SET totp_ultimo = ? WHERE id = ? AND totp_ultimo < ?',
+            [$periodo, $id, $periodo]
+        )->rowCount() === 1;
+    }
+
     public function marcarAcesso(int $id): void
     {
         $this->banco->executar('UPDATE lnk_usuario SET ultimo_login = ? WHERE id = ?', [date('Y-m-d H:i:s'), $id]);

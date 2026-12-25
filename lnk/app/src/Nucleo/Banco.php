@@ -69,8 +69,19 @@ final class Banco
         return new Pagina(array_slice($linhas, 0, $porPagina), $numero, count($linhas) > $porPagina);
     }
 
+    /** Lê linha a linha, sem carregar o resultado inteiro na memória. */
+    public function fluxo(string $sql, array $params = []): PDOStatement
+    {
+        $this->pdo()->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+        return $this->executar($sql, $params);
+    }
+
     public function transacao(callable $fn): void
     {
+        if ($this->pdo()->inTransaction()) { // já dentro de uma: participa dela
+            $fn();
+            return;
+        }
         $this->pdo()->beginTransaction();
         try {
             $fn();

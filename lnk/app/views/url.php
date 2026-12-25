@@ -13,8 +13,23 @@
   <div><span>Contador de acessos</span><b><?= $this->num($link['clicks']) ?></b></div>
   <div><span>Registros no log</span><b><?= $this->num($resumo['acessos']) ?></b></div>
   <div><span>IPs diferentes</span><b><?= $this->num($resumo['ips']) ?></b></div>
+  <a href="<?= $this->e($this->url('_/acessos', ['tipo' => 'robos', 'k' => $k])) ?>"><span>Robôs e prévias</span><b><?= $this->num($robos) ?></b></a>
   <div><span>Último acesso</span><b class="menor"><?= $this->data($resumo['ultimo']) ?></b></div>
 </div>
+
+<section class="caixa">
+  <h2>Editar destino</h2>
+  <form method="post">
+    <?= $this->csrf() ?><input type="hidden" name="acao" value="editar">
+    <label><span>Novo destino <small>(o anterior fica guardado na auditoria)</small></span>
+      <input type="url" name="url" value="<?= $this->e($destino ?? $link['url']) ?>" required>
+    </label>
+    <?php if ($destino !== null): ?>
+      <label class="confirma"><input type="checkbox" name="confirmar" value="1"> Conferi o endereço e quero apontar para um site de fora</label>
+    <?php endif ?>
+    <button>Salvar destino</button>
+  </form>
+</section>
 
 <div class="duas">
   <section class="caixa">

@@ -12,7 +12,7 @@
     __Boolean__ Speciffies does mask ant template caching is enabled. 
     - __true__ - disk cache is used, more disk reads are performed but less CPU power is required,
     - __false__ - mask and format templates are calculated each time in memory */
-    define('QR_CACHEABLE', true);
+    define('QR_CACHEABLE', false);
 
     /** Cache dir path.
     __String__ Used when QR_CACHEABLE === true. Specifies absolute server path
@@ -21,7 +21,7 @@
     
     /** Default error logs dir.
     __String__ Absolute server path for log directory. */
-    define('QR_LOG_DIR', dirname(__FILE__).DIRECTORY_SEPARATOR);
+    define('QR_LOG_DIR', false);
     
     /** If best mask is found.
     __Boolean__ Speciffies mask searching strategy:

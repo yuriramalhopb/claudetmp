@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Lnk\Rede\IpCliente;
+use Lnk\Seguranca\Totp;
 
 require __DIR__ . '/../app/bootstrap.php';
 $dbNome = $argv[1];
@@ -24,6 +25,8 @@ function sql(string $comando): string
 final class Navegador
 {
     private array $cookies = [];
+    public string $ua = '=teste()';
+    public array $extra = [];
 
     public function __construct(private string $base = 'http://127.0.0.1:8088', public string $xff = '198.51.100.7') {}
 
@@ -33,7 +36,7 @@ final class Navegador
         $c = curl_init($this->base . $caminho);
         curl_setopt_array($c, [
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => ["X-Forwarded-For: {$this->xff}", 'User-Agent: =teste()'],
+            CURLOPT_HTTPHEADER     => ["X-Forwarded-For: {$this->xff}", "User-Agent: {$this->ua}", ...$this->extra],
             CURLOPT_COOKIE         => http_build_query($this->cookies, '', '; '),
             CURLOPT_HEADERFUNCTION => function ($c, $l) use (&$cab) {
                 if (preg_match('/^Set-Cookie:\s*([^=]+)=([^;]*)/i', $l, $m)) {
@@ -46,7 +49,7 @@ final class Navegador
             },
         ]);
         if ($post !== null) {
-            curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($post));
+            curl_setopt($c, CURLOPT_POSTFIELDS, isset($post['_json']) ? $post['_json'] : http_build_query($post));
         }
         $corpo = (string) curl_exec($c);
         return ['status' => curl_getinfo($c, CURLINFO_RESPONSE_CODE), 'corpo' => $corpo, 'cab' => $cab];
@@ -158,12 +161,136 @@ ok((new Navegador('http://127.0.0.1:8089', '10.9.9.9'))->pedir('/_/login')['stat
 ok((new Navegador('http://127.0.0.1:8089', '203.0.113.9'))->pedir('/edital')['status'] === 302, 'redirecionamento continua público');
 
 echo "Nada é apagado\n";
-foreach (['lnk_auditoria', 'lnk_acesso_ip', 'lnk_regra', 'lnk_usuario', 'yourls_url', 'yourls_log'] as $t) {
+foreach (['lnk_auditoria', 'lnk_auditoria_topo', 'lnk_acesso_ip', 'lnk_regra', 'lnk_usuario', 'yourls_url', 'yourls_log'] as $t) {
     ok(str_contains(sql("DELETE FROM $t"), 'ERROR 1644'), "banco recusa DELETE em $t, até para o administrador");
 }
 ok(str_contains(sql("UPDATE lnk_auditoria SET ip='0'"), 'ERROR 1644'), 'auditoria não pode ser alterada');
 $app = (string) shell_exec("mariadb -h127.0.0.1 -ulnk_app -psenha-de-teste $dbNome -e 'TRUNCATE lnk_auditoria' 2>&1");
 ok(str_contains($app, 'denied'), 'usuário da aplicação não tem TRUNCATE');
+
+echo "Domínios\n";
+$r = $criar(['url' => 'https://site-de-fora.com/x', 'keyword' => 'fora']);
+ok($r['status'] === 422 && str_contains($r['corpo'], 'name="confirmar"'), 'site de fora pede confirmação');
+ok(($criar(['url' => 'https://site-de-fora.com/x', 'keyword' => 'fora', 'confirmar' => '1'])['cab']['location'] ?? '') === '/?ok=fora', 'com confirmação, encurta');
+ok(str_contains(sql("SELECT detalhes FROM lnk_auditoria WHERE acao='url_criada' AND keyword='fora'"), 'externo'), 'auditoria marca o site de fora');
+foreach (['https://site-de-fora.com\\@exemplo.jus.br/', 'https://exemplo.jus.br@site-de-fora.com/', 'https://site-de-fora.com\\.exemplo.jus.br/'] as $golpe) {
+    ok(str_contains($criar(['url' => $golpe, 'keyword' => 'golpe', 'confirmar' => '1'])['corpo'], 'enganoso'), "recusa $golpe");
+}
+ok(str_contains($criar(['url' => 'https://exemplo.jus.br.golpe.com/', 'keyword' => 'golpe'])['corpo'], 'site de fora'), 'domínio parecido não passa');
+$rec = new Navegador('http://127.0.0.1:8089', '10.9.9.9');
+$rec->enviar('/_/login', ['login' => 'Admin', 'senha' => 'senha-antiga-123']);
+ok(str_contains($rec->pedir('/_/painel')['cab']['location'] ?? '', '/_/senha'), 'EXIGIR_2FA_ADMIN manda ativar o segundo fator');
+
+echo "Editar destino\n";
+$acao('edital', ['acao' => 'editar', 'url' => 'https://exemplo.jus.br/novo']);
+ok($v->pedir('/edital')['cab']['location'] === 'https://exemplo.jus.br/novo', 'redireciona para o destino novo');
+$d = sql("SELECT detalhes FROM lnk_auditoria WHERE acao='url_editada'");
+ok(str_contains($d, 'pagina?a=1&b=2') && str_contains($d, '/novo'), 'destino anterior fica na auditoria');
+$acao('edital', ['acao' => 'editar', 'url' => 'https://site-de-fora.com/y']);
+ok($v->pedir('/edital')['cab']['location'] === 'https://exemplo.jus.br/novo', 'destino de fora espera confirmação');
+ok(str_contains($adm->pedir('/_/url?k=edital')['corpo'], 'name="confirmar"'), 'mostra a confirmação na edição');
+
+echo "Robôs\n";
+$antes = sql("SELECT clicks FROM yourls_url WHERE keyword='edital'");
+$zap = new Navegador(xff: '203.0.113.200');
+foreach (['WhatsApp/2.23.20.0', 'Mozilla/5.0 (compatible; Googlebot/2.1)', 'facebookexternalhit/1.1'] as $zap->ua) {
+    $zap->pedir('/edital');
+}
+ok(sql("SELECT clicks FROM yourls_url WHERE keyword='edital'") === $antes, 'prévia e robô não contam acesso');
+ok(sql("SELECT COUNT(*) FROM lnk_acesso_robo WHERE shorturl='edital'") === '3', 'mas ficam registrados');
+ok(str_contains($adm->pedir('/_/acessos?tipo=robos')['corpo'], 'Googlebot'), 'aparecem no filtro de robôs');
+$zap->ua = 'Mozilla/5.0 (Linux; Android 14; CUBOT P80) Chrome/130 Mobile';
+$zap->pedir('/edital');
+ok((int) sql("SELECT clicks FROM yourls_url WHERE keyword='edital'") === (int) $antes + 1, 'celular CUBOT não é confundido com robô');
+
+echo "Relatório, meus links e CSV\n";
+$r = $adm->pedir('/_/relatorio');
+ok($r['status'] === 200 && str_contains($r['corpo'], 'data-imprimir') && !preg_match('/(Warning|Notice|Deprecated|Fatal error)\b/', $r['corpo']), 'relatório de 30 dias');
+$r = $adm->pedir('/_/relatorio?de=2024-01-01&ate=' . date('Y-m-d'));
+ok($r['status'] === 200 && str_contains($r['corpo'], 'Acessos por mês') && !str_contains($r['corpo'], 'Warning'), 'período longo agrupa por mês');
+ok(str_contains($adm->pedir('/_/relatorio.csv')['corpo'], 'edital;'), 'CSV do relatório');
+$c = $adm->pedir('/_/auditoria.csv')['corpo'];
+ok(str_contains($c, 'url_editada') && str_contains($c, "'=teste()"), 'CSV da auditoria');
+$adm->enviar('/_/usuarios', ['acao' => 'criar', 'login' => 'joana', 'senha' => 'senha-da-joana-1', 'perfil' => 'usuario']);
+$jo = new Navegador();
+$jo->enviar('/_/login', ['login' => 'joana', 'senha' => 'senha-da-joana-1']);
+$jo->enviar('/', ['url' => 'https://exemplo.jus.br/da-joana', 'keyword' => 'da-joana', 'titulo' => '', 'valida_ate' => '']);
+$meus = $jo->pedir('/_/meus')['corpo'];
+ok(str_contains($meus, '/da-joana') && !str_contains($meus, '/edital'), 'usuário vê só os próprios links');
+ok($jo->pedir('/_/relatorio')['status'] === 403 && $jo->pedir('/_/tokens')['status'] === 403, 'relatório e API são só de administrador');
+
+echo "API\n";
+$api = new Navegador();
+$r = $api->pedir('/_/api/encurtar', ['url' => 'https://exemplo.jus.br/api']);
+ok($r['status'] === 401 && str_contains($r['cab']['content-type'], 'json'), 'sem token: 401 em JSON');
+$r = $adm->enviar('/_/tokens', ['acao' => 'criar', 'nome' => 'intranet']);
+preg_match('/lnk_[0-9a-f]{64}/', $adm->pedir('/_/tokens')['corpo'], $m);
+$token = $m[0] ?? '';
+ok($token !== '' && !str_contains($adm->pedir('/_/tokens')['corpo'], $token), 'token aparece uma única vez');
+ok(!str_contains(sql('SELECT token_hash FROM lnk_token'), $token), 'banco não guarda o token');
+$api->extra = ["Authorization: Bearer $token"];
+$r = $api->pedir('/_/api/encurtar', ['url' => 'https://exemplo.jus.br/api', 'keyword' => 'via-api']);
+ok($r['status'] === 201 && (json_decode($r['corpo'], true)['shorturl'] ?? '') === 'http://127.0.0.1:8088/via-api', 'cria pela API');
+ok(sql("SELECT usuario FROM lnk_auditoria WHERE keyword='via-api'") === 'api:intranet', 'auditoria registra o sistema');
+ok($api->pedir('/_/api/encurtar', ['url' => 'https://fora.com/'])['status'] === 422, 'API também exige confirmar site de fora');
+$api->extra[] = 'Content-Type: application/json';
+ok($api->pedir('/_/api/encurtar', ['_json' => '{"url":"https://exemplo.jus.br/json","keyword":"via-json"}'])['status'] === 201, 'aceita JSON');
+$r = $api->pedir('/_/api/url?k=via-api');
+ok((json_decode($r['corpo'], true)['situacao'] ?? '') === 'ativa', 'consulta pela API');
+$adm->enviar('/_/tokens', ['acao' => 'desativar', 'id' => sql('SELECT id FROM lnk_token')]);
+ok($api->pedir('/_/api/url?k=via-api')['status'] === 401, 'token desativado não entra');
+
+echo "Segundo fator\n";
+ok(Totp::codigo(Totp::base32('12345678901234567890'), 1) === '287082', 'confere com o padrão RFC 6238');
+$jo->enviar('/_/senha', ['acao' => 'iniciar_2fa']);
+preg_match('/<span class="token quebra">([A-Z2-7]+)</', $jo->pedir('/_/senha')['corpo'], $m);
+$segredo = $m[1] ?? '';
+$periodo = intdiv(time(), 30);
+$jo->enviar('/_/senha', ['acao' => 'ativar_2fa', 'codigo' => Totp::codigo($segredo, $periodo)]);
+ok($segredo !== '' && sql("SELECT totp_segredo IS NOT NULL FROM lnk_usuario WHERE login='joana'") === '1', 'ativa com o código do celular');
+ok(!str_contains(sql("SELECT totp_segredo FROM lnk_usuario WHERE login='joana'"), $segredo), 'segredo cifrado no banco');
+$entrar = function (string $codigo): int {
+    $n = new Navegador(xff: '198.51.100.99');
+    return $n->enviar('/_/login', ['login' => 'joana', 'senha' => 'senha-da-joana-1', 'codigo' => $codigo])['status'];
+};
+ok($entrar('') === 401, 'só a senha não entra');
+$codigo = Totp::codigo($segredo, $periodo + 1);
+ok($entrar($codigo) === 303, 'senha + código entra');
+ok($entrar($codigo) === 401, 'o mesmo código não vale duas vezes');
+$adm->enviar('/_/usuarios', ['acao' => 'remover_2fa', 'id' => sql("SELECT id FROM lnk_usuario WHERE login='joana'")]);
+ok($entrar('') === 303, 'administrador remove o segundo fator');
+
+echo "Assinatura da auditoria\n";
+$lote = curl_multi_init();
+$acao('via-api', ['acao' => 'bloquear', 'motivo' => 'teste']);
+for ($i = 0; $i < 40; $i++) {
+    $c = curl_init('http://127.0.0.1:8088/via-api');
+    curl_setopt($c, CURLOPT_RETURNTRANSFER, true);
+    curl_multi_add_handle($lote, $c);
+}
+do {
+    curl_multi_exec($lote, $rodando);
+    curl_multi_select($lote);
+} while ($rodando);
+$conferir = fn () => (string) shell_exec('php ' . escapeshellarg(__DIR__ . '/../bin/auditoria.php') . ' 2>&1');
+ok(sql("SELECT COUNT(*) FROM lnk_auditoria WHERE acao='acesso_bloqueado' AND keyword='via-api'") === '40', '40 tentativas simultâneas registradas');
+ok(str_contains($conferir(), 'íntegra'), 'corrente íntegra, inclusive com acessos simultâneos');
+$adm->enviar('/_/integridade', []) ;
+sql('DROP TRIGGER lnk_auditoria_sem_update; DROP TRIGGER lnk_auditoria_sem_delete');
+$id = sql("SELECT MIN(id) FROM lnk_auditoria WHERE acao='url_bloqueada'");
+sql("UPDATE lnk_auditoria SET ip = '1.1.1.1', usuario = 'outro' WHERE id = $id");
+ok(str_contains($conferir(), "registro $id foi alterado"), 'detecta registro alterado por fora');
+sql("UPDATE lnk_auditoria SET ip = '198.51.100.7', usuario = 'Admin' WHERE id = $id");
+ok(str_contains($conferir(), 'íntegra'), 'volta a conferir quando o original é restaurado');
+sql('DELETE FROM lnk_auditoria ORDER BY id DESC LIMIT 1');
+ok(str_contains($conferir(), 'mais recentes foram removidos'), 'detecta remoção dos últimos');
+sql('UPDATE lnk_auditoria_topo SET ultimo_selo = (SELECT selo FROM lnk_auditoria ORDER BY id DESC LIMIT 1)');
+ok(str_contains($conferir(), 'mais recentes foram removidos'), 'detecta mesmo que reapontem o topo');
+sql("DELETE FROM lnk_auditoria WHERE id = $id");
+ok(str_contains($conferir(), 'Corrente quebrada'), 'detecta remoção no meio');
+sql('UPDATE lnk_auditoria SET selo = NULL, selo_anterior = NULL');
+sql("UPDATE lnk_auditoria_topo SET ultimo_selo = '', prova = ''");
+ok(str_contains($conferir(), 'Nenhum registro tem selo'), 'detecta retirada de todos os selos');
 
 echo "\n$total testes, $falhas falha(s)\n";
 exit($falhas ? 1 : 0);

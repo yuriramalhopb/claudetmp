@@ -20,3 +20,5 @@ document.querySelectorAll('.grafico .dia').forEach(dia => {
   });
   dia.addEventListener('pointerleave', () => dica.hidden = true);
 });
+
+document.querySelectorAll('[data-imprimir]').forEach(b => b.addEventListener('click', () => window.print()));

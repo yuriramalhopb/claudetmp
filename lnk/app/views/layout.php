@@ -22,8 +22,10 @@ $img = (defined('LNK_PUBLICO') ? LNK_PUBLICO : '') . '/assets/img';
   <?php if ($u): ?>
   <nav>
     <a href="<?= $this->e($this->url()) ?>">Encurtar</a>
+    <a href="<?= $this->e($this->url('_/meus')) ?>">Meus links</a>
     <?php if ($u['perfil'] === 'admin'): ?>
-      <?php foreach (['_/painel' => 'Painel', '_/urls' => 'URLs', '_/acessos' => 'Acessos', '_/auditoria' => 'Auditoria', '_/usuarios' => 'Usuários'] as $rota => $nome): ?>
+      <?php foreach (['_/painel' => 'Painel', '_/urls' => 'URLs', '_/acessos' => 'Acessos', '_/relatorio' => 'Relatório',
+                      '_/auditoria' => 'Auditoria', '_/usuarios' => 'Usuários', '_/tokens' => 'API'] as $rota => $nome): ?>
         <a href="<?= $this->e($this->url($rota)) ?>"><?= $nome ?></a>
       <?php endforeach ?>
     <?php endif ?>

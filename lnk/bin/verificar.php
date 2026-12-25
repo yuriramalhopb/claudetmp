@@ -16,7 +16,9 @@ $esperado = [
     $db->tabela('url')     => ['keyword', 'url', 'title', 'timestamp', 'ip', 'clicks'],
     $db->tabela('log')     => ['click_id', 'click_time', 'shorturl', 'referrer', 'user_agent', 'ip_address', 'country_code'],
     $db->tabela('options') => ['option_name', 'option_value'],
-    'lnk_usuario' => ['login'], 'lnk_regra' => ['keyword'], 'lnk_auditoria' => ['acao'], 'lnk_acesso_ip' => ['click_id'],
+    'lnk_usuario' => ['login', 'totp_segredo', 'totp_ultimo'], 'lnk_regra' => ['keyword'],
+    'lnk_auditoria' => ['acao', 'selo', 'selo_anterior'], 'lnk_auditoria_topo' => ['ultimo_selo', 'prova'],
+    'lnk_acesso_ip' => ['click_id'], 'lnk_acesso_robo' => ['shorturl'], 'lnk_token' => ['token_hash'],
 ];
 foreach ($esperado as $tabela => $colunas) {
     try {
@@ -47,4 +49,7 @@ $diz(in_array('ix_click_time', $indices, true), 'índice de data no log (sql/02_
 $grants = implode("\n", array_map(fn ($l) => (string) reset($l), $db->linhas('SHOW GRANTS')));
 $diz(!preg_match('/GRANT ALL|\b(DELETE|DROP)\b/', $grants), 'usuário do banco sem DELETE/DROP (sql/03_protecao_sem_apagar.sql)', false);
 $diz($app->config->get('SITE_URL') !== '', 'SITE_URL preenchido no .env');
+$diz($app->cofre->pronto(), 'APP_CHAVE com 32 caracteres ou mais no .env');
+$diz(extension_loaded('openssl'), 'extensão openssl do PHP');
+$diz((int) $db->valor('SELECT COUNT(*) FROM lnk_auditoria_topo WHERE id = 1') === 1, 'linha inicial de lnk_auditoria_topo');
 exit($falhas ? 1 : 0);

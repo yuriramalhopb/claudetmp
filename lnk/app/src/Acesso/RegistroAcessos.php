@@ -8,23 +8,31 @@ use Lnk\Nucleo\{Banco, Pagina, Requisicao, Texto};
 use Lnk\Rede\IpCliente;
 use DateTimeImmutable;
 use Generator;
-use PDO;
 
-/** Tabela <prefixo>log do sistema atual + lnk_acesso_ip (conexão e cadeia de proxy). */
+/** Pessoas vão para <prefixo>log + lnk_acesso_ip; robôs e prévias, para lnk_acesso_robo (não contam). */
 final class RegistroAcessos
 {
     public function __construct(private Banco $banco, private Links $links) {}
 
     public function registrar(string $keyword, IpCliente $ip, Requisicao $req): void
     {
-        $this->banco->transacao(function () use ($keyword, $ip, $req) {
+        $origem = Texto::corta($req->servidor('HTTP_REFERER') ?: 'direct', 200);
+        if (Robo::reconhece($req->navegador())) {
+            $this->banco->executar(
+                'INSERT INTO lnk_acesso_robo (click_time, shorturl, referrer, user_agent, ip_address, ip_conexao, cadeia_proxy)
+                 VALUES (?,?,?,?,?,?,?)',
+                [date('Y-m-d H:i:s'), $keyword, $origem, $req->navegador(), $ip->ip, $ip->conexao, $ip->cadeia]
+            );
+            return;
+        }
+        $this->banco->transacao(function () use ($keyword, $ip, $req, $origem) {
             $this->banco->executar(
                 "INSERT INTO {$this->banco->tabela('log')}
                     (click_time, shorturl, referrer, user_agent, ip_address, country_code) VALUES (?,?,?,?,?,'')",
                 [
                     date('Y-m-d H:i:s'),
                     $keyword,
-                    Texto::corta($req->servidor('HTTP_REFERER') ?: 'direct', 200),
+                    $origem,
                     $req->navegador() ?: '-',
                     $ip->ip,
                 ]
@@ -88,25 +96,30 @@ final class RegistroAcessos
         );
     }
 
-    /** @param array{k?:string,ip?:string,de?:string,ate?:string} $filtro */
+    public function robosDaUrl(string $keyword): int
+    {
+        return (int) $this->banco->valor('SELECT COUNT(*) FROM lnk_acesso_robo WHERE shorturl = ?', [$keyword]);
+    }
+
+    /** @param array{tipo?:string,k?:string,ip?:string,de?:string,ate?:string} $filtro */
     public function buscar(array $filtro, int $pagina): Pagina
     {
         [$sql, $params] = $this->consulta($filtro);
         return $this->banco->pagina($sql, $params, $pagina);
     }
 
-    /** Lê linha a linha, sem carregar tudo na memória. */
-    public function exportar(array $filtro, int $maximo = 100000): Generator
+    public function exportar(array $filtro): Generator
     {
         [$sql, $params] = $this->consulta($filtro);
-        $this->banco->pdo()->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
-        yield from $this->banco->executar("$sql LIMIT $maximo", $params);
+        yield from $this->banco->fluxo($sql, $params);
     }
 
     private function consulta(array $filtro): array
     {
-        $sql = "SELECT l.*, a.ip_conexao, a.cadeia_proxy FROM {$this->banco->tabela('log')} l
-                LEFT JOIN lnk_acesso_ip a ON a.click_id = l.click_id WHERE 1=1";
+        $sql = ($filtro['tipo'] ?? '') === 'robos'
+            ? 'SELECT l.* FROM lnk_acesso_robo l WHERE 1=1'
+            : "SELECT l.*, a.ip_conexao, a.cadeia_proxy FROM {$this->banco->tabela('log')} l
+               LEFT JOIN lnk_acesso_ip a ON a.click_id = l.click_id WHERE 1=1";
         $params = [];
         $condicoes = ['k' => 'l.shorturl = ?', 'ip' => 'l.ip_address = ?', 'de' => 'l.click_time >= ?', 'ate' => 'l.click_time <= ?'];
         foreach ($condicoes as $campo => $condicao) {
@@ -115,6 +128,7 @@ final class RegistroAcessos
                 $params[] = $filtro[$campo] . match ($campo) { 'de' => ' 00:00:00', 'ate' => ' 23:59:59', default => '' };
             }
         }
-        return [$sql . ' ORDER BY l.click_id DESC', $params];
+        $ordem = ($filtro['tipo'] ?? '') === 'robos' ? 'l.id' : 'l.click_id';
+        return ["$sql ORDER BY $ordem DESC", $params];
     }
 }

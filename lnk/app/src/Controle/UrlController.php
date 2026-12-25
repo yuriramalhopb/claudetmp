@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Lnk\Controle;
 
-use Lnk\Nucleo\ErroHttp;
+use Lnk\Nucleo\{DominioExterno, ErroHttp};
 
 final class UrlController extends Controller
 {
@@ -32,7 +32,7 @@ final class UrlController extends Controller
         $k = $link['keyword'];
 
         if ($this->app->req->ehPost()) {
-            $this->tentar(fn () => $this->acao($k));
+            $this->tentar(fn () => $this->acao($link));
             $this->ir('_/url', ['k' => $k]);
             return;
         }
@@ -43,14 +43,25 @@ final class UrlController extends Controller
             'vigente' => $this->app->regras->vigente($k),
             'regras'  => $this->app->regras->historico($k),
             'resumo'  => $this->app->acessos->resumo($k),
+            'robos'   => $this->app->acessos->robosDaUrl($k),
+            'destino' => $this->destinoPendente($k),
             'porIp'   => $this->app->acessos->porIp($k),
             'dias'    => $this->app->acessos->porDia($k),
             'pagina'  => $this->app->acessos->buscar(['k' => $k], $this->pagina()),
         ]);
     }
 
-    private function acao(string $k): void
+    /** Destino digitado que ficou aguardando a confirmação de "site de fora". */
+    private function destinoPendente(string $k): ?string
     {
+        $pendente = $this->app->sessao->get('destino_pendente');
+        $this->app->sessao->definir('destino_pendente', null);
+        return $pendente && $pendente['k'] === $k ? $pendente['url'] : null;
+    }
+
+    private function acao(array $link): void
+    {
+        $k = $link['keyword'];
         $req = $this->app->req;
         $regras = $this->app->regras;
         $aviso = $this->app->sessao->aviso(...);
@@ -63,6 +74,15 @@ final class UrlController extends Controller
             case 'inativar':
                 $agendada = $regras->inativar($k, $req->post('de'), $req->post('dias'), $req->post('motivo'));
                 $aviso($agendada ? 'Inativação agendada.' : 'URL inativada.');
+                break;
+            case 'editar':
+                try {
+                    $this->app->servicoLink->editarDestino($link, $req->post('url'), $req->post('confirmar') === '1');
+                } catch (DominioExterno $ex) {
+                    $this->app->sessao->definir('destino_pendente', ['k' => $k, 'url' => $req->post('url')]);
+                    throw $ex;
+                }
+                $aviso('Destino alterado.');
                 break;
             case 'encerrar':
                 $regras->encerrar((int) $req->post('regra'), $k);

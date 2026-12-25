@@ -21,13 +21,22 @@ DB_USER=lnk_app
 DB_PASS=senha-de-teste
 PROXIES_CONFIAVEIS=127.0.0.1
 PALAVRAS_RESERVADAS=proibida
+APP_CHAVE=chave-somente-para-testes-0123456789abcdef
+DOMINIOS_PERMITIDOS=exemplo.jus.br
 EOF
-ENVR=$(mktemp); sed 's/8088/8089/' "$ENVF" > "$ENVR"; echo 'REDES_PERMITIDAS=10.0.0.0/8' >> "$ENVR"
+ENVR=$(mktemp); sed 's/8088/8089/' "$ENVF" > "$ENVR"; printf 'REDES_PERMITIDAS=10.0.0.0/8\nDOMINIOS_MODO=recusar\nEXIGIR_2FA_ADMIN=1\n' >> "$ENVR"
 
-LNK_ENV="$ENVF" php -S 127.0.0.1:8088 -t public tests/router.php >/tmp/lnk-teste.log 2>&1 &
+PHP_CLI_SERVER_WORKERS=8 LNK_ENV="$ENVF" php -S 127.0.0.1:8088 -t public tests/router.php >/tmp/lnk-teste.log 2>&1 &
 P1=$!
 LNK_ENV="$ENVR" php -S 127.0.0.1:8089 -t public tests/router.php >/tmp/lnk-teste-redes.log 2>&1 &
 P2=$!
 trap 'kill $P1 $P2 2>/dev/null; rm -f "$ENVF" "$ENVR"' EXIT
 sleep 1
 LNK_ENV="$ENVF" php tests/teste.php $DB
+
+# Avisos do PHP vão só para o log do servidor: qualquer um deles é falha.
+if grep -hE 'PHP (Warning|Notice|Deprecated|Fatal|Parse)|lnk: ' /tmp/lnk-teste.log /tmp/lnk-teste-redes.log | sed 's/^\[[^]]*\] //' | sort | uniq -c | grep .; then
+    echo "FALHA: há erros no log do PHP" >&2
+    exit 1
+fi
+echo "Log do PHP sem avisos."

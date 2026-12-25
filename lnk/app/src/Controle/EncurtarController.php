@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Lnk\Controle;
 
-use Lnk\Nucleo\ErroValidacao;
+use Lnk\Nucleo\{DominioExterno, ErroValidacao};
 
 final class EncurtarController extends Controller
 {
@@ -15,12 +15,17 @@ final class EncurtarController extends Controller
             $form[$campo] = $req->post($campo);
         }
         $erro = null;
+        $externo = false;
 
         if ($req->ehPost()) {
             try {
-                $chave = $this->app->servicoLink->criar($form['url'], $form['keyword'], $form['titulo'], $form['valida_ate']);
+                $chave = $this->app->servicoLink->criar(
+                    $form['url'], $form['keyword'], $form['titulo'], $form['valida_ate'], $req->post('confirmar') === '1'
+                );
                 $this->ir('', ['ok' => $chave]);
                 return;
+            } catch (DominioExterno $ex) {
+                [$erro, $externo] = [$ex->getMessage(), true];
             } catch (ErroValidacao $ex) {
                 $erro = $ex->getMessage();
             }
@@ -29,6 +34,7 @@ final class EncurtarController extends Controller
         $this->app->visao->render('encurtar', [
             'form'   => $form,
             'erro'   => $erro,
+            'externo' => $externo,
             'criada' => $req->get('ok') !== '' ? $this->app->links->buscar($req->get('ok')) : null,
         ], $erro ? 422 : 200);
     }
