@@ -1,5 +1,4 @@
 <?php if ($criada):
-    require_once __DIR__ . '/../lib/phpqrcode/qrlib.php';
     $curta = $this->config->urlCurta($criada['keyword']);
     $enc = rawurlencode($curta);
 ?>
@@ -21,7 +20,7 @@
         <?php endforeach ?>
       </p>
     </div>
-    <div class="qr"><?= \QRcode::svg($curta, 'qr', false, QR_ECLEVEL_L, 180) ?></div>
+    <?php $this->parcial('qr', ['chave' => $criada['keyword']]) ?>
   </div>
 </section>
 <?php endif ?>

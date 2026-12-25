@@ -59,6 +59,11 @@ Se o MySQL usar log binário, o script 03 pode exigir `log_bin_trust_function_cr
 
 `/` encurtar · `/_/meus` · `/_/painel` · `/_/urls` · `/_/acessos` · `/_/relatorio` · `/_/auditoria` · `/_/usuarios` · `/_/tokens` (API) · `/{chave}` redireciona
 
+## Painel e QR code
+
+O painel, o relatório e cada URL mostram origem, aparelho, navegador, sistema e horário dos acessos,
+calculados do log que já existe. O QR code de cada link pode ser baixado em PNG ou SVG.
+
 ## Auditoria assinada
 
 Cada registro é assinado junto com o anterior. Conferir pelo botão na tela de auditoria ou no terminal

@@ -67,6 +67,37 @@ final class RegistroAcessos
         return $dias;
     }
 
+    /**
+     * Hoje, 7 e 30 dias, cada um contra o mesmo intervalo imediatamente anterior (até a mesma hora).
+     * @return array<int,array{atual:int,antes:int}>
+     */
+    public function comparativo(): array
+    {
+        $agora = new DateTimeImmutable();
+        $hoje = $agora->setTime(0, 0);
+        $formato = 'Y-m-d H:i:s';
+        $colunas = $params = [];
+        foreach ([1, 7, 30] as $n) {
+            $inicio = $hoje->modify('-' . ($n - 1) . ' days');
+            $colunas[] = "SUM(click_time BETWEEN ? AND ?) AS atual$n, SUM(click_time BETWEEN ? AND ?) AS antes$n";
+            array_push(
+                $params,
+                $inicio->format($formato), $agora->format($formato),
+                $inicio->modify("-$n days")->format($formato), $agora->modify("-$n days")->format($formato)
+            );
+        }
+        $params[] = $hoje->modify('-59 days')->format($formato);
+        $r = $this->banco->linha(
+            'SELECT ' . implode(', ', $colunas) . " FROM {$this->banco->tabela('log')} WHERE click_time >= ?",
+            $params
+        );
+        $saida = [];
+        foreach ([1, 7, 30] as $n) {
+            $saida[$n] = ['atual' => (int) $r["atual$n"], 'antes' => (int) $r["antes$n"]];
+        }
+        return $saida;
+    }
+
     public function maisAcessadasDesde(string $desde, int $limite = 10): array
     {
         return $this->banco->linhas(

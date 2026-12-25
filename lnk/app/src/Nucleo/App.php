@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Lnk\Nucleo;
 
-use Lnk\Acesso\RegistroAcessos;
+use Lnk\Acesso\{Perfil, RegistroAcessos};
 use Lnk\Auditoria\Auditoria;
 use Lnk\Auth\{Autenticacao, Tokens, Usuarios};
 use Lnk\Controle;
@@ -31,6 +31,7 @@ final class App
     public readonly Cofre $cofre;
     public readonly Tokens $tokens;
     public readonly Relatorios $relatorios;
+    public readonly Perfil $perfil;
     private bool $api = false;
 
     public function __construct(public readonly Config $config, ?Requisicao $req = null)
@@ -58,6 +59,7 @@ final class App
         $this->acessos = new RegistroAcessos($this->banco, $this->links);
         $this->tokens     = new Tokens($this->banco);
         $this->relatorios = new Relatorios($this->banco);
+        $this->perfil     = new Perfil($this->banco, $config);
         $this->visao   = new Visao($config, $this->sessao, $this->auth, $this->ip, $this->req);
     }
 
@@ -149,6 +151,7 @@ final class App
             '_/relatorio.csv' => [Controle\RelatorioController::class, 'csv', false],
             '_/meus'         => [Controle\MeusLinksController::class, 'lista', false],
             '_/tokens'       => [Controle\TokenController::class, 'lista', false],
+            '_/qr'           => [Controle\QrController::class, 'baixar', false],
             '_/usuarios'     => [Controle\UsuarioController::class, 'lista', false],
             default          => throw new ErroHttp(404, 'Página não encontrada'),
         };

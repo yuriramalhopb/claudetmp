@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Lnk\Rede\IpCliente;
+use Lnk\Acesso\Navegador as Aparelho;
 use Lnk\Seguranca\Totp;
 
 require __DIR__ . '/../app/bootstrap.php';
@@ -218,6 +219,20 @@ $jo->enviar('/', ['url' => 'https://exemplo.jus.br/da-joana', 'keyword' => 'da-j
 $meus = $jo->pedir('/_/meus')['corpo'];
 ok(str_contains($meus, '/da-joana') && !str_contains($meus, '/edital'), 'usuário vê só os próprios links');
 ok($jo->pedir('/_/relatorio')['status'] === 403 && $jo->pedir('/_/tokens')['status'] === 403, 'relatório e API são só de administrador');
+
+echo "Perfil e QR code\n";
+$android = 'Mozilla/5.0 (Linux; Android 14; SM-A55) AppleWebKit/537.36 SamsungBrowser/27.0 Chrome/130 Mobile Safari/537.36';
+ok(Aparelho::aparelho($android) === 'Celular' && Aparelho::navegador($android) === 'Samsung' && Aparelho::sistema($android) === 'Android', 'reconhece celular Android');
+$ipad = 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1';
+ok(Aparelho::aparelho($ipad) === 'Tablet' && Aparelho::navegador($ipad) === 'Chrome' && Aparelho::sistema($ipad) === 'iOS', 'reconhece iPad');
+ok(Aparelho::navegador('Mozilla/5.0 (Windows NT 10.0) Chrome/142.0 Safari/537.36 Edg/142.0') === 'Edge', 'Edge não é contado como Chrome');
+$p = $adm->pedir('/_/painel')['corpo'];
+ok(str_contains($p, 'Perfil dos acessos') && str_contains($p, 'Horário do dia') && str_contains($p, 'ontem até esta hora'), 'painel mostra perfil e comparação');
+ok(str_contains($adm->pedir('/_/url?k=edital')['corpo'], 'data-png="qr"'), 'página da URL oferece o QR code');
+ok(str_contains($adm->pedir('/_/relatorio')['corpo'], 'Perfil dos acessos'), 'relatório traz o perfil');
+$r = $jo->pedir('/_/qr?k=da-joana');
+ok($r['status'] === 200 && str_contains($r['cab']['content-type'], 'svg') && str_contains($r['corpo'], 'fill="#ffffff"'), 'baixa o QR em SVG');
+ok((new Navegador())->pedir('/_/qr?k=da-joana')['status'] === 303 && $jo->pedir('/_/qr?k=nao-existe')['status'] === 404, 'QR exige login e URL existente');
 
 echo "API\n";
 $api = new Navegador();

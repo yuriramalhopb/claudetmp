@@ -1,10 +1,14 @@
 <?php
-/* Barras de acessos. Recebe $dias = ['AAAA-MM-DD' => total], ou 'AAAA-MM' com $mensal = true. */
+/* Barras de acessos. Recebe $dias = ['AAAA-MM-DD' => total], 'AAAA-MM' com $mensal, ou 0..23 com $horas. */
 $mensal = $mensal ?? false;
-$nomeia = fn (string $d, bool $curto) => $mensal
-    ? date('m/Y', strtotime("$d-01"))
-    : date($curto ? 'd/m' : 'd/m/Y', strtotime($d));
-$cada = max(1, (int) ceil(count($dias) / 7));
+$horas = $horas ?? false;
+$nomeia = fn (int|string $d, bool $curto) => match (true) {
+    $horas  => $curto ? "{$d}h" : "Das {$d}h às " . ($d + 1) . 'h',
+    $mensal => date('m/Y', strtotime("$d-01")),
+    default => date($curto ? 'd/m' : 'd/m/Y', strtotime($d)),
+};
+$unidade = $horas ? 'hora' : ($mensal ? 'mês' : 'dia');
+$cada = $horas ? 3 : max(1, (int) ceil(count($dias) / 7));
 $max = max(1, max($dias));
 $passo = 10 ** floor(log10($max));
 $teto = (int) max(4, ceil($max / $passo) * $passo);
@@ -15,7 +19,7 @@ $largura = ($L - $esq) / count($dias);
 $i = 0;
 ?>
 <figure class="grafico">
-  <svg viewBox="0 0 <?= $L ?> <?= $A ?>" role="img" aria-label="Acessos por <?= $mensal ? 'mês' : 'dia' ?>">
+  <svg viewBox="0 0 <?= $L ?> <?= $A ?>" role="img" aria-label="Acessos por <?= $unidade ?>">
     <?php foreach ([0, 0.5, 1] as $f): $y = $topo + $alt * (1 - $f); ?>
       <line class="grade" x1="<?= $esq ?>" x2="<?= $L ?>" y1="<?= $y ?>" y2="<?= $y ?>"/>
       <text x="<?= $esq - 8 ?>" y="<?= $y + 4 ?>" text-anchor="end"><?= $this->num((int) round($teto * $f)) ?></text>
@@ -34,7 +38,7 @@ $i = 0;
           <path class="barra" d="M<?= $x ?>,<?= $y + $h ?> v<?= $r - $h ?> q0,<?= -$r ?> <?= $r ?>,<?= -$r ?> h<?= $w - 2 * $r ?> q<?= $r ?>,0 <?= $r ?>,<?= $r ?> v<?= $h - $r ?> z"/>
         <?php endif ?>
       </g>
-      <?php if ((count($dias) - 1 - $i) % $cada === 0): // o último período sempre tem rótulo ?>
+      <?php if (($horas ? $i : count($dias) - 1 - $i) % $cada === 0): // em datas, o último sempre tem rótulo ?>
         <text x="<?= min($L - 22, $x + $w / 2) ?>" y="<?= $A - 8 ?>" text-anchor="middle"><?= $nomeia($dia, true) ?></text>
       <?php endif ?>
     <?php $i++; endforeach ?>
@@ -42,8 +46,8 @@ $i = 0;
   <details>
     <summary>Ver em tabela</summary>
     <table>
-      <tr><th><?= $mensal ? 'Mês' : 'Dia' ?></th><th class="num">Acessos</th></tr>
-      <?php foreach (array_reverse($dias, true) as $dia => $n): ?>
+      <tr><th><?= mb_convert_case($unidade, MB_CASE_TITLE) ?></th><th class="num">Acessos</th></tr>
+      <?php foreach ($horas ? $dias : array_reverse($dias, true) as $dia => $n): ?>
         <tr><td><?= $nomeia($dia, false) ?></td><td class="num"><?= $this->num($n) ?></td></tr>
       <?php endforeach ?>
     </table>

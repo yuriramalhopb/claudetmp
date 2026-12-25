@@ -27,6 +27,8 @@
   <?php $this->parcial('grafico', ['dias' => $serie, 'mensal' => $mensal]) ?>
 </section>
 
+<?php $this->parcial('perfil', ['perfil' => $perfil, 'quando' => 'no período']) ?>
+
 <section class="caixa">
   <h2>URLs mais acessadas no período (até 50)</h2>
   <div class="rolagem">

@@ -97,6 +97,34 @@ details table { max-width: 320px; }
 .token { font-family: ui-monospace, monospace; }
 pre { background: #f4f6f8; border: 1px solid var(--linha); border-radius: 4px; padding: 12px; overflow-x: auto; }
 .so-impressao { display: none; }
+
+h3 { font-size: 13px; margin: 12px 0 4px; }
+h2 small { font-weight: 400; font-size: 12px; }
+.perfil { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 0 28px; }
+.perfil > * { min-width: 0; }
+table.barras { table-layout: fixed; }
+.barras td { padding: 3px 6px 3px 0; border: 0; vertical-align: middle; }
+.barras td:first-child { width: 40%; }
+.barras td.num { width: 64px; }
+.barras td.num:last-child { width: 46px; }
+.trilho svg { display: block; width: 100%; height: 8px; }
+.baixar { margin: 8px 0 0; font-size: 12px; color: var(--fraco); text-align: center; }
+.baixar .leve, td .leve { padding: 3px 8px; font-size: 12px; }
+.resultado.caixa h1 { margin-bottom: 8px; }
+.resultado .copiar { max-width: 520px; }
+
+@media screen and (max-width: 700px) {
+  .marca { font-size: 19px; gap: 10px; }
+  .marca img { height: 32px; max-width: 70px; }
+  nav { flex-wrap: nowrap; overflow-x: auto; }
+  nav a, nav .link { white-space: nowrap; padding: 10px; }
+  main { padding: 0 10px; }
+  .caixa { padding: 14px; }
+  .cartoes { grid-template-columns: repeat(2, 1fr); }
+  .rolagem table:not(.fixa) { font-size: 13px; }
+  .filtros input, .filtros select { flex: 1 1 140px; }
+  .resultado .qr { margin: 0 auto; }
+}
 @media print {
   body { background: #fff; font-size: 11px; }
   nav, footer, .filtros, details, .nao-imprime { display: none !important; }
@@ -109,5 +137,6 @@ pre { background: #f4f6f8; border: 1px solid var(--linha); border-radius: 4px; p
   .corta { max-width: 320px; }
   tr, .grafico { break-inside: avoid; }
   .barra { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .perfil { grid-template-columns: 1fr 1fr; }
   .so-impressao { display: block; }
 }

@@ -12,6 +12,8 @@ final class PainelController extends Controller
         $this->app->visao->render('painel', [
             'titulo'    => 'Painel',
             'dias'      => $dias,
+            'comparado' => $this->app->acessos->comparativo(),
+            'perfil'    => $this->app->perfil->montar(array_key_first($dias) . ' 00:00:00', date('Y-m-d 23:59:59')),
             'totais'    => $this->app->links->totais(),
             'restritas' => $this->app->regras->contagem(),
             'topGeral'  => $this->app->links->maisAcessadas(),

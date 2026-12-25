@@ -22,3 +22,35 @@ document.querySelectorAll('.grafico .dia').forEach(dia => {
 });
 
 document.querySelectorAll('[data-imprimir]').forEach(b => b.addEventListener('click', () => window.print()));
+
+document.querySelectorAll('[data-copiar-texto]').forEach(botao => botao.addEventListener('click', () => {
+  const campo = document.createElement('input');
+  campo.value = botao.dataset.copiarTexto;
+  document.body.appendChild(campo);
+  campo.select();
+  const rotulo = botao.textContent;
+  const fim = () => { campo.remove(); botao.textContent = 'Copiado!'; setTimeout(() => botao.textContent = rotulo, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(campo.value).then(fim);
+  else if (document.execCommand('copy')) fim();
+}));
+
+// PNG do QR code, desenhado no próprio navegador (não precisa de biblioteca de imagem no servidor).
+document.querySelectorAll('[data-png]').forEach(botao => botao.addEventListener('click', () => {
+  const svg = document.getElementById(botao.dataset.png).cloneNode(true);
+  svg.setAttribute('width', 1024);
+  svg.setAttribute('height', 1024);
+  const imagem = new Image();
+  imagem.onload = () => {
+    const tela = document.createElement('canvas');
+    tela.width = tela.height = 1024;
+    const c = tela.getContext('2d');
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, 1024, 1024);
+    c.drawImage(imagem, 0, 0, 1024, 1024);
+    const link = document.createElement('a');
+    link.href = tela.toDataURL('image/png');
+    link.download = botao.dataset.nome;
+    link.click();
+  };
+  imagem.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}));

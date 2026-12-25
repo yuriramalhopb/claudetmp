@@ -1,12 +1,20 @@
 <?php $k = $link['keyword']; $agora = date('Y-m-d H:i:s'); ?>
-<section class="caixa">
+<?php $curta = $this->config->urlCurta($k); ?>
+<section class="caixa resultado">
+  <div>
   <h1>/<?= $this->e($k) ?>
     <?php if (!$vigente): ?><span class="selo ativa">✔ Ativa</span>
     <?php elseif ($vigente['tipo'] === 'bloqueio'): ?><span class="selo bloqueada">⛔ Bloqueada</span>
     <?php else: ?><span class="selo inativa">⏸ Inativa<?= $vigente['fim'] ? ' até ' . $this->data($vigente['fim']) : ' sem prazo' ?></span><?php endif ?>
   </h1>
-  <p class="quebra"><a href="<?= $this->e($link['url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= $this->e($link['url']) ?></a></p>
+  <div class="copiar">
+    <input readonly value="<?= $this->e($curta) ?>" id="curta" aria-label="URL curta">
+    <button type="button" data-copiar="curta">Copiar</button>
+  </div>
+  <p class="quebra">Destino: <a href="<?= $this->e($link['url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= $this->e($link['url']) ?></a></p>
   <p class="fraco">Criada em <?= $this->data($link['timestamp']) ?> pelo IP <?= $this->e($link['ip']) ?></p>
+  </div>
+  <?php $this->parcial('qr', ['chave' => $k]) ?>
 </section>
 
 <div class="cartoes">
@@ -97,8 +105,11 @@
   <?php $this->parcial('grafico', ['dias' => $dias]) ?>
 </section>
 
+<?php $this->parcial('perfil', ['perfil' => $perfil, 'quando' => 'últimos 30 dias']) ?>
+
 <section class="caixa">
   <h2>IPs que mais acessaram</h2>
+  <div class="rolagem">
   <table>
     <tr><th>IP</th><th class="num">Acessos</th><th>Último</th></tr>
     <?php foreach ($porIp as $r): ?>
@@ -107,6 +118,7 @@
     <?php endforeach ?>
     <?php if (!$porIp): ?><tr><td colspan="3" class="fraco">Nenhum acesso.</td></tr><?php endif ?>
   </table>
+  </div>
 </section>
 
 <section class="caixa">

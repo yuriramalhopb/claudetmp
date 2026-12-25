@@ -23,6 +23,7 @@ final class RelatorioController extends Controller
             'serie'  => $this->app->relatorios->serie($de, $ate),
             'mensal' => Relatorios::porMes($de, $ate),
             'urls'   => $this->app->relatorios->porUrl($de, $ate, 50),
+            'perfil' => $this->app->perfil->montar($de->format('Y-m-d 00:00:00'), $ate->format('Y-m-d 23:59:59')),
             'acoes'  => $this->app->auditoria->contarPorAcao($de->format('Y-m-d 00:00:00'), $ate->format('Y-m-d 23:59:59')),
         ]);
     }

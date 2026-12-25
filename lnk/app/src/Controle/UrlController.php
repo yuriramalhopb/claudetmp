@@ -37,7 +37,9 @@ final class UrlController extends Controller
             return;
         }
 
+        $dias = $this->app->acessos->porDia($k);
         $this->app->visao->render('url', [
+            'perfil'  => $this->app->perfil->montar(array_key_first($dias) . ' 00:00:00', date('Y-m-d 23:59:59'), $k),
             'titulo'  => '/' . $k,
             'link'    => $link,
             'vigente' => $this->app->regras->vigente($k),
@@ -46,7 +48,7 @@ final class UrlController extends Controller
             'robos'   => $this->app->acessos->robosDaUrl($k),
             'destino' => $this->destinoPendente($k),
             'porIp'   => $this->app->acessos->porIp($k),
-            'dias'    => $this->app->acessos->porDia($k),
+            'dias'    => $dias,
             'pagina'  => $this->app->acessos->buscar(['k' => $k], $this->pagina()),
         ]);
     }
