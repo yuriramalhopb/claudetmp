@@ -12,7 +12,11 @@
     <button type="button" data-copiar="curta">Copiar</button>
   </div>
   <p class="quebra">Destino: <a href="<?= $this->e($link['url']) ?>" target="_blank" rel="noopener noreferrer nofollow"><?= $this->e($link['url']) ?></a></p>
-  <p class="fraco">Criada em <?= $this->data($link['timestamp']) ?> pelo IP <?= $this->e($link['ip']) ?></p>
+  <?php if ($autoria): ?>
+    <p>Criada por <b><?= $this->e($autoria['usuario'] ?? '—') ?></b> em <?= $this->data($autoria['data_hora']) ?>, do IP <b><?= $this->e($autoria['ip']) ?></b></p>
+  <?php else: ?>
+    <p class="fraco">Criada em <?= $this->data($link['timestamp']) ?> pelo IP <?= $this->e($link['ip']) ?>. Autor não registrado (link do sistema antigo).</p>
+  <?php endif ?>
   </div>
   <?php $this->parcial('qr', ['chave' => $k]) ?>
 </section>
@@ -122,7 +126,13 @@
 </section>
 
 <section class="caixa">
-  <h2>Registros de acesso</h2>
+  <h2>Quem mexeu neste link</h2>
+  <?php $this->parcial('tabela_auditoria', ['registros' => $historico->itens]) ?>
+  <?php if ($historico->temMais): ?><p><a href="<?= $this->e($this->url('_/auditoria', ['k' => $k])) ?>">Ver tudo na auditoria</a></p><?php endif ?>
+</section>
+
+<section class="caixa">
+  <h2>Quem acessou</h2>
   <p><a class="botao leve" href="<?= $this->e($this->url('_/acessos.csv', ['k' => $k])) ?>">Baixar CSV</a></p>
   <?php $this->parcial('tabela_acessos', ['acessos' => $pagina->itens]); $this->parcial('paginacao', ['pagina' => $pagina]) ?>
 </section>

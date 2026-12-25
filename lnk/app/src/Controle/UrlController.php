@@ -14,13 +14,15 @@ final class UrlController extends Controller
         $busca = $req->get('busca');
         $status = $req->get('status');
         $ordem = $req->get('ordem') === 'acessos' ? 'acessos' : 'recentes';
+        $criador = $req->get('criador');
 
         $this->app->visao->render('urls', [
             'titulo' => 'URLs',
             'busca'  => $busca,
             'status' => $status,
             'ordem'  => $ordem,
-            'pagina' => $this->app->links->listar($busca, $status, $ordem, $this->pagina()),
+            'criador' => $criador,
+            'pagina' => $this->app->links->listar($busca, $status, $ordem, $this->pagina(), $criador),
         ]);
     }
 
@@ -42,6 +44,8 @@ final class UrlController extends Controller
             'perfil'  => $this->app->perfil->montar(array_key_first($dias) . ' 00:00:00', date('Y-m-d 23:59:59'), $k),
             'titulo'  => '/' . $k,
             'link'    => $link,
+            'autoria' => $this->app->links->autoria($k),
+            'historico' => $this->app->auditoria->buscar(['k' => $k], 1),
             'vigente' => $this->app->regras->vigente($k),
             'regras'  => $this->app->regras->historico($k),
             'resumo'  => $this->app->acessos->resumo($k),

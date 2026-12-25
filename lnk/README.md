@@ -64,6 +64,12 @@ Se o MySQL usar log binário, o script 03 pode exigir `log_bin_trust_function_cr
 O painel, o relatório e cada URL mostram origem, aparelho, navegador, sistema e horário dos acessos,
 calculados do log que já existe. O QR code de cada link pode ser baixado em PNG ou SVG.
 
+## Quem criou e quem acessou
+
+A página de cada link mostra quem criou (usuário, data e IP), quem mexeu nele e quem acessou (IP, aparelho,
+navegador e origem). A lista de URLs filtra por quem criou. Links do sistema antigo têm só o IP de criação.
+O acesso é público: o sistema identifica o IP, não a pessoa.
+
 ## Auditoria assinada
 
 Cada registro é assinado junto com o anterior. Conferir pelo botão na tela de auditoria ou no terminal

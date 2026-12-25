@@ -2,6 +2,7 @@
   <h1>URLs</h1>
   <form class="filtros" method="get">
     <input name="busca" value="<?= $this->e($busca) ?>" placeholder="Buscar chave, destino ou título">
+    <input name="criador" value="<?= $this->e($criador) ?>" placeholder="Criada por (usuário)">
     <select name="status">
       <option value="">Todas</option>
       <option value="bloqueada" <?= $status === 'bloqueada' ? 'selected' : '' ?>>Bloqueadas</option>
@@ -15,11 +16,12 @@
   </form>
   <div class="rolagem">
   <table>
-    <tr><th>URL curta</th><th>Destino</th><th>Criada em</th><th class="num">Acessos</th><th>Situação</th><th></th></tr>
+    <tr><th>URL curta</th><th>Destino</th><th>Criada por</th><th>Criada em</th><th class="num">Acessos</th><th>Situação</th><th></th></tr>
     <?php foreach ($pagina->itens as $r): ?>
       <tr>
         <td><a href="<?= $this->e($this->config->urlCurta($r['keyword'])) ?>" target="_blank" rel="noopener noreferrer">/<?= $this->e($r['keyword']) ?></a></td>
         <td class="corta" title="<?= $this->e($r['url']) ?>"><?= $this->e($r['title'] ?: $r['url']) ?><?php if ($r['title'] && $r['title'] !== $r['url']): ?><br><small class="fraco"><?= $this->e($r['url']) ?></small><?php endif ?></td>
+        <td class="nq"><?= $this->e($r['criador'] ?? '—') ?><br><small class="fraco"><?= $this->e($r['ip']) ?></small></td>
         <td class="nq"><?= $this->data($r['timestamp']) ?></td>
         <td class="num"><?= $this->num($r['clicks']) ?></td>
         <td class="nq">
@@ -30,7 +32,7 @@
         <td><a class="botao leve" href="<?= $this->e($this->url('_/url', ['k' => $r['keyword']])) ?>">Gerenciar</a></td>
       </tr>
     <?php endforeach ?>
-    <?php if (!$pagina->itens): ?><tr><td colspan="6" class="fraco">Nada encontrado.</td></tr><?php endif ?>
+    <?php if (!$pagina->itens): ?><tr><td colspan="7" class="fraco">Nada encontrado.</td></tr><?php endif ?>
   </table>
   </div>
   <?php $this->parcial('paginacao', ['pagina' => $pagina]) ?>

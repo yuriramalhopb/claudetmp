@@ -11,7 +11,10 @@
         <?php if ($a['cadeia_proxy'] && $a['cadeia_proxy'] !== $a['ip_address']): ?><br><small class="fraco" title="<?= $this->e($a['cadeia_proxy']) ?>">XFF: <?= $this->e(\Lnk\Nucleo\Texto::corta($a['cadeia_proxy'], 40)) ?></small><?php endif ?>
       </td>
       <td class="corta" title="<?= $this->e($a['referrer']) ?>"><?= $this->e($a['referrer'] === 'direct' ? 'direto' : $a['referrer']) ?></td>
-      <td class="corta" title="<?= $this->e($a['user_agent']) ?>"><?= $this->e($a['user_agent']) ?></td>
+      <?php $ua = $a['user_agent']; ?>
+      <td class="corta" title="<?= $this->e($ua) ?>"><?= $this->e(\Lnk\Acesso\Robo::reconhece($ua) || \Lnk\Acesso\Navegador::navegador($ua) === 'Outro'
+          ? $ua
+          : implode(' · ', [\Lnk\Acesso\Navegador::aparelho($ua), \Lnk\Acesso\Navegador::navegador($ua), \Lnk\Acesso\Navegador::sistema($ua)])) ?></td>
     </tr>
   <?php endforeach ?>
   <?php if (!$acessos): ?><tr><td colspan="5" class="fraco">Nenhum acesso.</td></tr><?php endif ?>

@@ -234,6 +234,19 @@ $r = $jo->pedir('/_/qr?k=da-joana');
 ok($r['status'] === 200 && str_contains($r['cab']['content-type'], 'svg') && str_contains($r['corpo'], 'fill="#ffffff"'), 'baixa o QR em SVG');
 ok((new Navegador())->pedir('/_/qr?k=da-joana')['status'] === 303 && $jo->pedir('/_/qr?k=nao-existe')['status'] === 404, 'QR exige login e URL existente');
 
+echo "Quem criou e quem acessou\n";
+$zap->xff = '203.0.113.55';
+$zap->ua = 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537.36';
+$zap->pedir('/da-joana');
+$p = $adm->pedir('/_/url?k=da-joana')['corpo'];
+ok(str_contains($p, 'Criada por <b>joana</b>') && str_contains($p, 'Quem mexeu neste link'), 'página do link mostra quem criou');
+ok(str_contains($p, '203.0.113.55') && str_contains($p, 'Celular · Chrome · Android'), 'e o IP e o aparelho de quem acessou');
+$p = $adm->pedir('/_/urls?criador=joana')['corpo'];
+ok(str_contains($p, '/da-joana') && !str_contains($p, '/edital'), 'lista filtra por quem criou');
+ok(str_contains($adm->pedir('/_/url?k=edital')['corpo'], 'Editou destino'), 'histórico do link traz a edição');
+sql("INSERT INTO yourls_url (keyword, url, title, timestamp, ip, clicks) VALUES ('do-antigo', 'https://exemplo.jus.br/velho', 'velho', '2024-01-01', '10.1.1.1', 0)");
+ok(str_contains($adm->pedir('/_/url?k=do-antigo')['corpo'], 'link do sistema antigo'), 'link antigo avisa que não há autor');
+
 echo "API\n";
 $api = new Navegador();
 $r = $api->pedir('/_/api/encurtar', ['url' => 'https://exemplo.jus.br/api']);

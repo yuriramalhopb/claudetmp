@@ -36,6 +36,15 @@ final class Links
         }
     }
 
+    /** Quem criou, quando e de onde. Null para links criados pelo sistema antigo. */
+    public function autoria(string $keyword): ?array
+    {
+        return $this->banco->linha(
+            "SELECT usuario, data_hora, ip FROM lnk_auditoria WHERE keyword = ? AND acao = 'url_criada' ORDER BY id LIMIT 1",
+            [$keyword]
+        );
+    }
+
     public function atualizarDestino(string $keyword, string $url, ?string $titulo): void
     {
         $this->banco->executar("UPDATE {$this->banco->tabela('url')} SET url = ?, title = ? WHERE keyword = ?", [$url, $titulo, $keyword]);
@@ -76,10 +85,11 @@ final class Links
      * @param string $status '', 'bloqueada' ou 'inativa'
      * @param string $ordem  'recentes' ou 'acessos'
      */
-    public function listar(string $busca, string $status, string $ordem, int $pagina): Pagina
+    public function listar(string $busca, string $status, string $ordem, int $pagina, string $criador = ''): Pagina
     {
         $agora = date('Y-m-d H:i:s');
-        $sql = 'SELECT u.keyword, u.url, u.title, u.timestamp, u.clicks, '
+        $sql = 'SELECT u.keyword, u.url, u.title, u.timestamp, u.clicks, u.ip, '
+             . "(SELECT a.usuario FROM lnk_auditoria a WHERE a.keyword = u.keyword AND a.acao = 'url_criada' ORDER BY a.id LIMIT 1) AS criador, "
              . Regras::sqlVigente('bloqueio') . ' AS bloqueada, '
              . Regras::sqlVigente('inativacao') . " AS inativa FROM {$this->banco->tabela('url')} u WHERE 1=1";
         $params = [$agora, $agora, $agora, $agora];
@@ -88,6 +98,10 @@ final class Links
             // As colunas são utf8mb4_bin; o COLLATE faz a busca ignorar maiúsculas.
             $sql .= ' AND (u.keyword COLLATE utf8mb4_unicode_ci LIKE ? OR u.url COLLATE utf8mb4_unicode_ci LIKE ? OR u.title LIKE ?)';
             array_push($params, Texto::like($busca), Texto::like($busca), Texto::like($busca));
+        }
+        if ($criador !== '') {
+            $sql .= " AND u.keyword IN (SELECT keyword FROM lnk_auditoria WHERE usuario = ? AND acao = 'url_criada')";
+            $params[] = $criador;
         }
         if ($status === 'bloqueada' || $status === 'inativa') {
             $sql .= ' AND ' . Regras::sqlVigente($status === 'bloqueada' ? 'bloqueio' : 'inativacao');

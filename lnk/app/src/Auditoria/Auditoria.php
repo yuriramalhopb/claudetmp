@@ -18,6 +18,16 @@ final class Auditoria
 {
     public ?string $usuario = null;
 
+    public const ACOES = [
+        'login' => 'Entrou', 'login_falha' => 'Senha errada', 'login_bloqueado' => 'Login travado', 'logout' => 'Saiu',
+        'url_criada' => 'Criou URL', 'url_editada' => 'Editou destino', 'url_bloqueada' => 'Bloqueou URL',
+        'url_desbloqueada' => 'Desbloqueou URL', 'url_inativada' => 'Inativou URL', 'url_reativada' => 'Reativou URL',
+        'acesso_bloqueado' => 'Tentou URL bloqueada', 'acesso_inativo' => 'Tentou URL inativa',
+        'usuario_criado' => 'Criou usuário', 'usuario_alterado' => 'Alterou usuário', 'senha_alterada' => 'Alterou senha',
+        '2fa_ativado' => 'Ativou 2º fator', '2fa_desativado' => 'Desligou 2º fator',
+        'token_criado' => 'Criou token', 'token_alterado' => 'Alterou token', 'exportacao_csv' => 'Exportou CSV',
+    ];
+
     private const CAMPOS = ['data_hora', 'usuario', 'acao', 'keyword', 'ip', 'ip_conexao', 'cadeia_proxy', 'user_agent', 'detalhes'];
 
     public function __construct(
