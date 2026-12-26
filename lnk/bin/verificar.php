@@ -16,7 +16,7 @@ $esperado = [
     $db->tabela('url')     => ['keyword', 'url', 'title', 'timestamp', 'ip', 'clicks'],
     $db->tabela('log')     => ['click_id', 'click_time', 'shorturl', 'referrer', 'user_agent', 'ip_address', 'country_code'],
     $db->tabela('options') => ['option_name', 'option_value'],
-    'lnk_usuario' => ['login', 'totp_segredo', 'totp_ultimo'], 'lnk_regra' => ['keyword'],
+    'lnk_usuario' => ['login'], 'lnk_regra' => ['keyword'],
     'lnk_auditoria' => ['acao', 'selo', 'selo_anterior'], 'lnk_auditoria_topo' => ['ultimo_selo', 'prova'],
     'lnk_acesso_ip' => ['click_id'], 'lnk_acesso_robo' => ['shorturl'], 'lnk_token' => ['token_hash'],
 ];

@@ -24,7 +24,7 @@ PALAVRAS_RESERVADAS=proibida
 APP_CHAVE=chave-somente-para-testes-0123456789abcdef
 DOMINIOS_PERMITIDOS=exemplo.jus.br
 EOF
-ENVR=$(mktemp); sed 's/8088/8089/' "$ENVF" > "$ENVR"; printf 'REDES_PERMITIDAS=10.0.0.0/8\nDOMINIOS_MODO=recusar\nEXIGIR_2FA_ADMIN=1\n' >> "$ENVR"
+ENVR=$(mktemp); sed 's/8088/8089/' "$ENVF" > "$ENVR"; printf 'REDES_PERMITIDAS=10.0.0.0/8\nDOMINIOS_MODO=recusar\n' >> "$ENVR"
 
 PHP_CLI_SERVER_WORKERS=8 LNK_ENV="$ENVF" php -S 127.0.0.1:8088 -t public tests/router.php >/tmp/lnk-teste.log 2>&1 &
 P1=$!

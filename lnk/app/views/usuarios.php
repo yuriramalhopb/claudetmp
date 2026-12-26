@@ -3,22 +3,12 @@
   <p class="fraco">Usuários não são apagados, só desativados.</p>
   <div class="rolagem">
   <table>
-    <tr><th>Login</th><th>Perfil</th><th>Situação</th><th>2º fator</th><th>Último acesso</th><th>Nova senha</th><th>Ações</th></tr>
+    <tr><th>Login</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th>Nova senha</th><th>Ações</th></tr>
     <?php foreach ($usuarios as $u): ?>
       <tr>
         <td><?= $this->e($u['login']) ?></td>
         <td><?= $u['perfil'] === 'admin' ? 'Administrador' : 'Usuário' ?></td>
         <td class="nq"><?php if ($u['ativo']): ?><span class="selo ativa">✔ Ativo</span><?php else: ?><span class="selo inativa">⏸ Inativo</span><?php endif ?></td>
-        <td class="nq">
-          <?php if ($u['totp_segredo'] === null): ?>—
-          <?php elseif ($u['id'] == $eu['id']): ?>Ativo
-          <?php else: ?>
-            <form method="post" class="emlinha">
-              <?= $this->csrf() ?><input type="hidden" name="acao" value="remover_2fa"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
-              <button class="leve">Remover</button>
-            </form>
-          <?php endif ?>
-        </td>
         <td class="nq"><?= $this->data($u['ultimo_login']) ?></td>
         <td>
           <form method="post" class="filtros">

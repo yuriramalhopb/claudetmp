@@ -6,7 +6,6 @@ namespace Lnk\Auth;
 use Lnk\Auditoria\Auditoria;
 use Lnk\Nucleo\{ErroHttp, ErroValidacao, Sessao, Texto};
 use Lnk\Rede\IpCliente;
-use Lnk\Seguranca\{Cofre, Totp};
 
 final class Autenticacao
 {
@@ -20,7 +19,6 @@ final class Autenticacao
         private Sessao $sessao,
         private Auditoria $auditoria,
         private IpCliente $ip,
-        private Cofre $cofre,
     ) {}
 
     /** Conferido no banco a cada requisição: desativar ou trocar a senha vale na hora. */
@@ -36,7 +34,7 @@ final class Autenticacao
         return $this->usuario;
     }
 
-    public function entrar(string $login, string $senha, string $codigo = ''): array
+    public function entrar(string $login, string $senha): array
     {
         $login = Texto::corta($login, 64);
         if ($this->auditoria->falhasDeLogin($this->ip->ip, self::JANELA_MIN) >= self::MAX_FALHAS) {
@@ -49,11 +47,7 @@ final class Autenticacao
         $hash = $u['senha_hash'] ?? '$2y$10$usesomesillystringforeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee';
         if (!Senha::confere($senha, $hash) || !$u || !$u['ativo']) {
             $this->auditoria->registrar('login_falha', null, ['login' => $login]);
-            throw new ErroValidacao('Usuário, senha ou código inválidos.');
-        }
-        if ($u['totp_segredo'] !== null && !$this->segundoFator($u, $codigo)) {
-            $this->auditoria->registrar('login_falha', null, ['login' => $login, 'motivo' => 'segundo fator']);
-            throw new ErroValidacao('Usuário, senha ou código inválidos.');
+            throw new ErroValidacao('Usuário ou senha inválidos.');
         }
 
         // Converte o hash do sistema antigo no primeiro acesso.
@@ -68,14 +62,6 @@ final class Autenticacao
         $this->auditoria->usuario = $u['login'];
         $this->auditoria->registrar('login');
         return $this->usuario = $u;
-    }
-
-    /** Confere o código do autenticador e não aceita o mesmo duas vezes. */
-    public function segundoFator(array $u, string $codigo): bool
-    {
-        $segredo = $this->cofre->abrir((string) $u['totp_segredo']);
-        $periodo = $segredo === null ? null : Totp::conferir($segredo, $codigo, (int) $u['totp_ultimo']);
-        return $periodo !== null && $this->usuarios->usarTotp((int) $u['id'], $periodo);
     }
 
     /** Grava o usuário na sessão atual (após entrar ou trocar a própria senha). */

@@ -49,7 +49,7 @@ final class App
         $this->cofre       = new Cofre($config);
         $this->auditoria   = new Auditoria($this->banco, $this->ip, $this->req, $this->cofre, $config->get('AUDITORIA_SYSLOG') === '1');
         $this->usuarios    = new Usuarios($this->banco);
-        $this->auth        = new Autenticacao($this->usuarios, $this->sessao, $this->auditoria, $this->ip, $this->cofre);
+        $this->auth        = new Autenticacao($this->usuarios, $this->sessao, $this->auditoria, $this->ip);
         $this->links       = new Links($this->banco);
         $this->regras      = new Regras($this->banco, $this->auditoria);
         $this->servicoLink = new ServicoLink(
@@ -158,14 +158,6 @@ final class App
 
         if (!$livre && !$this->auth->usuario()) {
             $this->visao->ir($this->config->url('_/login'));
-            return;
-        }
-        // EXIGIR_2FA_ADMIN=1: administrador sem segundo fator só acessa a própria conta.
-        $u = $this->auth->usuario();
-        if ($this->config->get('EXIGIR_2FA_ADMIN') === '1' && ($u['perfil'] ?? '') === 'admin' && $u['totp_segredo'] === null
-            && !in_array($rota, ['_/senha', '_/logout', '_/login'], true)) {
-            $this->sessao->aviso('Ative o segundo fator para continuar.', 'erro');
-            $this->visao->ir($this->config->url('_/senha'));
             return;
         }
         if ($this->req->ehPost()) {

@@ -46,14 +46,6 @@ final class UsuarioController extends Controller
             $this->concluir('senha_alterada', ['login' => $login], "Senha de $login alterada.");
             return;
         }
-        if ($acao === 'remover_2fa') {
-            if ($id === (int) $eu['id']) {
-                throw new ErroValidacao('Para o seu próprio usuário, use Minha conta.');
-            }
-            $usuarios->definirTotp($id, null);
-            $this->concluir('2fa_desativado', ['login' => $login, 'por' => 'administrador'], "Segundo fator de $login removido.");
-            return;
-        }
         if ($id === (int) $eu['id']) {
             throw new ErroValidacao('Você não pode desativar nem rebaixar o próprio usuário.');
         }

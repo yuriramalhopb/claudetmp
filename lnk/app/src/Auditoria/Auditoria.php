@@ -24,7 +24,6 @@ final class Auditoria
         'url_desbloqueada' => 'Desbloqueou URL', 'url_inativada' => 'Inativou URL', 'url_reativada' => 'Reativou URL',
         'acesso_bloqueado' => 'Tentou URL bloqueada', 'acesso_inativo' => 'Tentou URL inativa',
         'usuario_criado' => 'Criou usuário', 'usuario_alterado' => 'Alterou usuário', 'senha_alterada' => 'Alterou senha',
-        '2fa_ativado' => 'Ativou 2º fator', '2fa_desativado' => 'Desligou 2º fator',
         'token_criado' => 'Criou token', 'token_alterado' => 'Alterou token', 'exportacao_csv' => 'Exportou CSV',
     ];
 

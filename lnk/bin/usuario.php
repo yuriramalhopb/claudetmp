@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 // Uso: php bin/usuario.php criar LOGIN [admin|usuario]
 //      php bin/usuario.php importar /caminho/do/antigo/user/config.php
-//      php bin/usuario.php sem-2fa LOGIN      (perdeu o celular)
 
 use Lnk\Auth\Senha;
 use Lnk\Nucleo\ErroValidacao;
@@ -46,12 +45,8 @@ try {
             preg_match_all('/[\'"]([^\'"]+)[\'"]/', $r[1], $p);
             echo "\nColoque no .env:\nPALAVRAS_RESERVADAS=" . implode(',', $p[1]) . "\n";
         }
-    } elseif ($comando === 'sem-2fa' && $u = $app->usuarios->porLogin($alvo)) {
-        $app->usuarios->definirTotp((int) $u['id'], null);
-        $app->auditoria->registrar('2fa_desativado', null, ['login' => $alvo, 'via' => 'terminal']);
-        echo "Segundo fator removido de $alvo.\n";
     } else {
-        exit("Uso: php bin/usuario.php criar LOGIN [admin|usuario]\n     php bin/usuario.php importar CONFIG_ANTIGO.php\n     php bin/usuario.php sem-2fa LOGIN\n");
+        exit("Uso: php bin/usuario.php criar LOGIN [admin|usuario]\n     php bin/usuario.php importar CONFIG_ANTIGO.php\n");
     }
 } catch (ErroValidacao $ex) {
     exit($ex->getMessage() . "\n");

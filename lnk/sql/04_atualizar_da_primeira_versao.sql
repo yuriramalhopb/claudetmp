@@ -1,8 +1,5 @@
 -- SÓ para quem já rodou o 01 da primeira versão. Instalação nova não precisa.
 -- Rode antes o 01 de novo (ele cria apenas as tabelas que faltam). Mexe somente em tabelas lnk_.
-ALTER TABLE lnk_usuario
-  ADD COLUMN totp_segredo VARCHAR(255) NULL,
-  ADD COLUMN totp_ultimo BIGINT UNSIGNED NOT NULL DEFAULT 0;
 ALTER TABLE lnk_auditoria
   MODIFY detalhes MEDIUMTEXT NULL,
   ADD COLUMN selo_anterior CHAR(64) NULL,

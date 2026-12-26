@@ -17,7 +17,7 @@ mysql -u root -p NOME_DO_BANCO < sql/03_protecao_sem_apagar.sql
 ```bash
 cp .env.example .env && chmod 640 .env && nano .env
 ```
-Gere a `APP_CHAVE` e cole no `.env` (guarde uma cópia: sem ela a auditoria não confere e o segundo fator não abre):
+Gere a `APP_CHAVE` e cole no `.env` (guarde uma cópia: sem ela a auditoria não confere):
 ```bash
 php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
@@ -50,8 +50,6 @@ mysql -u root -p NOME_DO_BANCO < sql/04_atualizar_da_primeira_versao.sql
 - `REDES_PERMITIDAS`: redes que abrem login, painel e API (o redirecionamento é sempre público).
 - `DOMINIOS_PERMITIDOS` / `DOMINIOS_MODO`: sites de fora dessa lista pedem confirmação (`avisar`) ou são recusados (`recusar`).
 - `APP_CHAVE`: obrigatória. Não mude depois de em uso.
-- `EXIGIR_2FA_ADMIN=1`: administrador precisa ativar o segundo fator (em "Minha conta", no seu nome, no topo).
-  Perdeu o celular: `php bin/usuario.php sem-2fa LOGIN`.
 
 Se o MySQL usar log binário, o script 03 pode exigir `log_bin_trust_function_creators=1`.
 

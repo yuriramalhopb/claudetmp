@@ -7,8 +7,6 @@ CREATE TABLE IF NOT EXISTS lnk_usuario (
   ativo         TINYINT(1)   NOT NULL DEFAULT 1,
   criado_em     DATETIME     NOT NULL,
   ultimo_login  DATETIME     NULL,
-  totp_segredo  VARCHAR(255) NULL,                 -- segundo fator, cifrado
-  totp_ultimo   BIGINT UNSIGNED NOT NULL DEFAULT 0,
   UNIQUE KEY uk_login (login)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

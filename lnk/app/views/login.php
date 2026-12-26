@@ -5,9 +5,6 @@
     <?= $this->csrf() ?>
     <label>Usuário <input name="login" autocomplete="username" required autofocus></label>
     <label>Senha <input type="password" name="senha" autocomplete="current-password" required></label>
-    <label><span>Código do autenticador <small>(só se você ativou)</small></span>
-      <input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
-    </label>
     <button>Entrar</button>
   </form>
 </section>

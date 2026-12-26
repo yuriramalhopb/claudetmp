@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 use Lnk\Rede\IpCliente;
 use Lnk\Acesso\Navegador as Aparelho;
-use Lnk\Seguranca\Totp;
 
 require __DIR__ . '/../app/bootstrap.php';
 $dbNome = $argv[1];
@@ -178,9 +177,6 @@ foreach (['https://site-de-fora.com\\@exemplo.jus.br/', 'https://exemplo.jus.br@
     ok(str_contains($criar(['url' => $golpe, 'keyword' => 'golpe', 'confirmar' => '1'])['corpo'], 'enganoso'), "recusa $golpe");
 }
 ok(str_contains($criar(['url' => 'https://exemplo.jus.br.golpe.com/', 'keyword' => 'golpe'])['corpo'], 'site de fora'), 'domínio parecido não passa');
-$rec = new Navegador('http://127.0.0.1:8089', '10.9.9.9');
-$rec->enviar('/_/login', ['login' => 'Admin', 'senha' => 'senha-antiga-123']);
-ok(str_contains($rec->pedir('/_/painel')['cab']['location'] ?? '', '/_/senha'), 'EXIGIR_2FA_ADMIN manda ativar o segundo fator');
 
 echo "Editar destino\n";
 $acao('edital', ['acao' => 'editar', 'url' => 'https://exemplo.jus.br/novo']);
@@ -267,26 +263,6 @@ $r = $api->pedir('/_/api/url?k=via-api');
 ok((json_decode($r['corpo'], true)['situacao'] ?? '') === 'ativa', 'consulta pela API');
 $adm->enviar('/_/tokens', ['acao' => 'desativar', 'id' => sql('SELECT id FROM lnk_token')]);
 ok($api->pedir('/_/api/url?k=via-api')['status'] === 401, 'token desativado não entra');
-
-echo "Segundo fator\n";
-ok(Totp::codigo(Totp::base32('12345678901234567890'), 1) === '287082', 'confere com o padrão RFC 6238');
-$jo->enviar('/_/senha', ['acao' => 'iniciar_2fa']);
-preg_match('/<span class="token quebra">([A-Z2-7]+)</', $jo->pedir('/_/senha')['corpo'], $m);
-$segredo = $m[1] ?? '';
-$periodo = intdiv(time(), 30);
-$jo->enviar('/_/senha', ['acao' => 'ativar_2fa', 'codigo' => Totp::codigo($segredo, $periodo)]);
-ok($segredo !== '' && sql("SELECT totp_segredo IS NOT NULL FROM lnk_usuario WHERE login='joana'") === '1', 'ativa com o código do celular');
-ok(!str_contains(sql("SELECT totp_segredo FROM lnk_usuario WHERE login='joana'"), $segredo), 'segredo cifrado no banco');
-$entrar = function (string $codigo): int {
-    $n = new Navegador(xff: '198.51.100.99');
-    return $n->enviar('/_/login', ['login' => 'joana', 'senha' => 'senha-da-joana-1', 'codigo' => $codigo])['status'];
-};
-ok($entrar('') === 401, 'só a senha não entra');
-$codigo = Totp::codigo($segredo, $periodo + 1);
-ok($entrar($codigo) === 303, 'senha + código entra');
-ok($entrar($codigo) === 401, 'o mesmo código não vale duas vezes');
-$adm->enviar('/_/usuarios', ['acao' => 'remover_2fa', 'id' => sql("SELECT id FROM lnk_usuario WHERE login='joana'")]);
-ok($entrar('') === 303, 'administrador remove o segundo fator');
 
 echo "Assinatura da auditoria\n";
 $lote = curl_multi_init();
