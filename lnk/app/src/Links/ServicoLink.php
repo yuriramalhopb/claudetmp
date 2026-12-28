@@ -23,7 +23,7 @@ final class ServicoLink
     ) {}
 
     /** @param string $validaAte AAAA-MM-DD; vazio = sem prazo. @return string chave criada */
-    public function criar(string $url, string $chave, string $titulo, string $validaAte, bool $confirmado = false): string
+    public function criar(string $url, string $chave, string $titulo, string $validaAte, bool $confirmado = false, bool $aleatoria = false): string
     {
         $externo = $this->destino->validar($url, $confirmado);
         $inativaEm = $this->fimDaValidade($validaAte);
@@ -32,9 +32,9 @@ final class ServicoLink
 
         $chave = mb_strtolower($chave);
         // Link, auditoria e validade entram juntos ou não entram.
-        $this->banco->transacao(function () use (&$chave, $url, $inserir, $externo, $inativaEm) {
+        $this->banco->transacao(function () use (&$chave, $url, $inserir, $externo, $inativaEm, $aleatoria) {
             if ($chave === '') {
-                $chave = $this->gerador->gerar($inserir)
+                $chave = $this->gerador->gerar($inserir, $aleatoria)
                     ?? throw new ErroValidacao('Não foi possível gerar uma chave. Informe uma manualmente.');
             } else {
                 if (!preg_match('/^[a-z0-9-]{1,100}$/', $chave)) {

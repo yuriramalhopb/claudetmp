@@ -54,3 +54,12 @@ document.querySelectorAll('[data-png]').forEach(botao => botao.addEventListener(
   };
   imagem.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
 }));
+
+// Encurtar: o campo do código só fica aberto na opção "Digitar".
+const modos = document.querySelectorAll('input[name=modo]');
+if (modos.length) {
+  const codigo = document.querySelector('input[name=keyword]');
+  const ajustar = () => codigo.disabled = !document.querySelector('input[name=modo][value=digitar]').checked;
+  modos.forEach(modo => modo.addEventListener('change', () => { ajustar(); if (!codigo.disabled) codigo.focus(); }));
+  ajustar();
+}

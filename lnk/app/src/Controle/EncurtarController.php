@@ -11,7 +11,7 @@ final class EncurtarController extends Controller
     {
         $req = $this->app->req;
         $form = [];
-        foreach (['url', 'keyword', 'titulo', 'valida_ate'] as $campo) {
+        foreach (['url', 'modo', 'keyword', 'titulo', 'valida_ate'] as $campo) {
             $form[$campo] = $req->post($campo);
         }
         $erro = null;
@@ -19,8 +19,12 @@ final class EncurtarController extends Controller
 
         if ($req->ehPost()) {
             try {
+                if ($form['modo'] === 'digitar' && $form['keyword'] === '') {
+                    throw new ErroValidacao('Digite o código do link ou escolha "Gerar aleatório".');
+                }
                 $chave = $this->app->servicoLink->criar(
-                    $form['url'], $form['keyword'], $form['titulo'], $form['valida_ate'], $req->post('confirmar') === '1'
+                    $form['url'], $form['keyword'], $form['titulo'], $form['valida_ate'],
+                    $req->post('confirmar') === '1', $form['modo'] === 'aleatorio'
                 );
                 $this->ir('', ['ok' => $chave]);
                 return;

@@ -5,10 +5,15 @@ namespace Lnk\Links;
 
 use Lnk\Nucleo\Banco;
 
-/** Mantém o comportamento do sistema atual: aleatória se o plugin estiver ativo, senão sequencial. */
+/**
+ * Sem pedido explícito, mantém o comportamento do sistema atual: aleatória se o plugin estiver ativo,
+ * senão sequencial.
+ */
 final class GeradorChave
 {
     private const ALFABETO = '0123456789abcdefghijklmnopqrstuvwxyz';
+    /** Tamanho da chave aleatória quando o banco não define um. */
+    private const TAMANHO = 6;
 
     public function __construct(private Banco $banco) {}
 
@@ -16,9 +21,9 @@ final class GeradorChave
      * Chama $tentar com chaves candidatas até uma ser aceita.
      * @param callable(string):bool $tentar
      */
-    public function gerar(callable $tentar): ?string
+    public function gerar(callable $tentar, bool $aleatoria = false): ?string
     {
-        $tamanho = $this->tamanhoAleatorio();
+        $tamanho = $this->tamanhoAleatorio() ?: ($aleatoria ? self::TAMANHO : 0);
         $proximo = (int) ($this->opcao('next_id') ?? 1);
 
         for ($i = 0; $i < 1000; $i++) {

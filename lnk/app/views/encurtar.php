@@ -33,10 +33,15 @@
     <label>URL longa
       <input type="url" name="url" value="<?= $this->e($form['url']) ?>" placeholder="https://…" required autofocus>
     </label>
+    <?php $digitar = $form['modo'] === 'digitar' || $form['keyword'] !== ''; ?>
+    <fieldset class="codigo">
+      <legend>Código do link</legend>
+      <label><input type="radio" name="modo" value="aleatorio" <?= $digitar ? '' : 'checked' ?>> Gerar aleatório</label>
+      <label><input type="radio" name="modo" value="digitar" <?= $digitar ? 'checked' : '' ?>> Digitar</label>
+      <span class="prefixo"><?= $this->e($this->config->urlCurta('')) ?></span>
+      <input name="keyword" value="<?= $this->e($form['keyword']) ?>" aria-label="Código digitado" placeholder="ex.: inscricao" autocapitalize="none" autocorrect="off" maxlength="100">
+    </fieldset>
     <div class="colunas">
-      <label><span>Chave <small>(opcional)</small></span>
-        <input name="keyword" value="<?= $this->e($form['keyword']) ?>" autocapitalize="none" autocorrect="off" maxlength="100">
-      </label>
       <label><span>Título <small>(opcional)</small></span>
         <input name="titulo" value="<?= $this->e($form['titulo']) ?>" maxlength="500">
       </label>
