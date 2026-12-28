@@ -1,9 +1,11 @@
 <?php $k = $link['keyword']; $agora = date('Y-m-d H:i:s'); ?>
+<?php $excluida = false; foreach ($regras as $r) { $excluida = $excluida || (!$r['encerrado_em'] && !$r['fim'] && $r['motivo'] === \Lnk\Links\Regras::EXCLUSAO && $r['inicio'] <= $agora); } ?>
 <?php $curta = $this->config->urlCurta($k); ?>
 <section class="caixa resultado">
   <div>
   <h1>/<?= $this->e($k) ?>
-    <?php if (!$vigente): ?><span class="selo ativa">✔ Ativa</span>
+    <?php if ($excluida): ?><span class="selo bloqueada">🗑 Excluída</span>
+    <?php elseif (!$vigente): ?><span class="selo ativa">✔ Ativa</span>
     <?php elseif ($vigente['tipo'] === 'bloqueio'): ?><span class="selo bloqueada">⛔ Bloqueada</span>
     <?php else: ?><span class="selo inativa">⏸ Inativa<?= $vigente['fim'] ? ' até ' . $this->data($vigente['fim']) : ' sem prazo' ?></span><?php endif ?>
   </h1>
@@ -30,17 +32,26 @@
 </div>
 
 <section class="caixa">
-  <h2>Editar destino</h2>
+  <h2>Editar link</h2>
   <form method="post">
     <?= $this->csrf() ?><input type="hidden" name="acao" value="editar">
     <label><span>Novo destino <small>(o anterior fica guardado na auditoria)</small></span>
       <input type="url" name="url" value="<?= $this->e($destino ?? $link['url']) ?>" required>
     </label>
+    <label><span>Título <small>(opcional)</small></span>
+      <input name="titulo" value="<?= $this->e($link['title']) ?>" maxlength="500">
+    </label>
     <?php if ($destino !== null): ?>
       <label class="confirma"><input type="checkbox" name="confirmar" value="1"> Conferi o endereço e quero apontar para um site de fora</label>
     <?php endif ?>
-    <button>Salvar destino</button>
+    <button>Salvar</button>
   </form>
+  <?php if (!$excluida): ?>
+    <form method="post">
+      <?= $this->csrf() ?><input type="hidden" name="acao" value="excluir">
+      <button class="perigo" data-confirmar="Excluir o link /<?= $this->e($k) ?>?">Excluir link</button>
+    </form>
+  <?php endif ?>
 </section>
 
 <div class="duas">
@@ -93,7 +104,7 @@
           <?php if ($aberta): ?>
             <form method="post">
               <?= $this->csrf() ?><input type="hidden" name="acao" value="encerrar"><input type="hidden" name="regra" value="<?= (int) $r['id'] ?>">
-              <button class="leve"><?= $agendada ? 'Cancelar' : ($r['tipo'] === 'bloqueio' ? 'Desbloquear' : 'Reativar') ?></button>
+              <button class="leve"><?= $agendada ? 'Cancelar' : ($r['tipo'] === 'bloqueio' ? 'Desbloquear' : ($r['motivo'] === \Lnk\Links\Regras::EXCLUSAO ? 'Restaurar' : 'Reativar')) ?></button>
             </form>
           <?php endif ?>
         </td>

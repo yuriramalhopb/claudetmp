@@ -40,7 +40,7 @@
     <div class="colunas">
       <label>Login <input name="login" required maxlength="64" autocomplete="off"></label>
       <label>Senha <input type="password" name="senha" required minlength="10" autocomplete="new-password"></label>
-      <label>Perfil <select name="perfil"><option value="usuario">Usuário (só encurta)</option><option value="admin">Administrador</option></select></label>
+      <label>Perfil <select name="perfil"><option value="usuario">Usuário (cria, edita e exclui só os dele)</option><option value="admin">Administrador</option></select></label>
     </div>
     <button>Criar usuário</button>
   </form>

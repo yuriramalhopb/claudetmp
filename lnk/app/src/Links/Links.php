@@ -58,9 +58,19 @@ final class Links
             'SELECT u.keyword, u.url, u.title, u.timestamp, u.clicks, ' . Regras::sqlVigente('bloqueio') . ' AS bloqueada, '
             . Regras::sqlVigente('inativacao') . " AS inativa
                FROM lnk_auditoria a JOIN {$this->banco->tabela('url')} u ON u.keyword = a.keyword
-              WHERE a.usuario = ? AND a.acao = 'url_criada' ORDER BY a.id DESC",
-            [$agora, $agora, $agora, $agora, $usuario],
+              WHERE a.usuario = ? AND a.acao = 'url_criada' AND NOT " . Regras::sqlExcluida() . "
+              ORDER BY a.id DESC",
+            [$agora, $agora, $agora, $agora, $usuario, $agora],
             $pagina
+        );
+    }
+
+    /** Só conta quem criou pela versão nova; links do sistema antigo e da API não têm dono. */
+    public function criadoPor(string $keyword, string $usuario): bool
+    {
+        return (bool) $this->banco->valor(
+            "SELECT 1 FROM lnk_auditoria WHERE keyword = ? AND acao = 'url_criada' AND usuario = ? LIMIT 1",
+            [$keyword, $usuario]
         );
     }
 
@@ -82,7 +92,7 @@ final class Links
     }
 
     /**
-     * @param string $status '', 'bloqueada' ou 'inativa'
+     * @param string $status '', 'bloqueada', 'inativa' ou 'excluida'
      * @param string $ordem  'recentes' ou 'acessos'
      */
     public function listar(string $busca, string $status, string $ordem, int $pagina, string $criador = ''): Pagina
@@ -91,8 +101,9 @@ final class Links
         $sql = 'SELECT u.keyword, u.url, u.title, u.timestamp, u.clicks, u.ip, '
              . "(SELECT a.usuario FROM lnk_auditoria a WHERE a.keyword = u.keyword AND a.acao = 'url_criada' ORDER BY a.id LIMIT 1) AS criador, "
              . Regras::sqlVigente('bloqueio') . ' AS bloqueada, '
-             . Regras::sqlVigente('inativacao') . " AS inativa FROM {$this->banco->tabela('url')} u WHERE 1=1";
-        $params = [$agora, $agora, $agora, $agora];
+             . Regras::sqlVigente('inativacao') . ' AS inativa, '
+             . Regras::sqlExcluida() . " AS excluida FROM {$this->banco->tabela('url')} u WHERE 1=1";
+        $params = [$agora, $agora, $agora, $agora, $agora];
 
         if ($busca !== '') {
             // As colunas são utf8mb4_bin; o COLLATE faz a busca ignorar maiúsculas.
@@ -106,6 +117,10 @@ final class Links
         if ($status === 'bloqueada' || $status === 'inativa') {
             $sql .= ' AND ' . Regras::sqlVigente($status === 'bloqueada' ? 'bloqueio' : 'inativacao');
             array_push($params, $agora, $agora);
+        }
+        if ($status === 'excluida') {
+            $sql .= ' AND ' . Regras::sqlExcluida();
+            $params[] = $agora;
         }
         $sql .= $ordem === 'acessos' ? ' ORDER BY u.clicks DESC, u.keyword' : ' ORDER BY u.timestamp DESC, u.keyword';
 

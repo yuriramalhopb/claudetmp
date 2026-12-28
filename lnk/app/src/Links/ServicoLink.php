@@ -56,22 +56,34 @@ final class ServicoLink
         return $chave;
     }
 
-    /** Troca o destino; o anterior fica guardado na auditoria. */
-    public function editarDestino(array $link, string $novaUrl, bool $confirmado): void
+    /**
+     * Troca destino e/ou título; o que havia antes fica na auditoria.
+     * @param string|null $novoTitulo null = não mexer no título
+     */
+    public function editar(array $link, string $novaUrl, ?string $novoTitulo, bool $confirmado): void
     {
-        if ($novaUrl === $link['url']) {
-            throw new ErroValidacao('O destino é o mesmo de antes.');
-        }
-        $externo = $this->destino->validar($novaUrl, $confirmado);
+        $antigo = (string) $link['title'];
         // Título automático (igual ao endereço) acompanha a mudança.
-        $titulo = $link['title'] === Texto::corta($link['url'], 500) ? Texto::corta($novaUrl, 500) : $link['title'];
+        $automatico = $antigo === Texto::corta($link['url'], 500);
+        if ($novoTitulo === null || ($automatico && $novoTitulo === $antigo)) {
+            $titulo = $automatico ? Texto::corta($novaUrl, 500) : $antigo;
+        } else {
+            $titulo = Texto::corta($novoTitulo !== '' ? $novoTitulo : $novaUrl, 500);
+        }
+        $mudouUrl = $novaUrl !== $link['url'];
+        if (!$mudouUrl && $titulo === $antigo) {
+            throw new ErroValidacao('Nada foi alterado.');
+        }
+        $externo = $mudouUrl && $this->destino->validar($novaUrl, $confirmado);
 
-        $this->banco->transacao(function () use ($link, $novaUrl, $titulo, $externo) {
+        $this->banco->transacao(function () use ($link, $novaUrl, $titulo, $antigo, $mudouUrl, $externo) {
             $this->links->atualizarDestino($link['keyword'], $novaUrl, $titulo);
             $this->auditoria->registrar(
                 'url_editada',
                 $link['keyword'],
-                ['antes' => $link['url'], 'depois' => $novaUrl] + ($externo ? ['externo' => 'confirmado'] : [])
+                ($mudouUrl ? ['antes' => $link['url'], 'depois' => $novaUrl] : [])
+                + ($titulo !== $antigo ? ['titulo antes' => $antigo, 'titulo depois' => $titulo] : [])
+                + ($externo ? ['externo' => 'confirmado'] : [])
             );
         });
     }

@@ -64,6 +64,9 @@ calculados do log que já existe. O QR code de cada link pode ser baixado em PNG
 
 ## Quem criou e quem acessou
 
+**Perfis:** o *usuário* cria links e edita ou exclui só os que ele criou (tela **Meus links**). O *administrador* faz tudo, em qualquer link.
+"Excluir" tira o link do ar sem apagar nada; o administrador restaura na página do link. Links do sistema antigo não têm dono: só o administrador altera.
+
 A página de cada link mostra quem criou (usuário, data e IP), quem mexeu nele e quem acessou (IP, aparelho,
 navegador e origem). A lista de URLs filtra por quem criou. Links do sistema antigo têm só o IP de criação.
 O acesso é público: o sistema identifica o IP, não a pessoa.

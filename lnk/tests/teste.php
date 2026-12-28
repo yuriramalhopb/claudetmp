@@ -245,7 +245,7 @@ ok(str_contains($p, 'Criada por <b>joana</b>') && str_contains($p, 'Quem mexeu n
 ok(str_contains($p, '203.0.113.55') && str_contains($p, 'Celular · Chrome · Android'), 'e o IP e o aparelho de quem acessou');
 $p = $adm->pedir('/_/urls?criador=joana')['corpo'];
 ok(str_contains($p, '/da-joana') && !str_contains($p, '/edital'), 'lista filtra por quem criou');
-ok(str_contains($adm->pedir('/_/url?k=edital')['corpo'], 'Editou destino'), 'histórico do link traz a edição');
+ok(str_contains($adm->pedir('/_/url?k=edital')['corpo'], 'Editou link'), 'histórico do link traz a edição');
 sql("INSERT INTO yourls_url (keyword, url, title, timestamp, ip, clicks) VALUES ('do-antigo', 'https://exemplo.jus.br/velho', 'velho', '2024-01-01', '10.1.1.1', 0)");
 ok(str_contains($adm->pedir('/_/url?k=do-antigo')['corpo'], 'link do sistema antigo'), 'link antigo avisa que não há autor');
 
@@ -269,6 +269,40 @@ $r = $api->pedir('/_/api/url?k=via-api');
 ok((json_decode($r['corpo'], true)['situacao'] ?? '') === 'ativa', 'consulta pela API');
 $adm->enviar('/_/tokens', ['acao' => 'desativar', 'id' => sql('SELECT id FROM lnk_token')]);
 ok($api->pedir('/_/api/url?k=via-api')['status'] === 401, 'token desativado não entra');
+
+echo "Dono edita e exclui só os próprios\n";
+$jo->enviar('/', ['url' => 'https://exemplo.jus.br/antes', 'keyword' => 'meu-link', 'titulo' => '', 'valida_ate' => '']);
+$editar = fn (Navegador $n, string $k, array $d) => $n->enviar("/_/meu?k=$k", $d);
+$destino = fn (string $k) => sql("SELECT url FROM yourls_url WHERE keyword='$k'");
+$r = $editar($jo, 'meu-link', ['acao' => 'salvar', 'url' => 'https://exemplo.jus.br/depois', 'titulo' => 'Novo título']);
+ok($r['status'] === 303 && $destino('meu-link') === 'https://exemplo.jus.br/depois', 'usuário edita o próprio link');
+ok(str_contains($jo->pedir('/_/meu?k=meu-link')['corpo'], 'value="Novo título"'), 'e o título');
+$antes = $destino('edital');
+ok($jo->pedir('/_/meu?k=edital')['status'] === 404, 'não abre link de outra pessoa');
+$jo->enviar('/_/meu?k=meu-link', []);
+$csrf = preg_match('/name="csrf" value="([0-9a-f]+)"/', $jo->pedir('/_/meus')['corpo'], $m) ? $m[1] : '';
+$r = $jo->pedir('/_/meu?k=edital', ['csrf' => $csrf, 'acao' => 'salvar', 'url' => 'https://exemplo.jus.br/invadido', 'titulo' => '']);
+ok($r['status'] === 404 && $destino('edital') === $antes, 'não edita link de outra pessoa nem forçando o envio');
+$jo->pedir('/_/meu?k=edital', ['csrf' => $csrf, 'acao' => 'excluir']);
+ok(sql("SELECT COUNT(*) FROM lnk_regra WHERE keyword='edital' AND motivo='Excluído'") === '0', 'não exclui link de outra pessoa');
+ok($jo->pedir('/_/url?k=meu-link')['status'] === 403, 'tela de administração continua só para admin');
+ok(!str_contains($jo->pedir('/?ok=edital')['corpo'], 'Sua URL curta'), 'não vê o resultado de link alheio');
+$editar($jo, 'meu-link', ['acao' => 'excluir']);
+ok((new Navegador())->pedir('/meu-link')['status'] === 410, 'excluído para de funcionar');
+ok($destino('meu-link') === 'https://exemplo.jus.br/depois', 'mas continua no banco');
+ok(!str_contains($jo->pedir('/_/meus')['corpo'], '/meu-link<') && $jo->pedir('/_/meu?k=meu-link')['status'] === 404, 'sai da lista do dono');
+ok(str_contains($adm->pedir('/_/urls?status=excluida')['corpo'], '/meu-link'), 'administrador vê os excluídos');
+ok(sql("SELECT COUNT(*) FROM lnk_auditoria WHERE keyword='meu-link' AND acao='url_excluida' AND usuario='joana'") === '1', 'auditoria diz quem excluiu');
+$acao('meu-link', ['acao' => 'encerrar', 'regra' => sql("SELECT MAX(id) FROM lnk_regra WHERE keyword='meu-link'")]);
+ok((new Navegador())->pedir('/meu-link')['status'] === 302, 'administrador restaura');
+ok($editar($adm, 'meu-link', ['acao' => 'salvar', 'url' => 'https://exemplo.jus.br/do-admin', 'titulo' => ''])['status'] === 303
+    && $destino('meu-link') === 'https://exemplo.jus.br/do-admin', 'administrador edita link de qualquer um');
+$acao('meu-link', ['acao' => 'excluir']);
+ok((new Navegador())->pedir('/meu-link')['status'] === 410, 'administrador exclui link de qualquer um');
+$jo->enviar('/', ['url' => 'https://exemplo.jus.br/x', 'keyword' => 'meu-bloqueado', 'titulo' => '', 'valida_ate' => '']);
+$acao('meu-bloqueado', ['acao' => 'bloquear', 'motivo' => 'teste']);
+$jo->pedir('/_/meu?k=meu-bloqueado', ['csrf' => $csrf, 'acao' => 'salvar', 'url' => 'https://exemplo.jus.br/y', 'titulo' => '']);
+ok($destino('meu-bloqueado') === 'https://exemplo.jus.br/x', 'link bloqueado o dono não altera');
 
 echo "Assinatura da auditoria\n";
 $lote = curl_multi_init();

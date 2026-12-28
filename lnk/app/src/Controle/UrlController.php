@@ -83,12 +83,16 @@ final class UrlController extends Controller
                 break;
             case 'editar':
                 try {
-                    $this->app->servicoLink->editarDestino($link, $req->post('url'), $req->post('confirmar') === '1');
+                    $this->app->servicoLink->editar($link, $req->post('url'), $req->post('titulo'), $req->post('confirmar') === '1');
                 } catch (DominioExterno $ex) {
                     $this->app->sessao->definir('destino_pendente', ['k' => $k, 'url' => $req->post('url')]);
                     throw $ex;
                 }
-                $aviso('Destino alterado.');
+                $aviso('Link alterado.');
+                break;
+            case 'excluir':
+                $regras->excluir($k);
+                $aviso('Link excluído. Para voltar atrás, use Restaurar no histórico.');
                 break;
             case 'encerrar':
                 $regras->encerrar((int) $req->post('regra'), $k);

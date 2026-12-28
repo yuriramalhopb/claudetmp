@@ -10,7 +10,34 @@ use DateTimeImmutable;
 /** Bloqueios e inativações. Uma regra é encerrada, nunca apagada. */
 final class Regras
 {
+    /** "Excluir" é uma inativação sem prazo com este motivo: o link sai do ar, mas nada é apagado. */
+    public const EXCLUSAO = 'Excluído';
+
     public function __construct(private Banco $banco, private Auditoria $auditoria) {}
+
+    /** Condição SQL "a URL u está excluída" (recebe um parâmetro: agora). */
+    public static function sqlExcluida(): string
+    {
+        return "EXISTS(SELECT 1 FROM lnk_regra x WHERE x.keyword = u.keyword AND x.tipo = 'inativacao'
+                AND x.motivo = '" . self::EXCLUSAO . "' AND x.encerrado_em IS NULL AND x.fim IS NULL AND x.inicio <= ?)";
+    }
+
+    public function excluida(string $keyword): bool
+    {
+        return (bool) $this->banco->valor(
+            "SELECT 1 FROM lnk_regra WHERE keyword = ? AND tipo = 'inativacao' AND motivo = ?
+                AND encerrado_em IS NULL AND fim IS NULL AND inicio <= ?",
+            [$keyword, self::EXCLUSAO, date('Y-m-d H:i:s')]
+        );
+    }
+
+    public function excluir(string $keyword): void
+    {
+        if ($this->excluida($keyword)) {
+            throw new ErroValidacao('Esse link já foi excluído.');
+        }
+        $this->criar($keyword, 'inativacao', date('Y-m-d H:i:s'), null, self::EXCLUSAO);
+    }
 
     /** Condição SQL "há regra em vigor" para a URL u (recebe dois parâmetros: agora, agora). */
     public static function sqlVigente(string $tipo): string
@@ -88,7 +115,7 @@ final class Regras
             [$keyword, $tipo, $inicio, $fim, $motivo, (string) $this->auditoria->usuario, date('Y-m-d H:i:s')]
         );
         $this->auditoria->registrar(
-            $tipo === 'bloqueio' ? 'url_bloqueada' : 'url_inativada',
+            $tipo === 'bloqueio' ? 'url_bloqueada' : ($motivo === self::EXCLUSAO ? 'url_excluida' : 'url_inativada'),
             $keyword,
             ['inicio' => $inicio, 'fim' => $fim, 'motivo' => $motivo]
         );
@@ -105,6 +132,7 @@ final class Regras
             'UPDATE lnk_regra SET encerrado_em = ?, encerrado_por = ? WHERE id = ?',
             [date('Y-m-d H:i:s'), (string) $this->auditoria->usuario, $id]
         );
-        $this->auditoria->registrar($r['tipo'] === 'bloqueio' ? 'url_desbloqueada' : 'url_reativada', $keyword, ['regra' => $id]);
+        $acao = $r['tipo'] === 'bloqueio' ? 'url_desbloqueada' : ($r['motivo'] === self::EXCLUSAO ? 'url_restaurada' : 'url_reativada');
+        $this->auditoria->registrar($acao, $keyword, ['regra' => $id]);
     }
 }

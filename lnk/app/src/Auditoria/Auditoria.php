@@ -20,7 +20,8 @@ final class Auditoria
 
     public const ACOES = [
         'login' => 'Entrou', 'login_falha' => 'Senha errada', 'login_bloqueado' => 'Login travado', 'logout' => 'Saiu',
-        'url_criada' => 'Criou URL', 'url_editada' => 'Editou destino', 'url_bloqueada' => 'Bloqueou URL',
+        'url_criada' => 'Criou URL', 'url_editada' => 'Editou link',
+        'url_excluida' => 'Excluiu URL', 'url_restaurada' => 'Restaurou URL', 'url_bloqueada' => 'Bloqueou URL',
         'url_desbloqueada' => 'Desbloqueou URL', 'url_inativada' => 'Inativou URL', 'url_reativada' => 'Reativou URL',
         'acesso_bloqueado' => 'Tentou URL bloqueada', 'acesso_inativo' => 'Tentou URL inativa',
         'usuario_criado' => 'Criou usuário', 'usuario_alterado' => 'Alterou usuário', 'senha_alterada' => 'Alterou senha',

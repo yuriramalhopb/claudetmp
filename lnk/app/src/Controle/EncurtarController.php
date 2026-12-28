@@ -35,11 +35,18 @@ final class EncurtarController extends Controller
             }
         }
 
+        // O resultado (?ok=) só aparece para quem criou o link ou para o administrador.
+        $criada = $req->get('ok') !== '' ? $this->app->links->buscar($req->get('ok')) : null;
+        $eu = $this->app->auth->usuario();
+        if ($criada && $eu['perfil'] !== 'admin' && !$this->app->links->criadoPor($criada['keyword'], $eu['login'])) {
+            $criada = null;
+        }
+
         $this->app->visao->render('encurtar', [
             'form'   => $form,
             'erro'   => $erro,
             'externo' => $externo,
-            'criada' => $req->get('ok') !== '' ? $this->app->links->buscar($req->get('ok')) : null,
+            'criada' => $criada,
         ], $erro ? 422 : 200);
     }
 }

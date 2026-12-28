@@ -7,6 +7,7 @@
       <option value="">Todas</option>
       <option value="bloqueada" <?= $status === 'bloqueada' ? 'selected' : '' ?>>Bloqueadas</option>
       <option value="inativa" <?= $status === 'inativa' ? 'selected' : '' ?>>Inativas</option>
+      <option value="excluida" <?= $status === 'excluida' ? 'selected' : '' ?>>Excluídas</option>
     </select>
     <select name="ordem">
       <option value="recentes">Mais recentes</option>
@@ -26,6 +27,7 @@
         <td class="num"><?= $this->num($r['clicks']) ?></td>
         <td class="nq">
           <?php if ($r['bloqueada']): ?><span class="selo bloqueada">⛔ Bloqueada</span>
+          <?php elseif ($r['excluida']): ?><span class="selo bloqueada">🗑 Excluída</span>
           <?php elseif ($r['inativa']): ?><span class="selo inativa">⏸ Inativa</span>
           <?php else: ?><span class="selo ativa">✔ Ativa</span><?php endif ?>
         </td>

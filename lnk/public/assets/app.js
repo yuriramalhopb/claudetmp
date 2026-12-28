@@ -63,3 +63,8 @@ if (modos.length) {
   modos.forEach(modo => modo.addEventListener('change', () => { ajustar(); if (!codigo.disabled) codigo.focus(); }));
   ajustar();
 }
+
+// Pede confirmação antes de excluir.
+document.querySelectorAll('[data-confirmar]').forEach(botao => botao.addEventListener('click', ev => {
+  if (!confirm(botao.dataset.confirmar)) ev.preventDefault();
+}));

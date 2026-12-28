@@ -150,6 +150,7 @@ final class App
             '_/relatorio'    => [Controle\RelatorioController::class, 'tela', false],
             '_/relatorio.csv' => [Controle\RelatorioController::class, 'csv', false],
             '_/meus'         => [Controle\MeusLinksController::class, 'lista', false],
+            '_/meu'          => [Controle\MeusLinksController::class, 'editar', false],
             '_/tokens'       => [Controle\TokenController::class, 'lista', false],
             '_/qr'           => [Controle\QrController::class, 'baixar', false],
             '_/usuarios'     => [Controle\UsuarioController::class, 'lista', false],
