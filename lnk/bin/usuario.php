@@ -43,7 +43,7 @@ try {
         }
         if (preg_match('/\$yourls_reserved_URL\s*=\s*(?:\[|array\s*\()(.*?)(?:\]|\))\s*;/s', $texto, $r)) {
             preg_match_all('/[\'"]([^\'"]+)[\'"]/', $r[1], $p);
-            echo "\nColoque no .env:\nPALAVRAS_RESERVADAS=" . implode(',', $p[1]) . "\n";
+            echo "\nColoque no config.php:\n'PALAVRAS_RESERVADAS' => " . var_export(implode(',', $p[1]), true) . ",\n";
         }
     } else {
         exit("Uso: php bin/usuario.php criar LOGIN [admin|usuario]\n     php bin/usuario.php importar CONFIG_ANTIGO.php\n");

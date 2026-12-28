@@ -15,9 +15,9 @@ Edite `sql/03_protecao_sem_apagar.sql` (troque `NOME_DO_BANCO` e a senha):
 mysql -u root -p NOME_DO_BANCO < sql/03_protecao_sem_apagar.sql
 ```
 ```bash
-cp .env.example .env && chmod 640 .env && nano .env
+cp config.exemplo.php config.php && chown root:www-data config.php && chmod 640 config.php && nano config.php
 ```
-Gere a `APP_CHAVE` e cole no `.env` (guarde uma cópia: sem ela a auditoria não confere):
+Gere a `APP_CHAVE` e cole no `config.php` (guarde uma cópia: sem ela a auditoria não confere):
 ```bash
 php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'
 ```
@@ -29,13 +29,13 @@ Traz os usuários do sistema antigo (mesmas senhas):
 php bin/usuario.php importar /caminho/antigo/user/config.php
 ```
 
-`public/` é a pasta do site. `app/` e `.env` ficam fora dela.
-No ISPConfig: conteúdo de `public/` em `web/`, e `app/`, `bin/` e `.env` em `private/` (ficando `private/app`, `private/bin`, `private/.env`).
+`public/` é a pasta do site. `app/` e `config.php` ficam fora dela.
+No ISPConfig: conteúdo de `public/` em `web/`, e `app/`, `bin/` e `config.php` em `private/` (ficando `private/app`, `private/bin`, `private/config.php`).
 
 ## Atualizar da primeira versão
 
 Só para quem já tinha rodado o script 01 antes. Faça backup, rode de novo o 01 (cria o que falta),
-depois o 04 (troque `NOME_DO_BANCO`), e acrescente no `.env` a `APP_CHAVE` e as demais variáveis novas do `.env.example`.
+depois o 04 (troque `NOME_DO_BANCO`), e crie o `config.php` a partir do `config.exemplo.php`.
 ```bash
 mysql -u root -p NOME_DO_BANCO < sql/01_tabelas_novas.sql
 ```
@@ -43,7 +43,7 @@ mysql -u root -p NOME_DO_BANCO < sql/01_tabelas_novas.sql
 mysql -u root -p NOME_DO_BANCO < sql/04_atualizar_da_primeira_versao.sql
 ```
 
-## .env que importa
+## O que importa no config.php
 
 - `PROXIES_CONFIAVEIS`: IP do proxy/balanceador. Sem isso, atrás de proxy todo acesso aparece com o IP dele.
   O rodapé do painel mostra "Seu IP" para conferir.

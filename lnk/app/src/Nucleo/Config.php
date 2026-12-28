@@ -8,15 +8,15 @@ final class Config
     /** @param array<string,string> $valores */
     public function __construct(private array $valores = []) {}
 
+    /** Lê o config.php, que termina em `return [ ... ];`. Sem o arquivo, ficam os padrões. */
     public static function doArquivo(string $arquivo): self
     {
-        $valores = [];
-        foreach (is_readable($arquivo) ? file($arquivo, FILE_IGNORE_NEW_LINES) : [] as $linha) {
-            if (preg_match('/^\s*([A-Z][A-Z0-9_]*)\s*=(.*)$/', $linha, $m)) {
-                $valores[$m[1]] = trim(trim($m[2]), "\"'");
-            }
+        $valores = is_readable($arquivo) ? require $arquivo : [];
+        if (!is_array($valores)) {
+            throw new \RuntimeException("$arquivo precisa terminar em return [ ... ];");
         }
-        return new self($valores);
+        // Listas (redes, proxies, domínios) também podem ser escritas como array.
+        return new self(array_map(fn ($v) => is_array($v) ? implode(',', $v) : (string) $v, $valores));
     }
 
     public function get(string $chave, string $padrao = ''): string

@@ -12,27 +12,32 @@ mariadb $DB < sql/02_indices_opcionais.sql
 sed "s/NOME_DO_BANCO\./$DB./g; s/'lnk_app'@'%'/'lnk_app'@'127.0.0.1'/g; s/TROQUE_ESTA_SENHA/senha-de-teste/" \
     sql/03_protecao_sem_apagar.sql | mariadb $DB
 
-ENVF=$(mktemp)
-cat > "$ENVF" <<EOF
-SITE_URL=http://127.0.0.1:8088
-DB_HOST=127.0.0.1
-DB_NAME=$DB
-DB_USER=lnk_app
-DB_PASS=senha-de-teste
-PROXIES_CONFIAVEIS=127.0.0.1
-PALAVRAS_RESERVADAS=proibida
-APP_CHAVE=chave-somente-para-testes-0123456789abcdef
-DOMINIOS_PERMITIDOS=exemplo.jus.br
+CONF=$(mktemp)
+cat > "$CONF" <<EOF
+<?php
+return [
+    'SITE_URL' => 'http://127.0.0.1:8088',
+    'DB_HOST' => '127.0.0.1',
+    'DB_NAME' => '$DB',
+    'DB_USER' => 'lnk_app',
+    'DB_PASS' => 'senha-de-teste',
+    'PROXIES_CONFIAVEIS' => '127.0.0.1',
+    'PALAVRAS_RESERVADAS' => 'proibida',
+    'APP_CHAVE' => 'chave-somente-para-testes-0123456789abcdef',
+    'DOMINIOS_PERMITIDOS' => 'exemplo.jus.br',
+];
 EOF
-ENVR=$(mktemp); sed 's/8088/8089/' "$ENVF" > "$ENVR"; printf 'REDES_PERMITIDAS=10.0.0.0/8\nDOMINIOS_MODO=recusar\n' >> "$ENVR"
+# Segunda instância: painel só para a rede interna (lista em array) e site de fora recusado.
+CONFR=$(mktemp)
+sed "s/8088/8089/; s|^];|    'REDES_PERMITIDAS' => ['10.0.0.0/8'],\n    'DOMINIOS_MODO' => 'recusar',\n];|" "$CONF" > "$CONFR"
 
-PHP_CLI_SERVER_WORKERS=8 LNK_ENV="$ENVF" php -S 127.0.0.1:8088 -t public tests/router.php >/tmp/lnk-teste.log 2>&1 &
+PHP_CLI_SERVER_WORKERS=8 LNK_CONFIG="$CONF" php -S 127.0.0.1:8088 -t public tests/router.php >/tmp/lnk-teste.log 2>&1 &
 P1=$!
-LNK_ENV="$ENVR" php -S 127.0.0.1:8089 -t public tests/router.php >/tmp/lnk-teste-redes.log 2>&1 &
+LNK_CONFIG="$CONFR" php -S 127.0.0.1:8089 -t public tests/router.php >/tmp/lnk-teste-redes.log 2>&1 &
 P2=$!
-trap 'kill $P1 $P2 2>/dev/null; rm -f "$ENVF" "$ENVR"' EXIT
+trap 'kill $P1 $P2 2>/dev/null; rm -f "$CONF" "$CONFR"' EXIT
 sleep 1
-LNK_ENV="$ENVF" php tests/teste.php $DB
+LNK_CONFIG="$CONF" php tests/teste.php $DB
 
 # Avisos do PHP vão só para o log do servidor: qualquer um deles é falha.
 if grep -hE 'PHP (Warning|Notice|Deprecated|Fatal|Parse)|lnk: ' /tmp/lnk-teste.log /tmp/lnk-teste-redes.log | sed 's/^\[[^]]*\] //' | sort | uniq -c | grep .; then

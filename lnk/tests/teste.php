@@ -77,7 +77,7 @@ $cfgAntigo = tempnam(sys_get_temp_dir(), 'cfg');
 file_put_contents($cfgAntigo, "<?php\n\$yourls_user_passwords = [\n  #'x' => 'y',\n  'Admin' => '$antigo' /* c */,\n  'paulo' => 'senha-clara-123'\n];\n\$yourls_reserved_URL = ['aa','bb'];\n");
 $saida = (string) shell_exec('php ' . escapeshellarg(__DIR__ . '/../bin/usuario.php') . ' importar ' . escapeshellarg($cfgAntigo));
 unlink($cfgAntigo);
-ok(substr_count($saida, 'importado') === 2 && str_contains($saida, 'PALAVRAS_RESERVADAS=aa,bb'), 'importa usuários do config antigo');
+ok(substr_count($saida, 'importado') === 2 && str_contains($saida, "'PALAVRAS_RESERVADAS' => 'aa,bb',"), 'importa usuários do config antigo');
 ok(!str_contains(sql('SELECT senha_hash FROM lnk_usuario'), 'senha-clara'), 'senha em texto puro é convertida em hash');
 
 $adm = new Navegador();

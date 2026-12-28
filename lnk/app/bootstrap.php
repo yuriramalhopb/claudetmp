@@ -7,4 +7,4 @@ spl_autoload_register(function (string $classe): void {
     }
 });
 
-return new Lnk\Nucleo\App(Lnk\Nucleo\Config::doArquivo(getenv('LNK_ENV') ?: dirname(__DIR__) . '/.env'));
+return new Lnk\Nucleo\App(Lnk\Nucleo\Config::doArquivo(getenv('LNK_CONFIG') ?: dirname(__DIR__) . '/config.php'));
