@@ -30,7 +30,7 @@
   <?php if ($erro): ?><p class="aviso erro"><?= $this->e($erro) ?></p><?php endif ?>
   <form method="post" action="<?= $this->e($this->url()) ?>" novalidate>
     <?= $this->csrf() ?>
-    <label>URL longa
+    <label><span>URL de destino <small>(para onde o link vai)</small></span>
       <input type="url" name="url" value="<?= $this->e($form['url']) ?>" placeholder="https://…" required autofocus>
     </label>
     <?php $digitar = $form['modo'] === 'digitar' || $form['keyword'] !== ''; ?>
