@@ -12,8 +12,8 @@ use Lnk\Nucleo\Banco;
 final class GeradorChave
 {
     private const ALFABETO = '0123456789abcdefghijklmnopqrstuvwxyz';
-    /** Tamanho da chave aleatória quando o banco não define um. */
-    private const TAMANHO = 6;
+    /** Mínimo de caracteres quando a pessoa pede um código aleatório. */
+    private const MINIMO_ALEATORIA = 18;
 
     public function __construct(private Banco $banco) {}
 
@@ -23,7 +23,10 @@ final class GeradorChave
      */
     public function gerar(callable $tentar, bool $aleatoria = false): ?string
     {
-        $tamanho = $this->tamanhoAleatorio() ?: ($aleatoria ? self::TAMANHO : 0);
+        $tamanho = $this->tamanhoAleatorio();
+        if ($aleatoria) {
+            $tamanho = max($tamanho, self::MINIMO_ALEATORIA);
+        }
         $proximo = (int) ($this->opcao('next_id') ?? 1);
 
         for ($i = 0; $i < 1000; $i++) {

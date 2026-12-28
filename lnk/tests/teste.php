@@ -105,7 +105,7 @@ ok(sql("SELECT option_value FROM yourls_options WHERE option_name='next_id'") ==
 ok(sql("SELECT ip FROM yourls_url WHERE keyword='edital'") === '198.51.100.7', 'grava o IP de quem criou');
 
 $proximo = sql("SELECT option_value FROM yourls_options WHERE option_name='next_id'");
-ok((bool) preg_match('#^/\?ok=[0-9a-z]{6}$#', $criar(['modo' => 'aleatorio'])['cab']['location'] ?? ''), 'opção "gerar aleatório" cria código de 6');
+ok((bool) preg_match('#^/\?ok=[0-9a-z]{18}$#', $criar(['modo' => 'aleatorio'])['cab']['location'] ?? ''), 'opção "gerar aleatório" cria código de 18');
 ok(sql("SELECT option_value FROM yourls_options WHERE option_name='next_id'") === $proximo, 'aleatório não gasta o sequencial');
 ok(($criar(['modo' => 'digitar', 'keyword' => 'digitado'])['cab']['location'] ?? '') === '/?ok=digitado', 'opção "digitar" usa o código informado');
 ok(str_contains($criar(['modo' => 'digitar'])['corpo'], 'Digite o código'), '"digitar" sem código avisa');
