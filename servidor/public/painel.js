@@ -50,9 +50,13 @@ function ha(ts) {
 // de economia de bateria. 15 min dá folga para não marcar "desconectado" à toa.
 const LIMITE_CONECTADO_S = 900;
 const conectado = u => !!u && grupo.agora - u.ts <= LIMITE_CONECTADO_S;
-// Tooltip normalmente só abre ao passar o mouse; no celular isso não existe, então também abre ao tocar
-function tocavel(camada) {
-  return camada.on('click', e => { camada.openTooltip(e.latlng); L.DomEvent.stopPropagation(e); });
+// Abre o Google Maps bem naquele ponto; se houver Street View ali perto, ele já mostra a imagem
+function linkMaps(lat, lon) {
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
+}
+function conteudoPonto(titulo, lat, lon) {
+  return el('span', {}, titulo, el('br'),
+    el('a', { href: linkMaps(lat, lon), target: '_blank', rel: 'noopener' }, 'Ver a imagem do local ↗'));
 }
 function marca(lat, lon, texto, classe = '', tamanho = 32) {
   const icone = L.divIcon({ className: '', iconSize: [tamanho, tamanho], html: el('div', { class: 'marca ' + classe }, texto) });
@@ -106,7 +110,7 @@ function limpar() {
   marcaReplay = null;
 }
 
-/** Um pontinho em cada posição recebida nesse dia; ao tocar, mostra o horário. */
+/** Um pontinho em cada posição recebida nesse dia; ao tocar, mostra o horário e um link pro Google Maps. */
 function mostrarPontos() {
   camadaPontos.clearLayers();
   if (!ultimaRota || !$('ver-pontos').checked) {
@@ -114,8 +118,8 @@ function mostrarPontos() {
     return;
   }
   ultimaRota.trechos.forEach(t => t.forEach(([lat, lon, ts]) => {
-    tocavel(L.circleMarker([lat, lon], { renderer: telaPontos, radius: 5, weight: 1.5, color: '#fff', fillColor: '#2a78d6', fillOpacity: .9 })
-      .bindTooltip(hora(ts)))
+    L.circleMarker([lat, lon], { renderer: telaPontos, radius: 5, weight: 1.5, color: '#fff', fillColor: '#2a78d6', fillOpacity: .9 })
+      .bindPopup(conteudoPonto(hora(ts), lat, lon))
       .addTo(camadaPontos);
   }));
   camadaPontos.addTo(mapa);
@@ -167,13 +171,14 @@ function mostrarDia(r) {
   const linhas = r.trechos.map(t => L.polyline(t.map(p => [p[0], p[1]]), { color: '#2a78d6', weight: 5, interactive: false }).addTo(camada));
   ultimaRota = r;
   mostrarPontos();
-  r.paradas.forEach(p => tocavel(L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#eb6834', fillOpacity: 1 })
-    .bindTooltip(`Parado das ${hora(p.de)} às ${hora(p.ate)}`)).addTo(camada));
+  r.paradas.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#eb6834', fillOpacity: 1 })
+    .bindPopup(conteudoPonto(`Parado das ${hora(p.de)} às ${hora(p.ate)}`, p.lat, p.lon)).addTo(camada));
   if (!vazio) {
     const primeiro = r.trechos[0][0];
-    tocavel(marca(primeiro[0], primeiro[1], 'I', '', 24).bindTooltip('Início ' + hora(r.inicio))).addTo(camada);
-    tocavel(marca(r.ultimo.lat, r.ultimo.lon, iniciais($('nome').textContent), '', 36)
-      .bindTooltip('Última posição ' + hora(r.ultimo.ts))).addTo(camada);
+    marca(primeiro[0], primeiro[1], 'I', '', 24)
+      .bindPopup(conteudoPonto('Início ' + hora(r.inicio), primeiro[0], primeiro[1])).addTo(camada);
+    marca(r.ultimo.lat, r.ultimo.lon, iniciais($('nome').textContent), '', 36)
+      .bindPopup(conteudoPonto('Última posição ' + hora(r.ultimo.ts), r.ultimo.lat, r.ultimo.lon)).addTo(camada);
     // Enquadra só ao abrir ou trocar de dia, para não desfazer o zoom
     const chave = r.dia + r.dispositivo;
     if (enquadrado !== chave) {

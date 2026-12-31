@@ -79,6 +79,9 @@ summary { cursor: pointer; color: var(--suave); }
 /* Mapa */
 .marca { display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: #2a78d6; color: #fff; font: 600 12px system-ui, sans-serif; box-shadow: 0 1px 4px #0006; }
 .marca.replay { background: #0b0b0b; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--cartao); color: var(--texto); }
+.leaflet-popup-content a { color: var(--cor); }
+.leaflet-popup-close-button { color: var(--suave) !important; }
 #repeticao { position: absolute; z-index: 1000; left: 12px; right: 12px; bottom: 28px; display: flex; gap: 10px; align-items: center; background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 8px 12px; }
 #repeticao input { flex: 1; min-width: 0; accent-color: var(--cor); }
 #repeticao output { font-variant-numeric: tabular-nums; min-width: 3.2em; }
