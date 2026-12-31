@@ -46,6 +46,10 @@ function ha(ts) {
   if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
   return `há ${Math.floor(s / 86400)} dia(s)`;
 }
+// O celular manda um sinal a cada 5-10 min quando parado; o Android pode atrasar isso em modo
+// de economia de bateria. 15 min dá folga para não marcar "desconectado" à toa.
+const LIMITE_CONECTADO_S = 900;
+const conectado = u => !!u && grupo.agora - u.ts <= LIMITE_CONECTADO_S;
 function marca(lat, lon, texto, classe = '', tamanho = 32) {
   const icone = L.divIcon({ className: '', iconSize: [tamanho, tamanho], html: el('div', { class: 'marca ' + classe }, texto) });
   const m = L.marker([lat, lon], { icon: icone });
@@ -65,14 +69,20 @@ async function buscar(parametros) {
 function mostrarPessoas() {
   $('secao-pessoas').hidden = !grupo.admin;
   const foco = document.activeElement?.dataset?.login;
+  const online = grupo.pessoas.filter(p => conectado(p.ultimo));
+  $('resumo-conexao').textContent = grupo.pessoas.length
+    ? `${online.length} de ${grupo.pessoas.length} conectado(s) agora`
+    : '';
   $('pessoas').replaceChildren(...grupo.pessoas.map(p => {
     const u = p.ultimo;
-    const estado = !u ? 'sem dados ainda'
-      : ha(u.ts) + (u.bateria === null ? '' : ` · bateria ${u.bateria}%`);
+    const liga = conectado(u);
+    const rotulo = !u ? 'Nunca conectado' : liga ? 'Conectado' : 'Desconectado';
+    const estado = !u ? rotulo
+      : `${rotulo} · ${ha(u.ts)}` + (u.bateria === null ? '' : ` · bateria ${u.bateria}%`);
     const botao = el('button', { type: 'button', class: 'pessoa', 'data-login': p.login, 'aria-pressed': p.login === selecionado },
       el('span', { class: 'avatar', 'aria-hidden': 'true' }, iniciais(p.nome)),
       el('span', {}, el('strong', {}, p.nome),
-        el('small', { class: u && ha(u.ts) === 'agora' ? 'ativo' : '' }, el('span', { class: 'ponto-status' }), estado)));
+        el('small', { class: liga ? 'ativo' : '' }, el('span', { class: 'ponto-status' }), estado)));
     botao.addEventListener('click', () => escolher(p.login));
     return el('li', {}, botao);
   }));

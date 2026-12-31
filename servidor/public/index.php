@@ -35,6 +35,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <aside>
   <section id="secao-pessoas" hidden>
     <div class="titulo"><h2>Pessoas</h2><button id="todos" class="botao leve" type="button">Ver todos</button></div>
+    <p id="resumo-conexao" class="suave"></p>
     <ul id="pessoas"></ul>
   </section>
 

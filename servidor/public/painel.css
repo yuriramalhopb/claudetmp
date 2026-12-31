@@ -34,6 +34,7 @@ aside section { margin: 0 0 20px; }
 #mapa { position: absolute; inset: 0; background: var(--borda); }
 .titulo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .titulo h2 { margin: 0; }
+#resumo-conexao { margin: -4px 0 10px; font-size: 13px; }
 #pessoas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pessoa { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--cartao); color: inherit; border: 1px solid var(--borda); border-radius: 12px; padding: 8px 10px; cursor: pointer; }
 .pessoa[aria-pressed=true] { border-color: var(--cor); box-shadow: 0 0 0 1px var(--cor); }
