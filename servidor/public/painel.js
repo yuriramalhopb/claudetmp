@@ -81,6 +81,13 @@ async function buscar(parametros) {
   return r.json();
 }
 
+// Usado tanto na lista "Pessoas" (só admin) quanto no detalhe do dia (todo mundo vê a própria)
+function textoConexao(u) {
+  const liga = conectado(u);
+  const rotulo = !u ? 'Nunca conectado' : liga ? 'Conectado' : 'Desconectado';
+  return { liga, texto: !u ? rotulo : `${rotulo} · ${ha(u.ts)}` + (u.bateria === null ? '' : ` · bateria ${u.bateria}%`) };
+}
+
 function mostrarPessoas() {
   $('secao-pessoas').hidden = !grupo.admin;
   const foco = document.activeElement?.dataset?.login;
@@ -90,10 +97,7 @@ function mostrarPessoas() {
     : '';
   $('pessoas').replaceChildren(...grupo.pessoas.map(p => {
     const u = p.ultimo;
-    const liga = conectado(u);
-    const rotulo = !u ? 'Nunca conectado' : liga ? 'Conectado' : 'Desconectado';
-    const estado = !u ? rotulo
-      : `${rotulo} · ${ha(u.ts)}` + (u.bateria === null ? '' : ` · bateria ${u.bateria}%`);
+    const { liga, texto: estado } = textoConexao(u);
     const botao = el('button', { type: 'button', class: 'pessoa', 'data-login': p.login, 'aria-pressed': p.login === selecionado },
       el('span', { class: 'avatar', 'aria-hidden': 'true' }, iniciais(p.nome)),
       el('span', {}, el('strong', {}, p.nome),
@@ -153,7 +157,12 @@ function mostrarTodos() {
 function mostrarDia(r) {
   limpar();
   $('detalhe').hidden = false;
-  $('nome').textContent = grupo.pessoas.find(p => p.login === r.dispositivo)?.nome ?? r.dispositivo;
+  const pessoa = grupo.pessoas.find(p => p.login === r.dispositivo);
+  $('nome').textContent = pessoa?.nome ?? r.dispositivo;
+  // Status de agora (conectado/bateria) só faz sentido olhando o dia de hoje
+  const { liga, texto } = textoConexao(pessoa?.ultimo ?? null);
+  $('status-conexao').textContent = r.dia === $('dia').dataset.hoje ? texto : '';
+  $('status-conexao').className = 'suave' + (liga ? ' ativo' : '');
   $('depois').disabled = r.dia >= $('dia').dataset.hoje;
   $('gpx').href = BASE + 'api.php?' + new URLSearchParams({ dia: r.dia, disp: r.dispositivo, formato: 'gpx' });
 

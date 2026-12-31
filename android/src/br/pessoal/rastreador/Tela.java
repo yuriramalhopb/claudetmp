@@ -177,7 +177,10 @@ public class Tela extends Activity {
         boolean ativo = p.getBoolean("ativo", false);
         ligar.setText(ativo ? "Parar gravação" : "Salvar e iniciar");
         for (EditText e : new EditText[] {url, usuario, senha, intervalo, distancia, pin}) e.setEnabled(!ativo);
-        status.setText((ativo ? "GRAVANDO" : "Parado")
+        // Bolinha: verde = último envio deu certo, vermelha = falhou, cinza = parado ou ainda sem tentativa
+        boolean tentou = !p.getString("status", "").isEmpty();
+        String bolinha = !ativo ? "⚪" : p.getBoolean("conectado", false) ? "🟢" : tentou ? "🔴" : "⚪";
+        status.setText(bolinha + " " + (ativo ? "GRAVANDO" : "Parado")
                 + (ativo && !p.getString("pin_hash", "").isEmpty() ? " · protegido por PIN" : "")
                 + "\nPontos aguardando envio: " + Fila.de(this).tamanho()
                 + "\n" + p.getString("status", "")

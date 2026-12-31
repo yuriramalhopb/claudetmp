@@ -20,6 +20,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
   <h1>Painel de rotas</h1>
 <?php if ($eu['admin']): ?>
   <a class="botao leve" href="usuarios.php">Pessoas</a>
+  <a class="botao leve" href="backup.php">Backup</a>
 <?php endif ?>
   <a class="botao leve" href="conta.php">Minha conta</a>
   <a class="botao leve" href="sair.php">Sair</a>
@@ -43,6 +44,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 
   <div id="detalhe" hidden>
     <h2 id="nome"></h2>
+    <p id="status-conexao" class="suave"></p>
     <div class="datas">
       <button id="antes" class="botao leve" type="button" aria-label="Dia anterior">‹</button>
       <input type="date" id="dia" value="<?= $hoje ?>" data-hoje="<?= $hoje ?>" aria-label="Dia">

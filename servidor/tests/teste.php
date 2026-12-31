@@ -328,6 +328,15 @@ $form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria', 'confirmo' 
 conferir('excluir a pessoa também apaga as viagens dela',
     pedir('viagem.php?t=' . explode('=', $viagemDaMaria['url'])[1])[0] === 404);
 
+// --- Backup (só administrador) ---
+conferir('sem sessão, backup.php manda para o login', pedir('backup.php')[0] === 302);
+$form(['codigo' => $codigo, 'acao' => 'criar', 'nome' => 'Convidado', 'login' => 'convidado', 'senha' => 'senha-do-convidado-123']);
+$convidado = entrar('convidado', 'senha-do-convidado-123');
+conferir('pessoa comum não baixa o backup', pedir('backup.php', null, $convidado)[0] === 403);
+[$codBackup, $corpoBackup] = pedir('backup.php', null, $admin);
+conferir('admin baixa o backup', $codBackup === 200
+    && (str_starts_with($corpoBackup, 'SQLite format 3') || str_contains($corpoBackup, 'CREATE TABLE')));
+
 conferir('sair derruba a sessão', pedir('sair.php', null, $admin)[0] === 302);
 conferir('depois de sair, a mesma sessão não funciona mais', pedir('index.php', null, $admin)[0] === 302);
 

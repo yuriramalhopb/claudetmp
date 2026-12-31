@@ -38,6 +38,12 @@ No painel, dentro de um dia, tem **"Viagens compartilháveis"**:
 Lista das pessoas com a última posição e bateria (visão do administrador), indicadores do dia, gráfico dos últimos 7 dias,
 linha do tempo de paradas e deslocamentos, repetição do trajeto no mapa, tema claro/escuro e exportação em GPX.
 
+## Backup
+
+O administrador toca em **Backup** (no navegador, não dentro do app) e baixa o banco inteiro: `.sql` no MySQL ou `.sqlite`
+no SQLite. Faça isso de tempos em tempos e guarde o arquivo em lugar seguro, pois ele contém todas as rotas e as senhas
+cifradas. No MySQL, para restaurar, importe o `.sql` pelo phpMyAdmin (ele **substitui** as tabelas atuais).
+
 ## Várias pessoas
 
 O login do `config.php` é sempre **administrador**. Ele abre o mapa, toca em **Pessoas** e cadastra cada um com usuário e senha —

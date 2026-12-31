@@ -42,6 +42,7 @@ aside section { margin: 0 0 20px; }
 .avatar { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--cor); color: var(--no-cor); font-weight: 600; font-size: 13px; }
 .ponto-status { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--suave); margin-right: 5px; }
 .ativo .ponto-status { background: var(--ok); }
+#status-conexao.ativo { color: var(--ok); }
 .datas { display: flex; gap: 6px; margin-bottom: 8px; }
 .datas input { flex: 1; min-width: 0; }
 .opcao-mapa { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; margin: 0 0 8px; }

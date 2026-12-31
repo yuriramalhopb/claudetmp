@@ -20,13 +20,13 @@ public class Inicio extends BroadcastReceiver {
         if (c.checkSelfPermission(Build.VERSION.SDK_INT >= 29
                 ? Manifest.permission.ACCESS_BACKGROUND_LOCATION
                 : Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            Servico.prefs(c).edit().putString("status", "Abra o app para voltar a gravar.").apply();
+            Servico.prefs(c).edit().putString("status", "Abra o app para voltar a gravar.").putBoolean("conectado", false).apply();
             return;
         }
         try {
             c.startForegroundService(new Intent(c, Servico.class).setAction(a));
         } catch (RuntimeException e) {
-            Servico.prefs(c).edit().putString("status", "Abra o app para voltar a gravar.").apply();
+            Servico.prefs(c).edit().putString("status", "Abra o app para voltar a gravar.").putBoolean("conectado", false).apply();
         }
     }
 }

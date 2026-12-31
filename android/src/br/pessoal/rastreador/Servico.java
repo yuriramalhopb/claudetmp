@@ -125,7 +125,8 @@ public class Servico extends Service implements LocationListener {
             ouvir();
         } catch (RuntimeException e) {
             // Android 14+ recusa iniciar em segundo plano sem "Permitir o tempo todo"
-            prefs(this).edit().putString("status", "O Android bloqueou o início: " + e.getMessage()).apply();
+            prefs(this).edit().putString("status", "O Android bloqueou o início: " + e.getMessage())
+                    .putBoolean("conectado", false).apply();
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -252,13 +253,13 @@ public class Servico extends Service implements LocationListener {
                         Envio.Resposta r = Envio.enviar(p.getString("url", ""), p.getString("usuario", ""),
                                 p.getString("senha", ""), Build.MODEL, item[1]);
                         if (r.erro != null) {
-                            p.edit().putString("status", "Falha no envio: " + r.erro).apply();
+                            p.edit().putString("status", "Falha no envio: " + r.erro).putBoolean("conectado", false).apply();
                             publicar("Aguardando conexão · " + fila.tamanho() + " ponto(s) guardados");
                             return;
                         }
                         fila.remover(item[0]);
                         String agora = new SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault()).format(new Date());
-                        SharedPreferences.Editor e = p.edit().putString("status", "Último envio: " + agora);
+                        SharedPreferences.Editor e = p.edit().putString("status", "Último envio: " + agora).putBoolean("conectado", true);
                         if (r.config != null) e.putString("remoto", r.config);
                         e.apply();
                         if (fila.tamanho() == 0) publicar("Último envio: " + agora);
