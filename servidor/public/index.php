@@ -73,22 +73,25 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
     <section>
       <div class="titulo"><h2>Viagens compartilháveis</h2></div>
 
-      <form id="form-comecar">
-        <label>Nome da rota <input id="comecar-nome" maxlength="80" required placeholder="Ex.: Trilha do Sítio"></label>
-        <button class="botao" type="submit">▶ Começar agora</button>
-      </form>
-
-      <details>
-        <summary>Ou compartilhar um trecho que já passou hoje</summary>
-        <form id="form-viagem">
-          <div class="linha-horarios">
-            <label>De <input type="time" id="viagem-de" required></label>
-            <label>Até <input type="time" id="viagem-ate" required></label>
-          </div>
-          <label>Nome da rota <input id="viagem-nome" maxlength="80" required placeholder="Ex.: Trilha do Sítio"></label>
-          <button class="botao leve" type="submit">Gerar link</button>
+      <div id="criar-viagem">
+        <form id="form-comecar">
+          <label>Nome da rota <input id="comecar-nome" maxlength="80" required placeholder="Ex.: Trilha do Sítio"></label>
+          <button class="botao" type="submit">▶ Começar agora</button>
         </form>
-      </details>
+
+        <details>
+          <summary>Ou compartilhar um trecho que já passou hoje</summary>
+          <form id="form-viagem">
+            <div class="linha-horarios">
+              <label>De <input type="time" id="viagem-de" required></label>
+              <label>Até <input type="time" id="viagem-ate" required></label>
+            </div>
+            <label>Nome da rota <input id="viagem-nome" maxlength="80" required placeholder="Ex.: Trilha do Sítio"></label>
+            <button class="botao leve" type="submit">Gerar link</button>
+          </form>
+        </details>
+      </div>
+      <p id="viagem-so-propria" class="suave" hidden>Só é possível começar ou compartilhar uma viagem na sua própria conta.</p>
 
       <p id="viagem-aviso" class="suave" hidden></p>
       <ul id="viagens"></ul>

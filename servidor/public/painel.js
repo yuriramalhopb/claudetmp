@@ -15,7 +15,7 @@ const telaPontos = L.canvas({ padding: 0.5, pane: 'pontosPane' }); // canvas: le
 const camadaPontos = L.layerGroup();
 const SVG = 'http://www.w3.org/2000/svg';
 
-let grupo = { pessoas: [], admin: false, fuso: 'America/Sao_Paulo', agora: 0 };
+let grupo = { pessoas: [], admin: false, eu: '', fuso: 'America/Sao_Paulo', agora: 0 };
 let selecionado = null;   // login, ou null para "todos"
 let pontos = [];          // [lat, lon, ts] do dia, para a repetição
 let marcaReplay = null;
@@ -199,6 +199,10 @@ function mostrarDia(r) {
     $('viagem-de').value = hora(r.inicio);
     $('viagem-ate').value = hora(r.ultimo.ts);
   }
+  // Só se cria (começa) uma viagem na própria conta — nem o administrador começa pela de outra pessoa
+  const minhaConta = r.dispositivo === grupo.eu;
+  $('criar-viagem').hidden = !minhaConta;
+  $('viagem-so-propria').hidden = minhaConta;
   carregarViagens();
 }
 
@@ -217,9 +221,11 @@ async function carregarViagens() {
       el('span', { class: 'info' },
         el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
         el('small', {}, andamento ? `Começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${hora(v.fim)}`)));
+    const acoes = el('div', { class: 'acoes' });
+    li.append(acoes);
     const link = new URL(v.url, location.href).href;
     const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
-    li.append(abrir);
+    acoes.append(abrir);
     const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
     copiar.addEventListener('click', async () => {
       try {
@@ -230,7 +236,7 @@ async function carregarViagens() {
         prompt('Copie o link:', link);
       }
     });
-    li.append(copiar);
+    acoes.append(copiar);
     if (andamento) {
       const encerrar = el('button', { class: 'botao leve', type: 'button' }, 'Encerrar');
       encerrar.addEventListener('click', async () => {
@@ -239,7 +245,7 @@ async function carregarViagens() {
           body: new URLSearchParams({ acao: 'encerrar', id: v.id, disp: selecionado }) });
         carregarViagens();
       });
-      li.append(encerrar);
+      acoes.append(encerrar);
     }
     const remover = el('button', { class: 'botao perigo', type: 'button' }, 'Remover');
     remover.addEventListener('click', async () => {
@@ -251,7 +257,7 @@ async function carregarViagens() {
         body: new URLSearchParams({ acao: 'excluir', id: v.id, disp: selecionado }) });
       carregarViagens();
     });
-    li.append(remover);
+    acoes.append(remover);
     return li;
   }));
 }

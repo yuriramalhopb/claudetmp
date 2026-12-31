@@ -31,7 +31,7 @@ if ($ver === 'pessoas') {
     foreach ($nomes as $login => $nome) {
         $lista[] = ['login' => (string) $login, 'nome' => $nome, 'ultimo' => ultimo_ponto((string) $login)];
     }
-    responder(['agora' => time(), 'fuso' => $fuso, 'admin' => $eu['admin'], 'pessoas' => $lista]);
+    responder(['agora' => time(), 'fuso' => $fuso, 'admin' => $eu['admin'], 'eu' => $eu['login'], 'pessoas' => $lista]);
 }
 
 // Só o administrador escolhe a pessoa; os demais recebem sempre a própria rota

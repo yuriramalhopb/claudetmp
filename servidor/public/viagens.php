@@ -30,6 +30,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acao = (string) ($_POST['acao'] ?? '');
     header('Content-Type: application/json');
 
+    // Criar uma viagem é sempre na própria conta — nem o administrador começa em nome de
+    // outra pessoa. "disp" só vale aqui para gerenciar (encerrar/excluir) o que já existe.
+    if (($acao === 'comecar' || $acao === 'criar') && $disp !== $eu['login']) {
+        erro(403, 'Só é possível começar ou criar uma viagem na sua própria conta.');
+    }
+
     if ($acao === 'comecar') {
         foreach (viagens_de($disp) as $v) {
             if ($v['fim'] === null) {

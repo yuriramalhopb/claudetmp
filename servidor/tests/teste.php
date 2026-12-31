@@ -269,6 +269,12 @@ function pedir_viagens(array $campos, ?string $cookie): array
 $semCabecalho = fn (string $caminho, ?string $corpo, ?string $cookie) => pedir($caminho, $corpo, $cookie, 'application/x-www-form-urlencoded');
 conferir('POST sem o cabeçalho é recusado (anti-CSRF)', $semCabecalho('viagens.php', http_build_query(['acao' => 'comecar', 'nome' => 'x']), $admin)[0] === 403);
 
+// Nem o administrador começa/cria uma viagem em nome de outra pessoa — só na própria conta
+conferir('admin não começa viagem na conta de outra pessoa',
+    pedir_viagens(['acao' => 'comecar', 'nome' => 'x', 'disp' => 'maria'], null)[0] === 403);
+conferir('admin não cria trecho retroativo na conta de outra pessoa',
+    pedir_viagens(['acao' => 'criar', 'dia' => '2025-03-10', 'de' => '10:00', 'ate' => '10:05', 'nome' => 'x', 'disp' => 'maria'], null)[0] === 403);
+
 [$cod, $corpo] = pedir_viagens(['acao' => 'comecar', 'nome' => 'Trilha do Sítio'], null);
 $comecada = json_decode($corpo, true);
 conferir('começar uma viagem agora', $cod === 200 && !empty($comecada['token']));
