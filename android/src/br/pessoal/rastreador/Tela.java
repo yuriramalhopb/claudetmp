@@ -32,6 +32,7 @@ public class Tela extends Activity {
     private EditText url, usuario, senha, intervalo, distancia, pin;
     private TextView status;
     private Button ligar;
+    private boolean desbloqueado;
     private final Handler relogio = new Handler(Looper.getMainLooper());
 
     private final Runnable atualizar = new Runnable() {
@@ -43,6 +44,48 @@ public class Tela extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        String hash = Servico.prefs(this).getString("pin_hash", "");
+        if (hash.isEmpty()) {
+            montarTela();
+        } else {
+            mostrarBloqueio(hash);
+        }
+    }
+
+    /** Tela de PIN antes de mostrar a configuração — some depois de entrar certo. */
+    private void mostrarBloqueio(final String hashEsperado) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        int m = (int) (16 * getResources().getDisplayMetrics().density);
+        v.setPadding(m, m, m, m);
+        TextView t = new TextView(this);
+        t.setText("Digite o PIN para abrir o app");
+        v.addView(t);
+        final EditText campo = new EditText(this);
+        campo.setSingleLine(true);
+        campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        v.addView(campo);
+        final TextView erro = new TextView(this);
+        erro.setPadding(0, m, 0, 0);
+        v.addView(erro);
+        Button entrar = new Button(this);
+        entrar.setText("Entrar");
+        entrar.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View x) {
+                if (sha256(campo.getText().toString()).equals(hashEsperado)) {
+                    montarTela();
+                } else {
+                    erro.setText("PIN incorreto.");
+                    campo.setText("");
+                }
+            }
+        });
+        v.addView(entrar);
+        setContentView(v);
+    }
+
+    private void montarTela() {
+        desbloqueado = true;
         SharedPreferences p = Servico.prefs(this);
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
@@ -58,7 +101,7 @@ public class Tela extends Activity {
                 InputType.TYPE_CLASS_NUMBER);
         distancia = campo(v, "Distância mínima (metros)", "" + p.getInt("distancia", 20),
                 InputType.TYPE_CLASS_NUMBER);
-        pin = campo(v, "PIN para parar a gravação (opcional)", "",
+        pin = campo(v, "PIN para abrir o app e parar a gravação (opcional)", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         ligar = botao(v, "", new View.OnClickListener() {
             @Override public void onClick(View x) { alternar(); }
@@ -79,6 +122,10 @@ public class Tela extends Activity {
         s.setFitsSystemWindows(true);
         s.addView(v);
         setContentView(s);
+        // Garante que as atualizações periódicas rodem, mesmo que a tela já estivesse em onResume
+        // enquanto ainda bloqueada pelo PIN (quando não havia nada para atualizar ainda)
+        relogio.removeCallbacks(atualizar);
+        relogio.post(atualizar);
     }
 
     private void verMapa() {
@@ -111,9 +158,9 @@ public class Tela extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        // Se o sistema encerrou o serviço, abrir o app o religa
+        // Se o sistema encerrou o serviço, abrir o app o religa (mesmo ainda bloqueado pelo PIN)
         if (Servico.prefs(this).getBoolean("ativo", false) && temLocalizacao()) iniciarServico();
-        relogio.post(atualizar);
+        if (desbloqueado) relogio.post(atualizar);
     }
 
     @Override protected void onPause() {
