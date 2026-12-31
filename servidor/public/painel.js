@@ -46,9 +46,11 @@ function ha(ts) {
   if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
   return `há ${Math.floor(s / 86400)} dia(s)`;
 }
-// O celular manda um sinal a cada 5-10 min quando parado; o Android pode atrasar isso em modo
-// de economia de bateria. 15 min dá folga para não marcar "desconectado" à toa.
-const LIMITE_CONECTADO_S = 900;
+// O celular manda um sinal a cada 5-10 min quando parado, mas em modo de economia de bateria
+// (Doze) o Android atrasa esse alarme de propósito — às vezes bem além de 15 min, se o celular
+// ficar muito tempo parado e com a tela apagada. 30 min dá folga para não marcar
+// "desconectado" à toa numa situação normal.
+const LIMITE_CONECTADO_S = 1800;
 const conectado = u => !!u && grupo.agora - u.ts <= LIMITE_CONECTADO_S;
 // Abre o Google Maps bem naquele ponto; se houver Street View ali perto, ele já mostra a imagem
 function linkMaps(lat, lon) {
