@@ -69,6 +69,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($fim <= $inicio) {
             $fim = $base->modify('+1 day')->setTime((int) $ma[1], (int) $ma[2])->getTimestamp(); // cruzou a meia-noite
         }
+        if (empty(pontos_do_dia($inicio, $fim + 1, $disp))) {
+            erro(400, 'Não há nenhum ponto registrado nesse horário.');
+        }
         $nome = trim(substr((string) ($_POST['nome'] ?? ''), 0, 80));
         $v = criar_viagem($disp, $inicio, $fim, $nome);
         echo json_encode(['id' => $v['id'], 'token' => $v['token']]);

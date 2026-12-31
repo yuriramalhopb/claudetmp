@@ -304,6 +304,10 @@ conferir('depois de excluir ao vivo, o link some', pedir('viagem.php?t=' . explo
 conferir('e dá pra começar outra de novo', pedir_viagens(['acao' => 'comecar', 'nome' => 'Terceira'], null)[0] === 200);
 pedir_viagens(['acao' => 'encerrar', 'id' => json_decode(pedir('viagens.php', null, $admin)[1], true)['viagens'][0]['id']], null);
 
+// Não deixa criar um link para um horário sem nenhum ponto registrado
+conferir('período vazio é recusado',
+    pedir_viagens(['acao' => 'criar', 'dia' => '2025-03-10', 'de' => '01:00', 'ate' => '02:00', 'nome' => 'Nada'], null)[0] === 400);
+
 // Trecho retroativo: um pedaço específico do dia 2025-03-10, não o dia inteiro
 [, $retroativo] = pedir_viagens(['acao' => 'criar', 'dia' => '2025-03-10', 'de' => '10:00', 'ate' => '10:11', 'nome' => 'Pedaço'], null);
 $ret = json_decode($retroativo, true);
