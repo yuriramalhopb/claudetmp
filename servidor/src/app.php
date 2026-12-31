@@ -30,26 +30,19 @@ function erro(int $codigo, string $mensagem): never
     exit;
 }
 
-/**
- * Exige HTTPS e usuário/senha (HTTP Basic, que o app e o navegador falam).
- * O administrador vem do config.php; as outras pessoas, da tabela usuarios.
- */
-function autenticar(): array
+/** Exige HTTPS, para esta página e para o login.php que a antecede. */
+function exigir_https(): void
 {
-    $c = config();
-    header('Cache-Control: no-store');
-    header('X-Content-Type-Options: nosniff');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
-
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    if (!$https && empty($c['permitir_http'])) {
+    if (!$https && empty(config()['permitir_http'])) {
         erro(403, 'Use HTTPS.');
     }
-    if (strlen((string) $c['senha']) < 16) {
-        erro(500, 'Defina em config.php uma senha com 16 caracteres ou mais.');
-    }
+}
 
+/** Usuário e senha enviados nesta requisição (HTTP Basic), ou [null, null] se não houver. */
+function credenciais_da_requisicao(): array
+{
     $usuario = $_SERVER['PHP_AUTH_USER'] ?? null;
     $senha = $_SERVER['PHP_AUTH_PW'] ?? null;
     // Algumas hospedagens (PHP via CGI/FastCGI) só repassam o cabeçalho cru
@@ -57,26 +50,44 @@ function autenticar(): array
     if ($usuario === null && stripos($cru, 'Basic ') === 0) {
         [$usuario, $senha] = array_pad(explode(':', (string) base64_decode(substr($cru, 6)), 2), 2, '');
     }
+    return [$usuario, $senha];
+}
 
-    $login = strtolower((string) $usuario);
-    $eu = null;
-    if ($login === strtolower((string) $c['usuario'])) {
-        if (hash_equals((string) $c['senha'], (string) $senha)) {
-            $eu = ['login' => $login, 'admin' => true];
-        }
-    } elseif ($usuario !== null) {
-        try {
-            $q = banco()->prepare('SELECT senha_hash FROM usuarios WHERE login = ? AND ativo = 1');
-            $q->execute([$login]);
-            $hash = $q->fetchColumn();
-        } catch (PDOException $e) {
-            error_log('rastreador: ' . $e->getMessage());
-            erro(500, 'Falha no banco.');
-        }
-        if (is_string($hash) && password_verify((string) $senha, $hash)) {
-            $eu = ['login' => $login, 'admin' => false];
-        }
+/** O administrador vem do config.php; as outras pessoas, da tabela usuarios. */
+function validar_credenciais(?string $usuario, ?string $senha): ?array
+{
+    $c = config();
+    if (strlen((string) $c['senha']) < 16) {
+        erro(500, 'Defina em config.php uma senha com 16 caracteres ou mais.');
     }
+    $login = strtolower((string) $usuario);
+    if ($login === strtolower((string) $c['usuario'])) {
+        return hash_equals((string) $c['senha'], (string) $senha) ? ['login' => $login, 'admin' => true] : null;
+    }
+    if ($usuario === null) {
+        return null;
+    }
+    try {
+        $q = banco()->prepare('SELECT senha_hash FROM usuarios WHERE login = ? AND ativo = 1');
+        $q->execute([$login]);
+        $hash = $q->fetchColumn();
+    } catch (PDOException $e) {
+        error_log('rastreador: ' . $e->getMessage());
+        erro(500, 'Falha no banco.');
+    }
+    return is_string($hash) && password_verify((string) $senha, $hash) ? ['login' => $login, 'admin' => false] : null;
+}
+
+/** Exige HTTPS e usuário/senha (HTTP Basic, que o app e o navegador falam). */
+function autenticar(): array
+{
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    exigir_https();
+
+    [$usuario, $senha] = credenciais_da_requisicao();
+    $eu = validar_credenciais($usuario, $senha);
     if ($eu === null) {
         if ($usuario !== null) {
             sleep(1); // atrasa tentativas de adivinhação

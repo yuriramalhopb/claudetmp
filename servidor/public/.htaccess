@@ -4,5 +4,5 @@
     RewriteCond %{HTTP:Authorization} .
     RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
-DirectoryIndex index.php
+DirectoryIndex login.php
 Options -Indexes
