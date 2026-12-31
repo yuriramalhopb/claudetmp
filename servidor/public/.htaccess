@@ -1,0 +1,8 @@
+# Repassa o usuário/senha ao PHP em hospedagens CGI/FastCGI
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+DirectoryIndex index.php
+Options -Indexes

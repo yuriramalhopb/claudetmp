@@ -1,0 +1,102 @@
+<?php
+// Teste de ponta a ponta: sobe o servidor embutido do PHP e fala com ele como o celular.
+// Uso: php rastreador/tests/teste.php           (SQLite)
+//      TESTE_DSN=mysql:... TESTE_USER=... TESTE_PASS=... php rastreador/tests/teste.php
+declare(strict_types=1);
+require __DIR__ . '/../src/rota.php';
+
+$dir = sys_get_temp_dir() . '/rastreador-teste-' . getmypid();
+mkdir($dir);
+$senha = 'senha-de-teste-bem-longa';
+$config = [
+    'usuario' => 'eu', 'senha' => $senha, 'fuso' => 'America/Sao_Paulo', 'permitir_http' => true,
+    'dsn' => getenv('TESTE_DSN') ?: "sqlite:$dir/t.sqlite",
+    'db_user' => getenv('TESTE_USER') ?: null, 'db_pass' => getenv('TESTE_PASS') ?: null,
+];
+file_put_contents("$dir/config.php", '<?php return ' . var_export($config, true) . ';');
+
+$porta = 8765;
+$servidor = proc_open(
+    [PHP_BINARY, '-S', "127.0.0.1:$porta", '-t', __DIR__ . '/../public'],
+    [1 => ['file', "$dir/out.log", 'w'], 2 => ['file', "$dir/err.log", 'w']],
+    $canos, null, getenv() + ['RASTREADOR_CONFIG' => "$dir/config.php"]
+);
+register_shutdown_function(function () use ($servidor, $dir) {
+    proc_terminate($servidor);
+    array_map('unlink', glob("$dir/*"));
+    rmdir($dir);
+});
+for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $porta); $i++) {
+    usleep(100000);
+}
+
+function pedir(string $caminho, ?string $corpo = null, ?string $auth = null): array
+{
+    global $porta, $senha;
+    $auth ??= "eu:$senha";
+    $cab = ['X-Limit-D: teste', 'Content-Type: application/json'];
+    if ($auth !== '') {
+        $cab[] = 'Authorization: Basic ' . base64_encode($auth);
+    }
+    $r = file_get_contents("http://127.0.0.1:$porta/$caminho", false, stream_context_create(['http' => [
+        'method' => $corpo === null ? 'GET' : 'POST', 'header' => $cab,
+        'content' => (string) $corpo, 'ignore_errors' => true,
+    ]]));
+    return [(int) substr($http_response_header[0], 9, 3), (string) $r];
+}
+
+$falhas = 0;
+function conferir(string $nome, bool $ok): void
+{
+    global $falhas;
+    echo ($ok ? 'ok     ' : 'FALHOU ') . $nome . "\n";
+    $falhas += $ok ? 0 : 1;
+}
+
+// 10h do dia 2025-03-10 em São Paulo
+$base = (new DateTime('2025-03-10 10:00', new DateTimeZone('America/Sao_Paulo')))->getTimestamp();
+$ponto = fn (int $s, float $lat, float $lon, int $acc = 10) => json_encode(
+    ['_type' => 'location', 'lat' => $lat, 'lon' => $lon, 'tst' => $base + $s, 'acc' => $acc, 'batt' => 80]
+);
+
+conferir('sem senha é recusado', pedir('pos.php', $ponto(0, -23.55, -46.63), '')[0] === 401);
+conferir('senha errada é recusada', pedir('api.php', null, 'eu:errada')[0] === 401);
+
+$enviados = [
+    $ponto(0, -23.5500, -46.6300),
+    $ponto(30, -23.5500, -46.63005),          // tremida do GPS
+    $ponto(600, -23.5510, -46.6300),          // ~111 m, depois de 10 min parado
+    $ponto(660, -23.5520, -46.6300),
+    $ponto(690, -23.9000, -46.6300),          // salto impossível
+    $ponto(720, -23.5530, -46.6300),
+    $ponto(780, -23.5540, -46.6300, 900),     // impreciso
+    $ponto(840, -23.5540, -46.6300),
+    $ponto(3600 * 3, -23.6000, -46.6300),     // horas depois e longe: outro trecho
+    $ponto(3600 * 3 + 60, -23.6010, -46.6300),
+    $ponto(3600 * 14, -23.7000, -46.6300),    // 00h do dia seguinte
+];
+$todosOk = true;
+foreach ($enviados as $corpo) {
+    $todosOk = $todosOk && pedir('pos.php', $corpo) === [200, '[]'];
+}
+conferir('pontos aceitos com resposta []', $todosOk);
+conferir('reenvio aceito', pedir('pos.php', $enviados[0]) === [200, '[]']);
+conferir('lixo não trava a fila', pedir('pos.php', 'isto não é json') === [200, '[]']);
+
+[$cod, $json] = pedir('api.php?dia=2025-03-10');
+$r = json_decode($json, true);
+conferir('api responde', $cod === 200);
+conferir('10 pontos no dia, sem repetidos', $r['pontos'] === 10);
+conferir('2 ignorados (salto e impreciso)', $r['ignorados'] === 2);
+conferir('2 trechos (lacuna sem sinal)', count($r['trechos']) === 2);
+conferir('distância entre 0,5 e 0,6 km: ' . $r['km'], $r['km'] > 0.5 && $r['km'] < 0.6);
+conferir('parada inicial de 10 min', ($r['paradas'][0]['ate'] ?? 0) - ($r['paradas'][0]['de'] ?? 0) === 600);
+conferir('bateria', $r['ultimo']['bateria'] === 80);
+conferir('dia seguinte separado', json_decode(pedir('api.php?dia=2025-03-11')[1], true)['pontos'] === 1);
+conferir('data inválida', pedir('api.php?dia=2025-13-40')[0] === 400);
+[$cod, $gpx] = pedir('api.php?dia=2025-03-10&formato=gpx');
+conferir('GPX válido', $cod === 200 && simplexml_load_string($gpx) !== false && substr_count($gpx, '<trkseg>') === 2);
+conferir('painel abre', pedir('index.php')[0] === 200);
+
+echo $falhas ? "\n$falhas falha(s)\n" : "\nTudo certo.\n";
+exit($falhas ? 1 : 0);
