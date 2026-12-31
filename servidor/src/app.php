@@ -231,6 +231,20 @@ function banco(): PDO
             login VARCHAR(32) NOT NULL PRIMARY KEY,
             modo  VARCHAR(16) NOT NULL
         )');
+        // Um trecho específico (não precisa ser o dia inteiro) com link público para compartilhar.
+        // fim nulo = viagem em andamento (ainda não foi encerrada).
+        // AUTOINCREMENT é só do SQLite; no MySQL o nome certo é AUTO_INCREMENT.
+        $autoincremento = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? 'AUTO_INCREMENT' : 'AUTOINCREMENT';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS viagens (
+            id          INTEGER PRIMARY KEY $autoincremento,
+            dispositivo VARCHAR(64) NOT NULL,
+            inicio      BIGINT NOT NULL,
+            fim         BIGINT NULL,
+            nome        VARCHAR(80) NOT NULL DEFAULT '',
+            token       VARCHAR(32) NOT NULL UNIQUE,
+            criado_em   BIGINT NOT NULL
+        )");
+        $pdo->exec('CREATE INDEX IF NOT EXISTS viagens_dispositivo ON viagens (dispositivo)');
     }
     return $pdo;
 }
@@ -291,4 +305,71 @@ function pontos_do_dia(int $inicio, int $fim, ?string $dispositivo): array
     $q = banco()->prepare('SELECT * FROM posicoes WHERE dispositivo = ? AND ts >= ? AND ts < ? ORDER BY ts');
     $q->execute([$dispositivo, $inicio, $fim]);
     return $q->fetchAll();
+}
+
+/** Cria um link público para um trecho específico. $fim nulo = viagem em andamento. */
+function criar_viagem(string $login, int $inicio, ?int $fim, string $nome): array
+{
+    $token = bin2hex(random_bytes(16));
+    banco()->prepare('INSERT INTO viagens (dispositivo, inicio, fim, nome, token, criado_em) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$login, $inicio, $fim, $nome, $token, time()]);
+    return ['id' => (int) banco()->lastInsertId(), 'token' => $token];
+}
+
+/** Só encerra se for mesmo dessa pessoa e ainda estiver em andamento. */
+function encerrar_viagem(int $id, string $login): bool
+{
+    $q = banco()->prepare('UPDATE viagens SET fim = ? WHERE id = ? AND dispositivo = ? AND fim IS NULL');
+    $q->execute([time(), $id, $login]);
+    return $q->rowCount() > 0;
+}
+
+/** O fim de verdade da viagem para mostrar a rota: o salvo, ou agora mesmo se ainda está andando. */
+function fim_efetivo(array $viagem): int
+{
+    return $viagem['fim'] !== null ? (int) $viagem['fim'] : time();
+}
+
+function viagens_de(string $login): array
+{
+    $q = banco()->prepare('SELECT id, inicio, fim, nome, token, criado_em FROM viagens WHERE dispositivo = ? ORDER BY criado_em DESC');
+    $q->execute([$login]);
+    return $q->fetchAll();
+}
+
+function viagem_por_token(string $token): ?array
+{
+    $q = banco()->prepare('SELECT * FROM viagens WHERE token = ?');
+    $q->execute([$token]);
+    $v = $q->fetch();
+    return $v ?: null;
+}
+
+/** Só apaga se for mesmo dessa pessoa — ninguém revoga o link de outra. */
+function excluir_viagem(int $id, string $login): bool
+{
+    $q = banco()->prepare('DELETE FROM viagens WHERE id = ? AND dispositivo = ?');
+    $q->execute([$id, $login]);
+    return $q->rowCount() > 0;
+}
+
+/** O XML do GPX de uma rota já calculada — usado pelo dia inteiro e por um trecho compartilhado. */
+function escrever_gpx(array $rota, string $titulo): never
+{
+    header('Content-Type: application/gpx+xml; charset=utf-8');
+    $arquivo = preg_replace('/[^a-z0-9_-]+/i', '-', $titulo);
+    header('Content-Disposition: attachment; filename="' . $arquivo . '.gpx"');
+    $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_XML1, 'UTF-8');
+    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+    echo '<gpx version="1.1" creator="rastreador" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'
+        . $h($titulo) . "</name>\n";
+    foreach ($rota['trechos'] as $trecho) {
+        echo "<trkseg>\n";
+        foreach ($trecho as [$lat, $lon, $ts]) {
+            echo "<trkpt lat=\"$lat\" lon=\"$lon\"><time>" . gmdate('Y-m-d\TH:i:s\Z', $ts) . "</time></trkpt>\n";
+        }
+        echo "</trkseg>\n";
+    }
+    echo "</trk></gpx>\n";
+    exit;
 }

@@ -18,6 +18,21 @@ Para MySQL, troque as linhas `dsn`, `db_user` e `db_pass` no `config.php`; a tab
 
 Se não usar Apache (o `.htaccess` não vale no Nginx), aponte o site **somente** para `public/`.
 
+## Viagens compartilháveis (trilhas, passeios)
+
+No painel, dentro de um dia, tem **"Viagens compartilháveis"**:
+
+- **Começar agora**: dá nome (ex.: "Trilha do Sítio") e começa a marcar dali para frente, sem mexer na
+  gravação do dia inteiro, que continua normal e separada. Enquanto não clicar em **Encerrar**, quem tiver
+  o link vê o trajeto **ao vivo** (atualiza sozinho a cada 15 s), sem precisar de login nenhum.
+- **Compartilhar um trecho que já passou hoje**: para quando esqueceu de clicar em "Começar" — escolhe um
+  horário de início e fim do próprio dia e gera o link do mesmo jeito, só que fixo (não ao vivo).
+- Cada link é só daquele trecho específico — nunca mostra o resto do dia nem outras pessoas.
+- **Remover** apaga o link (quem já tiver aberto deixa de conseguir ver).
+- Funciona normalmente mesmo que o celular fique sem internet durante o trajeto: os pontos têm o horário
+  de quando foram capturados, não de quando chegaram ao servidor, então completam a viagem assim que a
+  fila for enviada.
+
 ## O painel
 
 Lista das pessoas com a última posição e bateria (visão do administrador), indicadores do dia, gráfico dos últimos 7 dias,

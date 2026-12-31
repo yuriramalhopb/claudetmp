@@ -1,0 +1,66 @@
+const $ = id => document.getElementById(id);
+const script = document.currentScript;
+const token = script.dataset.token;
+const fuso = script.dataset.fuso;
+
+const mapa = L.map('mapa');
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'
+}).addTo(mapa);
+const camada = L.layerGroup().addTo(mapa);
+
+const km = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km';
+const hora = ts => new Date(ts * 1000).toLocaleTimeString('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit' });
+function duracao(s) {
+  const min = Math.round(s / 60);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+}
+
+async function carregar() {
+  let r;
+  try {
+    const resposta = await fetch(location.pathname + '?t=' + encodeURIComponent(token) + '&formato=json');
+    if (!resposta.ok) throw new Error('erro ' + resposta.status);
+    r = await resposta.json();
+  } catch (e) {
+    $('aviso').textContent = 'Não foi possível carregar (' + e.message + ').';
+    return;
+  }
+  if (!r.ultimo) {
+    $('aviso').textContent = 'Sem dados nesse período.';
+    mapa.setView([-15.8, -47.9], 4);
+    return;
+  }
+  $('aviso').textContent = `Das ${hora(r.inicio)} às ${hora(r.ultimo.ts)}`;
+  $('n-km').textContent = km(r.km);
+  $('n-movimento').textContent = duracao(r.movimento_s);
+  $('n-parado').textContent = duracao(r.parado_s);
+  $('n-media').textContent = r.vel_media === null ? '–' : r.vel_media + ' km/h';
+  $('n-max').textContent = r.vel_max === null ? '–' : r.vel_max + ' km/h';
+
+  limpar();
+  const linhas = r.trechos.map(t => L.polyline(t.map(p => [p[0], p[1]]), { color: '#2a78d6', weight: 5, interactive: false }).addTo(camada));
+  r.paradas.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#eb6834', fillOpacity: 1 })
+    .bindPopup(`Parado das ${hora(p.de)} às ${hora(p.ate)}`).addTo(camada));
+  if (r.andamento) {
+    L.circleMarker([r.ultimo.lat, r.ultimo.lon], { radius: 9, color: '#fff', weight: 2, fillColor: '#2a78d6', fillOpacity: 1 })
+      .bindPopup('Posição agora: ' + hora(r.ultimo.ts)).addTo(camada);
+  }
+  // Enquadra de novo só na primeira vez — depois, se estiver ao vivo, não briga com o zoom de quem está olhando
+  if (!primeiroCarregamento) {
+    mapa.fitBounds(L.featureGroup(linhas).getBounds(), { padding: [30, 30], maxZoom: 16 });
+  }
+  primeiroCarregamento = true;
+  if (r.andamento) {
+    clearTimeout(atualizacao);
+    atualizacao = setTimeout(carregar, 15000); // viagem ao vivo: atualiza a cada 15 s
+  }
+}
+
+function limpar() {
+  camada.clearLayers();
+}
+
+let primeiroCarregamento = false;
+let atualizacao = null;
+carregar();

@@ -195,7 +195,99 @@ function mostrarDia(r) {
   }
   if (indice >= 0) posicionarReplay();
   mostrarLinhaDoTempo(r);
+  if (!vazio) {
+    $('viagem-de').value = hora(r.inicio);
+    $('viagem-ate').value = hora(r.ultimo.ts);
+  }
+  carregarViagens();
 }
+
+async function carregarViagens() {
+  let dados;
+  try {
+    const r = await fetch(BASE + 'viagens.php?' + new URLSearchParams({ disp: selecionado }));
+    if (!r.ok) throw new Error('erro ' + r.status);
+    dados = await r.json();
+  } catch (e) {
+    return;
+  }
+  $('viagens').replaceChildren(...dados.viagens.map(v => {
+    const andamento = v.fim === null;
+    const li = el('li', {},
+      el('span', { class: 'info' },
+        el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
+        el('small', {}, andamento ? `Começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${hora(v.fim)}`)));
+    const link = new URL(v.url, location.href).href;
+    const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
+    copiar.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        copiar.textContent = 'Copiado!';
+        setTimeout(() => { copiar.textContent = 'Copiar link'; }, 2000);
+      } catch (e) {
+        prompt('Copie o link:', link);
+      }
+    });
+    li.append(copiar);
+    if (andamento) {
+      const encerrar = el('button', { class: 'botao perigo', type: 'button' }, 'Encerrar');
+      encerrar.addEventListener('click', async () => {
+        if (!confirm('Encerrar esta viagem agora?')) return;
+        await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+          body: new URLSearchParams({ acao: 'encerrar', id: v.id, disp: selecionado }) });
+        carregarViagens();
+      });
+      li.append(encerrar);
+    } else {
+      const remover = el('button', { class: 'botao perigo', type: 'button' }, 'Remover');
+      remover.addEventListener('click', async () => {
+        if (!confirm('Remover este link? Quem já tiver aberto não vê mais nada.')) return;
+        await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+          body: new URLSearchParams({ acao: 'excluir', id: v.id, disp: selecionado }) });
+        carregarViagens();
+      });
+      li.append(remover);
+    }
+    return li;
+  }));
+}
+
+$('form-comecar').addEventListener('submit', async e => {
+  e.preventDefault();
+  const aviso = $('viagem-aviso');
+  aviso.hidden = true;
+  try {
+    const r = await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+      body: new URLSearchParams({ acao: 'comecar', nome: $('comecar-nome').value, disp: selecionado }) });
+    if (!r.ok) throw new Error((await r.text()) || ('erro ' + r.status));
+    $('comecar-nome').value = '';
+    carregarViagens();
+  } catch (err) {
+    aviso.textContent = 'Não foi possível começar: ' + err.message;
+    aviso.hidden = false;
+  }
+});
+
+function cabecalhosViagem() {
+  return { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Rastreador': '1' };
+}
+
+$('form-viagem').addEventListener('submit', async e => {
+  e.preventDefault();
+  const aviso = $('viagem-aviso');
+  aviso.hidden = true;
+  try {
+    const r = await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+      body: new URLSearchParams({ acao: 'criar', dia: $('dia').value, de: $('viagem-de').value,
+        ate: $('viagem-ate').value, nome: $('viagem-nome').value, disp: selecionado }) });
+    if (!r.ok) throw new Error((await r.text()) || ('erro ' + r.status));
+    $('viagem-nome').value = '';
+    carregarViagens();
+  } catch (err) {
+    aviso.textContent = 'Não foi possível criar o link: ' + err.message;
+    aviso.hidden = false;
+  }
+});
 
 function mostrarLinhaDoTempo(r) {
   const nomes = { parada: 'Parada', percurso: 'Deslocamento', sem_sinal: 'Sem sinal' };

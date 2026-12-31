@@ -31,10 +31,10 @@ for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $porta); $i++) {
 }
 
 /** Página do navegador (sessão/cookie) — o que index.php, api.php e usuarios.php usam. */
-function pedir(string $caminho, ?string $corpo = null, ?string $cookie = null, string $tipo = 'application/json'): array
+function pedir(string $caminho, ?string $corpo = null, ?string $cookie = null, string $tipo = 'application/json', array $extras = []): array
 {
     global $porta;
-    $cab = ['Content-Type: ' . $tipo];
+    $cab = array_merge(['Content-Type: ' . $tipo], $extras);
     if ($cookie !== null) {
         $cab[] = "Cookie: $cookie";
     }
@@ -260,6 +260,51 @@ $form($nova);
 conferir('rotas foram apagadas junto', json_decode(pedir('api.php?dia=2025-03-10&disp=maria', null, $admin)[1], true)['pontos'] === 0);
 
 // --- Sair ---
+// --- Viagens compartilháveis: começar/encerrar ao vivo, e um trecho retroativo ---
+function pedir_viagens(array $campos, ?string $cookie): array
+{
+    global $admin;
+    return pedir('viagens.php', http_build_query($campos), $cookie ?? $admin, 'application/x-www-form-urlencoded', ['X-Rastreador: 1']);
+}
+$semCabecalho = fn (string $caminho, ?string $corpo, ?string $cookie) => pedir($caminho, $corpo, $cookie, 'application/x-www-form-urlencoded');
+conferir('POST sem o cabeçalho é recusado (anti-CSRF)', $semCabecalho('viagens.php', http_build_query(['acao' => 'comecar', 'nome' => 'x']), $admin)[0] === 403);
+
+[$cod, $corpo] = pedir_viagens(['acao' => 'comecar', 'nome' => 'Trilha do Sítio'], null);
+$comecada = json_decode($corpo, true);
+conferir('começar uma viagem agora', $cod === 200 && !empty($comecada['token']));
+conferir('não deixa começar outra enquanto uma está andando',
+    pedir_viagens(['acao' => 'comecar', 'nome' => 'Outra'], null)[0] === 400);
+$lista = json_decode(pedir('viagens.php', null, $admin)[1], true)['viagens'];
+conferir('aparece como em andamento (fim nulo)', $lista[0]['fim'] === null && $lista[0]['nome'] === 'Trilha do Sítio');
+
+// Um ponto "agora", enquanto a viagem está andando
+$agora = time();
+pedir_app('pos.php', json_encode(['_type' => 'location', 'lat' => -22.0, 'lon' => -43.0, 'tst' => $agora, 'acc' => 10, 'batt' => 50]));
+[, $publica] = pedir('viagem.php?t=' . $comecada['token'] . '&formato=json', null, null);
+$doAoVivo = json_decode($publica, true);
+conferir('o link público mostra o ponto, ao vivo', $doAoVivo['andamento'] === true && $doAoVivo['pontos'] === 1);
+
+conferir('token com formato inválido dá 404', pedir('viagem.php?t=xxx')[0] === 404);
+conferir('token inexistente dá 404', pedir('viagem.php?t=' . str_repeat('0', 32))[0] === 404);
+
+pedir_viagens(['acao' => 'encerrar', 'id' => $comecada['id']], null);
+$apos = json_decode(pedir('viagem.php?t=' . $comecada['token'] . '&formato=json', null, null)[1], true);
+conferir('encerrada: para de ser ao vivo', $apos['andamento'] === false);
+conferir('agora deixa começar outra', pedir_viagens(['acao' => 'comecar', 'nome' => 'Segunda'], null)[0] === 200);
+pedir_viagens(['acao' => 'encerrar', 'id' => json_decode(pedir('viagens.php', null, $admin)[1], true)['viagens'][0]['id']], null);
+
+// Trecho retroativo: um pedaço específico do dia 2025-03-10, não o dia inteiro
+[, $retroativo] = pedir_viagens(['acao' => 'criar', 'dia' => '2025-03-10', 'de' => '10:00', 'ate' => '10:11', 'nome' => 'Pedaço'], null);
+$ret = json_decode($retroativo, true);
+$doRetroativo = json_decode(pedir('viagem.php?t=' . $ret['token'] . '&formato=json', null, null)[1], true);
+conferir('trecho retroativo pega só aquele pedaço do dia', $doRetroativo['andamento'] === false && $doRetroativo['pontos'] > 0 && $doRetroativo['pontos'] < 10);
+
+// A sessão antiga de maria foi destruída quando ela foi excluída antes; loga de novo com a conta recriada
+$mariaDeNovo = entrar('maria', 'senha-da-maria-123');
+conferir('maria não excluiu a viagem do admin', pedir_viagens(['acao' => 'excluir', 'id' => $ret['id']], $mariaDeNovo)[1] === '{"ok":false}');
+pedir_viagens(['acao' => 'excluir', 'id' => $ret['id']], null);
+conferir('depois de excluir, o link para de funcionar', pedir('viagem.php?t=' . $ret['token'])[0] === 404);
+
 conferir('sair derruba a sessão', pedir('sair.php', null, $admin)[0] === 302);
 conferir('depois de sair, a mesma sessão não funciona mais', pedir('index.php', null, $admin)[0] === 302);
 

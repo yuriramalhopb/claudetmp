@@ -65,19 +65,7 @@ if ($ver === 'semana') {
 $rota = montar_rota(pontos_do_dia($limites[0], $limites[1], $disp));
 
 if (($_GET['formato'] ?? '') === 'gpx') {
-    header('Content-Type: application/gpx+xml; charset=utf-8');
-    header('Content-Disposition: attachment; filename="rota-' . $disp . '-' . $dia . '.gpx"');
-    echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    echo '<gpx version="1.1" creator="rastreador" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' . $dia . "</name>\n";
-    foreach ($rota['trechos'] as $trecho) {
-        echo "<trkseg>\n";
-        foreach ($trecho as [$lat, $lon, $ts]) {
-            echo "<trkpt lat=\"$lat\" lon=\"$lon\"><time>" . gmdate('Y-m-d\TH:i:s\Z', $ts) . "</time></trkpt>\n";
-        }
-        echo "</trkseg>\n";
-    }
-    echo "</trk></gpx>\n";
-    exit;
+    escrever_gpx($rota, "rota-$disp-$dia");
 }
 
 responder($rota + ['dia' => $dia, 'fuso' => $fuso, 'dispositivo' => $disp, 'pessoas' => $lista]);
