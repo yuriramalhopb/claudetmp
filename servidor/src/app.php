@@ -30,6 +30,19 @@ function erro(int $codigo, string $mensagem): never
     exit;
 }
 
+/**
+ * "Sair" do HTTP Basic não existe de verdade — quem guarda a credencial é o navegador, não o
+ * servidor. O jeito que funciona é sobrescrever o que está guardado com uma credencial inválida,
+ * forçando a pedir de novo da próxima vez que precisar.
+ */
+function url_sair(): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $host = preg_replace('/[^a-z0-9.\-:]/i', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
+    return ($https ? 'https' : 'http') . '://sair:sair@' . $host . '/sair.php';
+}
+
 /** Exige HTTPS, para esta página e para o login.php que a antecede. */
 function exigir_https(): void
 {

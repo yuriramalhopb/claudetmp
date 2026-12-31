@@ -97,6 +97,7 @@ $seletor = function (string $login) use ($rotulos, $h): string {
 <header class="topo">
   <a class="botao leve" href="index.php">← Mapa</a>
   <h1>Pessoas</h1>
+  <a class="botao leve" href="<?= htmlspecialchars(url_sair(), ENT_QUOTES) ?>">Sair</a>
 </header>
 <main class="conteudo">
 <?php if ($aviso !== ''): ?>
