@@ -201,11 +201,25 @@ conferir('não repete usuário', str_contains($form($nova)[1], 'já existe'));
 $mariaAuth = 'maria:senha-da-maria-123';
 $maria = entrar('maria', 'senha-da-maria-123');
 conferir('maria também entra pela sessão', $maria !== null);
+
+// --- Cada pessoa troca a própria senha ---
+conferir('admin do config.php vê aviso, sem formulário', str_contains(pedir('conta.php', null, $admin)[1], 'config.php'));
+preg_match('/name="codigo" value="([a-f0-9]{72})"/', pedir('conta.php', null, $maria)[1], $mc);
+$codigoConta = $mc[1] ?? '';
+$trocarSenha = fn (array $campos) => pedir(
+    'conta.php', http_build_query(['codigo' => $codigoConta] + $campos), $maria, 'application/x-www-form-urlencoded'
+);
+conferir('senha atual errada é recusada', str_contains($trocarSenha(['senha_atual' => 'errada', 'senha_nova' => 'nova-senha-da-maria-456'])[1], 'incorreta'));
+conferir('nova senha curta é recusada', str_contains($trocarSenha(['senha_atual' => 'senha-da-maria-123', 'senha_nova' => 'curta'])[1], '12 caracteres'));
+conferir('troca com sucesso', str_contains($trocarSenha(['senha_atual' => 'senha-da-maria-123', 'senha_nova' => 'nova-senha-da-maria-456'])[1], 'sucesso'));
+conferir('senha antiga para de funcionar no app', pedir_app('pos.php', $ponto(121, -22.90, -43.20), $mariaAuth)[0] === 401);
+conferir('senha nova funciona no app', pedir_app('pos.php', $ponto(122, -22.90, -43.20), 'maria:nova-senha-da-maria-456') === [200, '[]']);
+$mariaAuth = 'maria:nova-senha-da-maria-456'; // o resto do teste segue com a senha nova
 conferir('pessoa envia ponto (app, Basic)', pedir_app('pos.php', $ponto(120, -22.90, -43.20), $mariaAuth) === [200, '[]']);
 $dela = json_decode(pedir('api.php?dia=2025-03-10&disp=eu', null, $maria)[1], true);
-conferir('pessoa só vê a própria rota', $dela['dispositivo'] === 'maria' && $dela['pontos'] === 1 && $dela['pessoas'] === []);
+conferir('pessoa só vê a própria rota', $dela['dispositivo'] === 'maria' && $dela['pontos'] === 2 && $dela['pessoas'] === []);
 $vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria', null, $admin)[1], true);
-conferir('admin seleciona a pessoa', $vista['pontos'] === 1 && count($vista['pessoas']) === 2);
+conferir('admin seleciona a pessoa', $vista['pontos'] === 2 && count($vista['pessoas']) === 2);
 conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10', null, $admin)[1], true)['pontos'] === 10);
 conferir('pessoa não acessa o cadastro', pedir('usuarios.php', null, $maria)[0] === 403);
 $todos = json_decode(pedir('api.php?ver=pessoas', null, $admin)[1], true);
@@ -234,7 +248,7 @@ conferir('bloqueada não entra mais no app', pedir_app('pos.php', $ponto(130, -2
 conferir('bloqueada perde a sessão já aberta no navegador', pedir('index.php', null, $maria)[0] === 302);
 $form(['codigo' => $codigo, 'acao' => 'liberar', 'login' => 'maria']);
 // Bloquear destrói a sessão de verdade (acima), então ela precisa logar de novo, não reusar a antiga
-$maria = entrar('maria', 'senha-da-maria-123');
+$maria = entrar('maria', 'nova-senha-da-maria-456');
 conferir('liberada loga nova sessão', $maria !== null);
 conferir('liberada volta a entrar', pedir('index.php', null, $maria)[0] === 200);
 $form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria']);

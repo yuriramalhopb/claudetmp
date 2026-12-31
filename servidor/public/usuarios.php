@@ -105,6 +105,7 @@ $seletor = function (string $login) use ($rotulos, $h): string {
 <header class="topo">
   <a class="botao leve" href="index.php">← Mapa</a>
   <h1>Pessoas</h1>
+  <a class="botao leve" href="conta.php">Minha conta</a>
   <a class="botao leve" href="sair.php">Sair</a>
 </header>
 <main class="conteudo">

@@ -21,6 +21,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <?php if ($eu['admin']): ?>
   <a class="botao leve" href="usuarios.php">Pessoas</a>
 <?php endif ?>
+  <a class="botao leve" href="conta.php">Minha conta</a>
   <a class="botao leve" href="sair.php">Sair</a>
 </header>
 
