@@ -43,6 +43,7 @@ aside section { margin: 0 0 20px; }
 .ativo .ponto-status { background: var(--ok); }
 .datas { display: flex; gap: 6px; margin-bottom: 8px; }
 .datas input { flex: 1; min-width: 0; }
+.opcao-mapa { display: flex; align-items: center; gap: 6px; color: var(--suave); font-size: 13px; margin: 0 0 8px; }
 #aviso { margin: 0 0 8px; color: var(--suave); }
 #aviso:empty { display: none; }
 .numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 20px; }

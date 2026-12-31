@@ -4,6 +4,10 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'
 }).addTo(mapa);
 const camada = L.layerGroup().addTo(mapa);
+mapa.createPane('pontosPane');
+mapa.getPane('pontosPane').style.zIndex = 350; // abaixo da linha, das paradas e dos marcadores
+const telaPontos = L.canvas({ padding: 0.5, pane: 'pontosPane' }); // canvas: leve mesmo aos milhares de pontos
+const camadaPontos = L.layerGroup();
 const SVG = 'http://www.w3.org/2000/svg';
 
 let grupo = { pessoas: [], admin: false, fuso: 'America/Sao_Paulo', agora: 0 };
@@ -13,6 +17,7 @@ let marcaReplay = null;
 let animacao = null;
 let pedido = 0;           // descarta respostas antigas
 let enquadrado = '';
+let ultimaRota = null;    // para redesenhar os pontos sem buscar de novo ao marcar/desmarcar
 
 // Todo texto vindo do servidor entra como texto, nunca como HTML
 function el(nome, atributos = {}, ...filhos) {
@@ -83,14 +88,32 @@ function escolher(login) {
 
 function limpar() {
   camada.clearLayers();
+  camadaPontos.clearLayers();
   marcaReplay = null;
 }
+
+/** Um pontinho em cada posição recebida nesse dia; ao tocar, mostra o horário. */
+function mostrarPontos() {
+  camadaPontos.clearLayers();
+  if (!ultimaRota || !$('ver-pontos').checked) {
+    mapa.removeLayer(camadaPontos);
+    return;
+  }
+  ultimaRota.trechos.forEach(t => t.forEach(([lat, lon, ts]) => {
+    L.circleMarker([lat, lon], { renderer: telaPontos, radius: 5, weight: 1.5, color: '#fff', fillColor: '#2a78d6', fillOpacity: .9 })
+      .bindTooltip(hora(ts))
+      .addTo(camadaPontos);
+  }));
+  camadaPontos.addTo(mapa);
+}
+$('ver-pontos').addEventListener('change', mostrarPontos);
 
 function mostrarTodos() {
   limpar();
   $('detalhe').hidden = true;
   $('repeticao').hidden = true;
   pontos = [];
+  ultimaRota = null;
   const marcas = grupo.pessoas.filter(p => p.ultimo).map(p =>
     marca(p.ultimo.lat, p.ultimo.lon, iniciais(p.nome), '', 36)
       .bindTooltip(el('span', {}, `${p.nome} · ${ha(p.ultimo.ts)}`))
@@ -127,6 +150,8 @@ function mostrarDia(r) {
   $('momento').textContent = pontos.length ? hora(pontos[Number($('tempo').value)][2]) : '--:--';
 
   const linhas = r.trechos.map(t => L.polyline(t.map(p => [p[0], p[1]]), { color: '#2a78d6', weight: 5 }).addTo(camada));
+  ultimaRota = r;
+  mostrarPontos();
   r.paradas.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#eb6834', fillOpacity: 1 })
     .bindTooltip(`Parado das ${hora(p.de)} às ${hora(p.ate)}`).addTo(camada));
   if (!vazio) {

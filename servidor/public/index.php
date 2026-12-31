@@ -45,6 +45,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
       <input type="date" id="dia" value="<?= $hoje ?>" data-hoje="<?= $hoje ?>" aria-label="Dia">
       <button id="depois" class="botao leve" type="button" aria-label="Próximo dia">›</button>
     </div>
+    <label class="opcao-mapa"><input type="checkbox" id="ver-pontos" checked> Marcar cada ponto no mapa</label>
     <p id="aviso" role="status"></p>
     <dl class="numeros">
       <div class="destaque"><dt>Distância</dt><dd id="n-km">–</dd></div>
