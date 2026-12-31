@@ -9,6 +9,21 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(mapa);
 const camada = L.layerGroup().addTo(mapa);
 
+// Abre o Google Maps bem naquele ponto; se houver Street View ali perto, ele já mostra a imagem
+function linkMaps(lat, lon) {
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
+}
+function conteudoPonto(titulo, lat, lon) {
+  const span = document.createElement('span');
+  span.append(titulo, document.createElement('br'));
+  const a = document.createElement('a');
+  a.href = linkMaps(lat, lon);
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = 'Ver a imagem do local ↗';
+  span.append(a);
+  return span;
+}
 const km = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km';
 const hora = ts => new Date(ts * 1000).toLocaleTimeString('pt-BR', { timeZone: fuso, hour: '2-digit', minute: '2-digit' });
 function duracao(s) {
@@ -41,11 +56,14 @@ async function carregar() {
   limpar();
   const linhas = r.trechos.map(t => L.polyline(t.map(p => [p[0], p[1]]), { color: '#2a78d6', weight: 5, interactive: false }).addTo(camada));
   r.paradas.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#eb6834', fillOpacity: 1 })
-    .bindPopup(`Parado das ${hora(p.de)} às ${hora(p.ate)}`).addTo(camada));
-  if (r.andamento) {
-    L.circleMarker([r.ultimo.lat, r.ultimo.lon], { radius: 9, color: '#fff', weight: 2, fillColor: '#2a78d6', fillOpacity: 1 })
-      .bindPopup('Posição agora: ' + hora(r.ultimo.ts)).addTo(camada);
+    .bindPopup(conteudoPonto(`Parado das ${hora(p.de)} às ${hora(p.ate)}`, p.lat, p.lon)).addTo(camada));
+  const primeiro = r.trechos[0]?.[0];
+  if (primeiro) {
+    L.circleMarker([primeiro[0], primeiro[1]], { radius: 8, color: '#fff', weight: 2, fillColor: '#0ca30c', fillOpacity: 1 })
+      .bindPopup(conteudoPonto('Início ' + hora(r.inicio), primeiro[0], primeiro[1])).addTo(camada);
   }
+  L.circleMarker([r.ultimo.lat, r.ultimo.lon], { radius: 9, color: '#fff', weight: 2, fillColor: '#2a78d6', fillOpacity: 1 })
+    .bindPopup(conteudoPonto((r.andamento ? 'Posição agora: ' : 'Última posição: ') + hora(r.ultimo.ts), r.ultimo.lat, r.ultimo.lon)).addTo(camada);
   // Enquadra de novo só na primeira vez — depois, se estiver ao vivo, não briga com o zoom de quem está olhando
   if (!primeiroCarregamento) {
     mapa.fitBounds(L.featureGroup(linhas).getBounds(), { padding: [30, 30], maxZoom: 16 });
