@@ -411,6 +411,14 @@ function mudarDia(dias) {
   enquadrado = '';
   carregar();
 }
+$('atualizar').addEventListener('click', async () => {
+  const b = $('atualizar');
+  b.disabled = true;
+  b.textContent = 'Atualizando…';
+  await carregar();
+  b.textContent = '✓ Atualizado';
+  setTimeout(() => { b.textContent = '↻ Atualizar'; b.disabled = false; }, 1500);
+});
 $('antes').addEventListener('click', () => mudarDia(-1));
 $('depois').addEventListener('click', () => mudarDia(1));
 $('dia').addEventListener('change', () => { if ($('dia').value) mudarDia(0); });

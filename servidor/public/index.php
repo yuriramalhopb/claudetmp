@@ -18,6 +18,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <body class="app">
 <header class="topo">
   <h1>Painel de rotas</h1>
+  <button class="botao leve" id="atualizar" type="button">↻ Atualizar</button>
 <?php if ($eu['admin']): ?>
   <a class="botao leve" href="usuarios.php">Pessoas</a>
   <a class="botao leve" href="backup.php">Backup</a>
