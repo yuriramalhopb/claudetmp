@@ -143,7 +143,7 @@ public class Servico extends Service implements LocationListener {
                 .setContentText(texto)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Tela.class),
+                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Mapa.class),
                         PendingIntent.FLAG_IMMUTABLE))
                 .build();
     }
