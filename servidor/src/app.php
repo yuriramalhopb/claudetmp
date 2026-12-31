@@ -30,19 +30,6 @@ function erro(int $codigo, string $mensagem): never
     exit;
 }
 
-/**
- * "Sair" do HTTP Basic não existe de verdade — quem guarda a credencial é o navegador, não o
- * servidor. O jeito que funciona é sobrescrever o que está guardado com uma credencial inválida,
- * forçando a pedir de novo da próxima vez que precisar.
- */
-function url_sair(): string
-{
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    $host = preg_replace('/[^a-z0-9.\-:]/i', '', (string) ($_SERVER['HTTP_HOST'] ?? ''));
-    return ($https ? 'https' : 'http') . '://sair:sair@' . $host . '/sair.php';
-}
-
 /** Exige HTTPS, para esta página e para o login.php que a antecede. */
 function exigir_https(): void
 {
@@ -66,7 +53,7 @@ function credenciais_da_requisicao(): array
     return [$usuario, $senha];
 }
 
-/** O administrador vem do config.php; as outras pessoas, da tabela usuarios. */
+/** O administrador do config.php é sempre admin; os demais vêm da tabela usuarios, com a coluna admin. */
 function validar_credenciais(?string $usuario, ?string $senha): ?array
 {
     $c = config();
@@ -81,17 +68,20 @@ function validar_credenciais(?string $usuario, ?string $senha): ?array
         return null;
     }
     try {
-        $q = banco()->prepare('SELECT senha_hash FROM usuarios WHERE login = ? AND ativo = 1');
+        $q = banco()->prepare('SELECT senha_hash, admin FROM usuarios WHERE login = ? AND ativo = 1');
         $q->execute([$login]);
-        $hash = $q->fetchColumn();
+        $linha = $q->fetch();
     } catch (PDOException $e) {
         error_log('rastreador: ' . $e->getMessage());
         erro(500, 'Falha no banco.');
     }
-    return is_string($hash) && password_verify((string) $senha, $hash) ? ['login' => $login, 'admin' => false] : null;
+    if (!$linha || !password_verify((string) $senha, $linha['senha_hash'])) {
+        return null;
+    }
+    return ['login' => $login, 'admin' => (bool) $linha['admin']];
 }
 
-/** Exige HTTPS e usuário/senha (HTTP Basic, que o app e o navegador falam). */
+/** Exige HTTPS e usuário/senha (HTTP Basic) — usado pelo app, que não guarda sessão. */
 function autenticar(): array
 {
     header('Cache-Control: no-store');
@@ -109,6 +99,63 @@ function autenticar(): array
         erro(401, 'Não autorizado.');
     }
     return $eu;
+}
+
+/** Começa (ou retoma) a sessão do painel — um cookie comum, nada de HTTP Basic. */
+function iniciar_sessao(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_name('rastreador_sessao');
+    session_start();
+}
+
+/**
+ * Exige sessão válida (painel no navegador e dentro do app). Sem sessão, manda para o login.
+ * Revalida a cada chamada: se a pessoa for bloqueada ou excluída, perde o acesso na hora,
+ * sem precisar esperar expirar nada.
+ */
+function autenticar_painel(): array
+{
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    exigir_https();
+    iniciar_sessao();
+
+    $login = $_SESSION['login'] ?? null;
+    if (!is_string($login)) {
+        header('Location: login.php');
+        exit;
+    }
+    $c = config();
+    if ($login === strtolower((string) $c['usuario'])) {
+        return ['login' => $login, 'admin' => true];
+    }
+    try {
+        $q = banco()->prepare('SELECT ativo, admin FROM usuarios WHERE login = ?');
+        $q->execute([$login]);
+        $linha = $q->fetch();
+    } catch (PDOException $e) {
+        error_log('rastreador: ' . $e->getMessage());
+        erro(500, 'Falha no banco.');
+    }
+    if (!$linha || !$linha['ativo']) {
+        $_SESSION = [];
+        session_destroy();
+        header('Location: login.php');
+        exit;
+    }
+    return ['login' => $login, 'admin' => (bool) $linha['admin']];
 }
 
 function modo_de(string $login): string
@@ -129,12 +176,18 @@ function ultimo_ponto(string $login): ?array
         'bateria' => $p['bateria'] === null ? null : (int) $p['bateria']] : null;
 }
 
-/** Todas as pessoas, com o administrador primeiro: login => nome. */
+/** Todas as pessoas, com o administrador do config.php primeiro: login => nome. */
 function pessoas(): array
 {
     $admin = strtolower((string) config()['usuario']);
     return [$admin => $admin . ' (administrador)']
         + banco()->query('SELECT login, nome FROM usuarios ORDER BY nome')->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+/** Pessoas cadastradas no banco, com nome, se está ativa e se é administradora. */
+function usuarios_cadastrados(): array
+{
+    return banco()->query('SELECT login, nome, ativo, admin FROM usuarios ORDER BY nome')->fetchAll();
 }
 
 function banco(): PDO
@@ -165,8 +218,15 @@ function banco(): PDO
             login      VARCHAR(32) NOT NULL PRIMARY KEY,
             nome       VARCHAR(80) NOT NULL,
             senha_hash VARCHAR(255) NOT NULL,
-            ativo      INTEGER NOT NULL DEFAULT 1
+            ativo      INTEGER NOT NULL DEFAULT 1,
+            admin      INTEGER NOT NULL DEFAULT 0
         )');
+        // Migração: bancos de versões anteriores não tinham a coluna admin
+        try {
+            $pdo->exec('ALTER TABLE usuarios ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
+        } catch (PDOException $e) {
+            // já existe — ignora
+        }
         $pdo->exec('CREATE TABLE IF NOT EXISTS ajustes (
             login VARCHAR(32) NOT NULL PRIMARY KEY,
             modo  VARCHAR(16) NOT NULL

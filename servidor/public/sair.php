@@ -1,17 +1,12 @@
 <?php
-// "Sair" do HTTP Basic não existe de verdade (quem guarda a credencial é o navegador). O jeito
-// que funciona: chegar aqui com uma credencial inválida de propósito (ver url_sair()) e responder
-// com o mesmo desafio 401 de sempre — isso faz o navegador substituir a credencial de verdade que
-// tinha guardado por essa, inválida, "esquecendo" o login. Depois, manda para a tela de entrar.
+// Sair de verdade: destrói a sessão. Sem HTTP Basic envolvido, nunca aparece nenhuma
+// caixinha do navegador aqui.
 declare(strict_types=1);
 require __DIR__ . '/../src/app.php';
 
 exigir_https();
-header('Cache-Control: no-store');
-header('WWW-Authenticate: Basic realm="Rastreador", charset="UTF-8"');
-http_response_code(401);
-?>
-<!doctype html>
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=login.php">
-<p>Saindo…</p>
+iniciar_sessao();
+$_SESSION = [];
+session_destroy();
+setcookie(session_name(), '', time() - 3600, '/');
+header('Location: login.php');

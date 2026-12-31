@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/app.php';
 
-$eu = autenticar();
+$eu = autenticar_painel();
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-ancestors 'none'");
 $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d');
 ?>
@@ -21,7 +21,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <?php if ($eu['admin']): ?>
   <a class="botao leve" href="usuarios.php">Pessoas</a>
 <?php endif ?>
-  <a class="botao leve" href="<?= htmlspecialchars(url_sair(), ENT_QUOTES) ?>">Sair</a>
+  <a class="botao leve" href="sair.php">Sair</a>
 </header>
 
 <div class="mapa-area">

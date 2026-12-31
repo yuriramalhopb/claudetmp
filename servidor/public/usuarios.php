@@ -3,7 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/app.php';
 
-$eu = autenticar();
+$eu = autenticar_painel();
 if (!$eu['admin']) {
     erro(403, 'Somente o administrador.');
 }
@@ -22,7 +22,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $senha = $campo('senha');
     $existe = isset(pessoas()[$login]) && $login !== $eu['login'];
 
-    if ($acao === 'modo') {
+    if ($acao === 'tornar_admin' || $acao === 'remover_admin') {
+        if (!$existe) {
+            $aviso = 'Pessoa não encontrada.';
+        } else {
+            banco()->prepare('UPDATE usuarios SET admin = ? WHERE login = ?')
+                ->execute([$acao === 'tornar_admin' ? 1 : 0, $login]);
+            $aviso = ($acao === 'tornar_admin' ? 'Agora é administrador: ' : 'Não é mais administrador: ') . $login;
+        }
+    } elseif ($acao === 'modo') {
         $modo = $campo('modo');
         if (!isset(pessoas()[$login]) || !array_key_exists($modo, MODOS)) {
             $aviso = 'Pessoa ou modo inválido.';
@@ -42,8 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif (strlen($senha) < 12) {
             $aviso = 'A senha precisa de 12 caracteres ou mais.';
         } else {
-            banco()->prepare('INSERT INTO usuarios (login, nome, senha_hash) VALUES (?, ?, ?)')
-                ->execute([$login, $nome, password_hash($senha, PASSWORD_DEFAULT)]);
+            banco()->prepare('INSERT INTO usuarios (login, nome, senha_hash, admin) VALUES (?, ?, ?, ?)')
+                ->execute([$login, $nome, password_hash($senha, PASSWORD_DEFAULT), $campo('admin') === '1' ? 1 : 0]);
             $aviso = "Cadastrado: $login";
         }
     } elseif (!$existe) {
@@ -71,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$lista = banco()->query('SELECT login, nome, ativo FROM usuarios ORDER BY nome')->fetchAll();
+$lista = usuarios_cadastrados();
 $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 $rotulos = ['app' => 'O que estiver no celular', 'economico' => 'Econômico (60 s, 100 m)',
     'normal' => 'Normal (15 s, 20 m)', 'detalhado' => 'Detalhado (5 s, 5 m)'];
@@ -97,7 +105,7 @@ $seletor = function (string $login) use ($rotulos, $h): string {
 <header class="topo">
   <a class="botao leve" href="index.php">← Mapa</a>
   <h1>Pessoas</h1>
-  <a class="botao leve" href="<?= htmlspecialchars(url_sair(), ENT_QUOTES) ?>">Sair</a>
+  <a class="botao leve" href="sair.php">Sair</a>
 </header>
 <main class="conteudo">
 <?php if ($aviso !== ''): ?>
@@ -110,6 +118,7 @@ $seletor = function (string $login) use ($rotulos, $h): string {
   <label>Nome <input name="nome" required maxlength="80"></label>
   <label>Usuário (para entrar no app) <input name="login" required maxlength="32" autocapitalize="none" autocomplete="off"></label>
   <label>Senha (12 caracteres ou mais) <input name="senha" required minlength="12" autocomplete="off"></label>
+  <label class="linha"><input type="checkbox" name="admin" value="1"> Também é administrador (vê e gerencia todo mundo)</label>
   <button class="botao" name="acao" value="criar">Cadastrar</button>
 </form>
 
@@ -126,13 +135,15 @@ $seletor = function (string $login) use ($rotulos, $h): string {
   <input type="hidden" name="codigo" value="<?= $codigo ?>">
   <input type="hidden" name="login" value="<?= $h($p['login']) ?>">
   <p class="quem"><strong><?= $h($p['nome']) ?></strong> <span class="suave">@<?= $h($p['login']) ?></span>
-  <?php if (!$p['ativo']): ?><span class="etiqueta">bloqueado</span><?php endif ?></p>
+  <?php if (!$p['ativo']): ?><span class="etiqueta">bloqueado</span><?php endif ?>
+  <?php if ($p['admin']): ?><span class="etiqueta etiqueta-admin">administrador</span><?php endif ?></p>
   <?= $seletor($p['login']) ?>
   <details>
     <summary>Gerenciar</summary>
     <label>Nova senha <input name="senha" minlength="12" autocomplete="off"></label>
     <button class="botao" name="acao" value="senha">Trocar senha</button>
     <button class="botao leve" name="acao" value="<?= $p['ativo'] ? 'bloquear' : 'liberar' ?>"><?= $p['ativo'] ? 'Bloquear' : 'Liberar' ?></button>
+    <button class="botao leve" name="acao" value="<?= $p['admin'] ? 'remover_admin' : 'tornar_admin' ?>"><?= $p['admin'] ? 'Tirar administrador' : 'Tornar administrador' ?></button>
     <label class="linha"><input type="checkbox" name="confirmo" value="1"> Apagar também todas as rotas</label>
     <button class="botao perigo" name="acao" value="excluir">Excluir</button>
   </details>

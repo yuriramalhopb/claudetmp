@@ -95,6 +95,7 @@ summary { cursor: pointer; color: var(--suave); }
 .cartao .botao { margin: 0 4px 4px 0; }
 .quem { margin: 0 0 6px; }
 .etiqueta { border: 1px solid var(--perigo); color: var(--perigo); border-radius: 99px; padding: 0 8px; font-size: 12px; }
+.etiqueta-admin { border-color: var(--cor); color: var(--cor); }
 .aviso { background: var(--cartao); border-left: 4px solid var(--cor); border-radius: 8px; padding: 10px 14px; }
 
 /* Página de login */

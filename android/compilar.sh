@@ -20,7 +20,7 @@ trap 'rm -rf "$B"' EXIT
 mkdir -p "$B/gen" "$B/classes" saida
 aapt2 compile --dir res -o "$B/res.zip"
 aapt2 link -o "$B/base.apk" -I "$JAR" --manifest AndroidManifest.xml --java "$B/gen" \
-    --min-sdk-version 26 --target-sdk-version 34 --version-code 9 --version-name 1.8 "$B/res.zip"
+    --min-sdk-version 26 --target-sdk-version 34 --version-code 10 --version-name 1.9 "$B/res.zip"
 javac -nowarn --release 8 -encoding UTF-8 -classpath "$JAR" -d "$B/classes" \
     $(find src "$B/gen" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$B/classes.dex" "$B/classes"

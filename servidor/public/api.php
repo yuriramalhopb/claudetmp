@@ -4,7 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/../src/app.php';
 require __DIR__ . '/../src/rota.php';
 
-$eu = autenticar();
+$eu = autenticar_painel();
 $fuso = config()['fuso'];
 $dia = (string) ($_GET['dia'] ?? (new DateTime('now', new DateTimeZone($fuso)))->format('Y-m-d'));
 $limites = limites_do_dia($dia, $fuso) ?? erro(400, 'Data inválida.');

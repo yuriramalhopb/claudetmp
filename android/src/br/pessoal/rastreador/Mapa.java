@@ -6,38 +6,39 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
-import android.webkit.HttpAuthHandler;
+import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-/** O mapa é a própria página do servidor, já com o login preenchido. */
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+
+/**
+ * O mapa é a própria página do servidor. O painel usa sessão (cookie), não mais HTTP Basic,
+ * então antes de abrir a página aqui dentro, fazemos o login de verdade em segundo plano e
+ * guardamos o cookie de sessão que ele devolve — como se você tivesse entrado pelo navegador.
+ */
 public class Mapa extends Activity {
     private WebView pagina;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setTitle("Minha rota");
-        final SharedPreferences p = Servico.prefs(this);
+        SharedPreferences p = Servico.prefs(this);
         final String mapa = Envio.urlDoMapa(p.getString("url", ""));
         final String host = Uri.parse(mapa).getHost();
+        String loginUrl = mapa.substring(0, mapa.lastIndexOf('/') + 1) + "login.php";
 
         pagina = new WebView(this);
         pagina.setFitsSystemWindows(true);
         pagina.getSettings().setJavaScriptEnabled(true);
         pagina.setWebViewClient(new WebViewClient() {
-            @Override public void onReceivedHttpAuthRequest(WebView v, HttpAuthHandler h, String onde, String realm) {
-                // A senha só vai para o seu servidor, e não é repetida se ele a recusar
-                if (onde.equalsIgnoreCase(host) && h.useHttpAuthUsernamePassword()) {
-                    h.proceed(p.getString("usuario", ""), p.getString("senha", ""));
-                } else {
-                    h.cancel();
-                    avisar("Usuário ou senha recusados pelo servidor.");
-                }
-            }
-
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest pedido) {
                 Uri destino = pedido.getUrl();
                 if (host.equalsIgnoreCase(destino.getHost())) {
@@ -62,7 +63,62 @@ public class Mapa extends Activity {
             }
         });
         setContentView(pagina);
-        pagina.loadUrl(mapa);
+        entrarEMostrar(loginUrl, mapa, p.getString("usuario", ""), p.getString("senha", ""));
+    }
+
+    /** Faz o POST de login em segundo plano, guarda o cookie e só então carrega o mapa. */
+    private void entrarEMostrar(final String loginUrl, final String mapa, final String usuario, final String senha) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String erro = null;
+                String cookie = null;
+                HttpURLConnection c = null;
+                try {
+                    c = (HttpURLConnection) new URL(loginUrl).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(20000);
+                    c.setInstanceFollowRedirects(false);
+                    c.setRequestMethod("POST");
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                    String corpo = "usuario=" + URLEncoder.encode(usuario, "UTF-8")
+                            + "&senha=" + URLEncoder.encode(senha, "UTF-8");
+                    byte[] bytes = corpo.getBytes("UTF-8");
+                    c.setFixedLengthStreamingMode(bytes.length);
+                    try (OutputStream o = c.getOutputStream()) {
+                        o.write(bytes);
+                    }
+                    // O login.php responde 302 (redireciona pro painel) só quando a senha está certa
+                    if (c.getResponseCode() == 302) {
+                        cookie = c.getHeaderField("Set-Cookie");
+                    } else {
+                        erro = "usuário ou senha recusados pelo servidor";
+                    }
+                } catch (IOException | RuntimeException e) {
+                    erro = "sem conexão: " + e.getMessage();
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+                final String erroFinal = erro;
+                final String cookieFinal = cookie;
+                runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (pagina == null) return; // a tela já pode ter sido fechada
+                        if (erroFinal != null) {
+                            avisar("Não abriu o mapa: " + erroFinal);
+                            return;
+                        }
+                        if (cookieFinal != null) {
+                            CookieManager cm = CookieManager.getInstance();
+                            cm.setAcceptCookie(true);
+                            cm.setCookie(mapa, cookieFinal);
+                            cm.flush();
+                        }
+                        pagina.loadUrl(mapa);
+                    }
+                });
+            }
+        }).start();
     }
 
     private void avisar(String texto) {
@@ -71,6 +127,7 @@ public class Mapa extends Activity {
 
     @Override protected void onDestroy() {
         pagina.destroy();
+        pagina = null;
         super.onDestroy();
     }
 }

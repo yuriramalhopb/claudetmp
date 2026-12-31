@@ -25,11 +25,16 @@ linha do tempo de paradas e deslocamentos, repetição do trajeto no mapa, tema 
 
 ## Várias pessoas
 
-O login do `config.php` é o **administrador**. Ele abre o mapa, toca em **Pessoas** e cadastra cada um com usuário e senha.
-No mapa, o administrador escolhe de quem quer ver a rota; cada pessoa vê somente a própria.
+O login do `config.php` é sempre **administrador**. Ele abre o mapa, toca em **Pessoas** e cadastra cada um com usuário e senha —
+e pode marcar "Também é administrador" para dar o mesmo acesso a outra pessoa, diretamente pelo banco de dados.
+No mapa, um administrador escolhe de quem quer ver a rota; quem não é administrador vê somente a própria.
 Todos instalam o mesmo APK e entram com o seu usuário (um usuário por celular).
 
 Avise cada pessoa de que o administrador vê a rota dela e peça o consentimento antes de cadastrar.
+
+**Login:** é feito por sessão (cookie), com uma tela própria em `login.php` — não é mais a caixinha
+do navegador. O botão **Sair** agora funciona de verdade (sem nenhuma caixinha aparecendo), e bloquear
+ou excluir alguém encerra a sessão dela na hora, mesmo que já estivesse com o painel aberto.
 
 ## 2. Celular
 

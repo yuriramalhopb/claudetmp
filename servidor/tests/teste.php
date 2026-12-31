@@ -1,5 +1,5 @@
 <?php
-// Teste de ponta a ponta: sobe o servidor embutido do PHP e fala com ele como o celular.
+// Teste de ponta a ponta: sobe o servidor embutido do PHP e fala com ele como o app e como o navegador.
 // Uso: php rastreador/tests/teste.php           (SQLite)
 //      TESTE_DSN=mysql:... TESTE_USER=... TESTE_PASS=... php rastreador/tests/teste.php
 declare(strict_types=1);
@@ -30,7 +30,23 @@ for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $porta); $i++) {
     usleep(100000);
 }
 
-function pedir(string $caminho, ?string $corpo = null, ?string $auth = null, string $tipo = 'application/json'): array
+/** Página do navegador (sessão/cookie) — o que index.php, api.php e usuarios.php usam. */
+function pedir(string $caminho, ?string $corpo = null, ?string $cookie = null, string $tipo = 'application/json'): array
+{
+    global $porta;
+    $cab = ['Content-Type: ' . $tipo];
+    if ($cookie !== null) {
+        $cab[] = "Cookie: $cookie";
+    }
+    $r = file_get_contents("http://127.0.0.1:$porta/$caminho", false, stream_context_create(['http' => [
+        'method' => $corpo === null ? 'GET' : 'POST', 'header' => $cab,
+        'content' => (string) $corpo, 'ignore_errors' => true, 'follow_location' => 0,
+    ]]));
+    return [(int) substr($http_response_header[0], 9, 3), (string) $r];
+}
+
+/** O app (pos.php) continua com HTTP Basic de sempre — nada disso mudou para ele. */
+function pedir_app(string $caminho, ?string $corpo = null, ?string $auth = null, string $tipo = 'application/json'): array
 {
     global $porta, $senha;
     $auth ??= "eu:$senha";
@@ -45,7 +61,28 @@ function pedir(string $caminho, ?string $corpo = null, ?string $auth = null, str
     return [(int) substr($http_response_header[0], 9, 3), (string) $r];
 }
 
-$falhas = 0;
+/** Faz login de verdade pelo formulário e devolve o cookie de sessão, ou null se a senha falhou. */
+function entrar(string $usuario, string $senha): ?string
+{
+    global $porta;
+    $corpo = http_build_query(['usuario' => $usuario, 'senha' => $senha]);
+    file_get_contents("http://127.0.0.1:$porta/login.php", false, stream_context_create(['http' => [
+        'method' => 'POST', 'header' => 'Content-Type: application/x-www-form-urlencoded',
+        'content' => $corpo, 'ignore_errors' => true, 'follow_location' => 0,
+    ]]));
+    // Sempre existe uma sessão vazia (o PHP já cria uma cedo), mesmo quando a senha está errada —
+    // por isso só conta como "entrou" quando a resposta é o redirecionamento de sucesso (302).
+    if ((int) substr($http_response_header[0], 9, 3) !== 302) {
+        return null;
+    }
+    foreach ($http_response_header as $h) {
+        if (stripos($h, 'Set-Cookie:') === 0 && str_contains($h, 'rastreador_sessao=')) {
+            return trim(explode(';', substr($h, strpos($h, ':') + 1))[0]);
+        }
+    }
+    return null;
+}
+
 function cabecalho_config(string $corpo, string $auth): string
 {
     global $porta;
@@ -60,6 +97,7 @@ function cabecalho_config(string $corpo, string $auth): string
     return '';
 }
 
+$falhas = 0;
 function conferir(string $nome, bool $ok): void
 {
     global $falhas;
@@ -67,14 +105,22 @@ function conferir(string $nome, bool $ok): void
     $falhas += $ok ? 0 : 1;
 }
 
+// --- Login e sessão ---
+conferir('sem sessão, api.php manda para o login', pedir('api.php')[0] === 302);
+conferir('senha errada não entra', entrar('eu', 'senha-errada-longa-123') === null);
+$admin = entrar('eu', $senha);
+conferir('login do admin dá sessão', $admin !== null);
+conferir('painel abre com sessão', pedir('index.php', null, $admin)[0] === 200);
+conferir('painel sem sessão redireciona', pedir('index.php')[0] === 302);
+
+// --- App continua em HTTP Basic, sem sessão nenhuma ---
+conferir('sem senha no app é recusado', pedir_app('pos.php', '', '')[0] === 401);
+
 // 10h do dia 2025-03-10 em São Paulo
 $base = (new DateTime('2025-03-10 10:00', new DateTimeZone('America/Sao_Paulo')))->getTimestamp();
 $ponto = fn (int $s, float $lat, float $lon, int $acc = 10) => json_encode(
     ['_type' => 'location', 'lat' => $lat, 'lon' => $lon, 'tst' => $base + $s, 'acc' => $acc, 'batt' => 80]
 );
-
-conferir('sem senha é recusado', pedir('pos.php', $ponto(0, -23.55, -46.63), '')[0] === 401);
-conferir('senha errada é recusada', pedir('api.php', null, 'eu:errada')[0] === 401);
 
 $enviados = [
     $ponto(0, -23.5500, -46.6300),
@@ -91,13 +137,13 @@ $enviados = [
 ];
 $todosOk = true;
 foreach ($enviados as $corpo) {
-    $todosOk = $todosOk && pedir('pos.php', $corpo) === [200, '[]'];
+    $todosOk = $todosOk && pedir_app('pos.php', $corpo) === [200, '[]'];
 }
 conferir('pontos aceitos com resposta []', $todosOk);
-conferir('reenvio aceito', pedir('pos.php', $enviados[0]) === [200, '[]']);
-conferir('lixo não trava a fila', pedir('pos.php', 'isto não é json') === [200, '[]']);
+conferir('reenvio aceito', pedir_app('pos.php', $enviados[0]) === [200, '[]']);
+conferir('lixo não trava a fila', pedir_app('pos.php', 'isto não é json') === [200, '[]']);
 
-[$cod, $json] = pedir('api.php?dia=2025-03-10');
+[$cod, $json] = pedir('api.php?dia=2025-03-10', null, $admin);
 $r = json_decode($json, true);
 conferir('api responde', $cod === 200);
 conferir('10 pontos no dia, sem repetidos', $r['pontos'] === 10);
@@ -106,17 +152,16 @@ conferir('2 trechos (lacuna sem sinal)', count($r['trechos']) === 2);
 conferir('distância entre 0,5 e 0,6 km: ' . $r['km'], $r['km'] > 0.5 && $r['km'] < 0.6);
 conferir('parada inicial de 10 min', ($r['paradas'][0]['ate'] ?? 0) - ($r['paradas'][0]['de'] ?? 0) === 600);
 conferir('bateria', $r['ultimo']['bateria'] === 80);
-conferir('dia seguinte separado', json_decode(pedir('api.php?dia=2025-03-11')[1], true)['pontos'] === 1);
-conferir('data inválida', pedir('api.php?dia=2025-13-40')[0] === 400);
-[$cod, $gpx] = pedir('api.php?dia=2025-03-10&formato=gpx');
+conferir('dia seguinte separado', json_decode(pedir('api.php?dia=2025-03-11', null, $admin)[1], true)['pontos'] === 1);
+conferir('data inválida', pedir('api.php?dia=2025-13-40', null, $admin)[0] === 400);
+[$cod, $gpx] = pedir('api.php?dia=2025-03-10&formato=gpx', null, $admin);
 conferir('GPX válido', $cod === 200 && simplexml_load_string($gpx) !== false && substr_count($gpx, '<trkseg>') === 2);
-conferir('painel abre', pedir('index.php')[0] === 200);
 
 conferir('tempo parado de 10 min', $r['parado_s'] >= 600);
 conferir('velocidade calculada', $r['vel_media'] > 0 && $r['vel_max'] > 0 && $r['vel_max'] <= 300);
 $tipos = array_column($r['eventos'], 'tipo');
 conferir('linha do tempo: ' . implode(',', $tipos), $tipos === ['parada', 'percurso', 'sem_sinal', 'percurso']);
-$semana = json_decode(pedir('api.php?dia=2025-03-11&ver=semana')[1], true)['dias'];
+$semana = json_decode(pedir('api.php?dia=2025-03-11&ver=semana', null, $admin)[1], true)['dias'];
 conferir('7 dias com o km do dia 10', count($semana) === 7 && $semana[5]['dia'] === '2025-03-10' && $semana[5]['km'] === $r['km']);
 
 // --- Limite de parada em 1 minuto, sem falso positivo em viagem contínua ---
@@ -132,18 +177,19 @@ foreach ([
     $ponto2(190, -23.0030, -46.0000),
     $ponto2(250, -23.0040, -46.0000),
 ] as $corpo) {
-    pedir('pos.php', $corpo);
+    pedir_app('pos.php', $corpo);
 }
-$r2 = json_decode(pedir('api.php?dia=2025-03-20')[1], true);
+$r2 = json_decode(pedir('api.php?dia=2025-03-20', null, $admin)[1], true);
 conferir('parada de 70 s é registrada (limite de 1 min)',
     count($r2['paradas']) === 1 && $r2['paradas'][0]['ate'] - $r2['paradas'][0]['de'] === 70);
 conferir('viagem contínua a cada 60 s não vira parada falsa', $r2['parado_s'] === 70);
 
 // --- Várias pessoas ---
-preg_match('/name="codigo" value="([a-f0-9]{64})"/', pedir('usuarios.php')[1], $m);
+preg_match('/name="codigo" value="([a-f0-9]{64})"/', pedir('usuarios.php', null, $admin)[1], $m);
 $codigo = $m[1] ?? '';
-$form = fn (array $campos, ?string $auth = null) => pedir('usuarios.php', http_build_query($campos), $auth, 'application/x-www-form-urlencoded');
-$maria = 'maria:senha-da-maria-123';
+$form = fn (array $campos, ?string $cookie = null) => pedir(
+    'usuarios.php', http_build_query($campos), $cookie ?? $admin, 'application/x-www-form-urlencoded'
+);
 $nova = ['codigo' => $codigo, 'acao' => 'criar', 'login' => 'Maria', 'nome' => 'Maria <b>', 'senha' => 'senha-da-maria-123'];
 conferir('formulário forjado (sem código) é recusado', $form(['codigo' => 'x'] + $nova)[0] === 403);
 conferir('senha curta é recusada', str_contains($form(['senha' => 'curta'] + $nova)[1], '12 caracteres'));
@@ -151,33 +197,57 @@ $pagina = $form($nova)[1];
 conferir('admin cadastra', str_contains($pagina, 'Cadastrado: maria'));
 conferir('nome é escapado', str_contains($pagina, 'Maria &lt;b&gt;') && !str_contains($pagina, 'Maria <b>'));
 conferir('não repete usuário', str_contains($form($nova)[1], 'já existe'));
-conferir('pessoa envia ponto', pedir('pos.php', $ponto(120, -22.90, -43.20), $maria) === [200, '[]']);
+
+$mariaAuth = 'maria:senha-da-maria-123';
+$maria = entrar('maria', 'senha-da-maria-123');
+conferir('maria também entra pela sessão', $maria !== null);
+conferir('pessoa envia ponto (app, Basic)', pedir_app('pos.php', $ponto(120, -22.90, -43.20), $mariaAuth) === [200, '[]']);
 $dela = json_decode(pedir('api.php?dia=2025-03-10&disp=eu', null, $maria)[1], true);
 conferir('pessoa só vê a própria rota', $dela['dispositivo'] === 'maria' && $dela['pontos'] === 1 && $dela['pessoas'] === []);
-$vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria')[1], true);
+$vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria', null, $admin)[1], true);
 conferir('admin seleciona a pessoa', $vista['pontos'] === 1 && count($vista['pessoas']) === 2);
-conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10')[1], true)['pontos'] === 10);
+conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10', null, $admin)[1], true)['pontos'] === 10);
 conferir('pessoa não acessa o cadastro', pedir('usuarios.php', null, $maria)[0] === 403);
-$todos = json_decode(pedir('api.php?ver=pessoas')[1], true);
+$todos = json_decode(pedir('api.php?ver=pessoas', null, $admin)[1], true);
 conferir('admin vê a lista com a última posição', count($todos['pessoas']) === 2 && $todos['pessoas'][1]['ultimo']['lat'] === -22.9);
 $so = json_decode(pedir('api.php?ver=pessoas', null, $maria)[1], true);
 conferir('pessoa só aparece para si mesma', count($so['pessoas']) === 1 && $so['pessoas'][0]['login'] === 'maria' && !$so['admin']);
-conferir('sem ajuste, o app usa o próprio', cabecalho_config($ponto(125, -22.90, -43.20), $maria) === 'app');
+conferir('sem ajuste, o app usa o próprio', cabecalho_config($ponto(125, -22.90, -43.20), $mariaAuth) === 'app');
 $form(['codigo' => $codigo, 'acao' => 'modo', 'login' => 'maria', 'modo' => 'economico']);
-conferir('modo do painel chega ao celular', cabecalho_config($ponto(126, -22.90, -43.20), $maria) === '60,100');
+conferir('modo do painel chega ao celular', cabecalho_config($ponto(126, -22.90, -43.20), $mariaAuth) === '60,100');
 conferir('modo de um não afeta o outro', cabecalho_config($ponto(0, -23.55, -46.63), "eu:$senha") === 'app');
 $form(['codigo' => $codigo, 'acao' => 'modo', 'login' => 'maria', 'modo' => 'inventado']);
-conferir('modo inválido é ignorado', cabecalho_config($ponto(127, -22.90, -43.20), $maria) === '60,100');
+conferir('modo inválido é ignorado', cabecalho_config($ponto(127, -22.90, -43.20), $mariaAuth) === '60,100');
+
+// --- Tornar/remover administrador ---
+conferir('não é admin ainda', str_contains($form(['codigo' => $codigo, 'acao' => 'tornar_admin', 'login' => 'ninguem'])[1], 'não encontrada'));
+$form(['codigo' => $codigo, 'acao' => 'tornar_admin', 'login' => 'maria']);
+conferir('vira admin e já acessa o cadastro (mesma sessão, sem logar de novo)', pedir('usuarios.php', null, $maria)[0] === 200);
+$comoAdmin = json_decode(pedir('api.php?ver=pessoas', null, $maria)[1], true);
+conferir('agora vê todo mundo', $comoAdmin['admin'] === true && count($comoAdmin['pessoas']) === 2);
+$form(['codigo' => $codigo, 'acao' => 'remover_admin', 'login' => 'maria']);
+conferir('deixa de ser admin na hora', pedir('usuarios.php', null, $maria)[0] === 403);
+
+// --- Bloquear/excluir revoga a sessão já aberta, sem precisar esperar nada ---
 $form(['codigo' => $codigo, 'acao' => 'bloquear', 'login' => 'maria']);
-conferir('bloqueada não entra', pedir('pos.php', $ponto(130, -22.90, -43.20), $maria)[0] === 401);
+conferir('bloqueada não entra mais no app', pedir_app('pos.php', $ponto(130, -22.90, -43.20), $mariaAuth)[0] === 401);
+conferir('bloqueada perde a sessão já aberta no navegador', pedir('index.php', null, $maria)[0] === 302);
 $form(['codigo' => $codigo, 'acao' => 'liberar', 'login' => 'maria']);
+// Bloquear destrói a sessão de verdade (acima), então ela precisa logar de novo, não reusar a antiga
+$maria = entrar('maria', 'senha-da-maria-123');
+conferir('liberada loga nova sessão', $maria !== null);
 conferir('liberada volta a entrar', pedir('index.php', null, $maria)[0] === 200);
 $form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria']);
 conferir('excluir exige confirmação', pedir('index.php', null, $maria)[0] === 200);
 $form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria', 'confirmo' => '1']);
-conferir('excluída não entra', pedir('index.php', null, $maria)[0] === 401);
+conferir('excluída não entra mais, nem com a sessão antiga', pedir('index.php', null, $maria)[0] === 302);
+conferir('excluída não entra mais no app', pedir_app('pos.php', $ponto(131, -22.90, -43.20), $mariaAuth)[0] === 401);
 $form($nova);
-conferir('rotas foram apagadas junto', json_decode(pedir('api.php?dia=2025-03-10&disp=maria')[1], true)['pontos'] === 0);
+conferir('rotas foram apagadas junto', json_decode(pedir('api.php?dia=2025-03-10&disp=maria', null, $admin)[1], true)['pontos'] === 0);
+
+// --- Sair ---
+conferir('sair derruba a sessão', pedir('sair.php', null, $admin)[0] === 302);
+conferir('depois de sair, a mesma sessão não funciona mais', pedir('index.php', null, $admin)[0] === 302);
 
 echo $falhas ? "\n$falhas falha(s)\n" : "\nTudo certo.\n";
 exit($falhas ? 1 : 0);
