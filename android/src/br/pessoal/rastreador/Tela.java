@@ -2,6 +2,8 @@ package br.pessoal.rastreador;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -20,11 +22,14 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class Tela extends Activity {
-    private EditText url, usuario, senha, intervalo, distancia;
+    private EditText url, usuario, senha, intervalo, distancia, pin;
     private TextView status;
     private Button ligar;
     private final Handler relogio = new Handler(Looper.getMainLooper());
@@ -53,6 +58,8 @@ public class Tela extends Activity {
                 InputType.TYPE_CLASS_NUMBER);
         distancia = campo(v, "Distância mínima (metros)", "" + p.getInt("distancia", 20),
                 InputType.TYPE_CLASS_NUMBER);
+        pin = campo(v, "PIN para parar a gravação (opcional)", "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         ligar = botao(v, "", new View.OnClickListener() {
             @Override public void onClick(View x) { alternar(); }
         });
@@ -118,8 +125,9 @@ public class Tela extends Activity {
         SharedPreferences p = Servico.prefs(this);
         boolean ativo = p.getBoolean("ativo", false);
         ligar.setText(ativo ? "Parar gravação" : "Salvar e iniciar");
-        for (EditText e : new EditText[] {url, usuario, senha, intervalo, distancia}) e.setEnabled(!ativo);
+        for (EditText e : new EditText[] {url, usuario, senha, intervalo, distancia, pin}) e.setEnabled(!ativo);
         status.setText((ativo ? "GRAVANDO" : "Parado")
+                + (ativo && !p.getString("pin_hash", "").isEmpty() ? " · protegido por PIN" : "")
                 + "\nPontos aguardando envio: " + Fila.de(this).tamanho()
                 + "\n" + p.getString("status", "")
                 + (Envio.lerConfig(p.getString("remoto", "")) == null ? ""
@@ -134,10 +142,12 @@ public class Tela extends Activity {
     private void alternar() {
         SharedPreferences p = Servico.prefs(this);
         if (p.getBoolean("ativo", false)) {
-            p.edit().putBoolean("ativo", false).apply();
-            stopService(new Intent(this, Servico.class));
-            Servico.cancelarVigia(this);
-            mostrar();
+            String hash = p.getString("pin_hash", "");
+            if (hash.isEmpty()) {
+                parar();
+            } else {
+                pedirPin(hash);
+            }
             return;
         }
         String endereco = Envio.normalizarUrl(url.getText().toString());
@@ -146,12 +156,20 @@ public class Tela extends Activity {
             return;
         }
         url.setText(endereco);
-        p.edit().putString("url", endereco)
+        SharedPreferences.Editor e = p.edit().putString("url", endereco)
                 .putString("usuario", usuario.getText().toString().trim())
                 .putString("senha", senha.getText().toString())
                 .putInt("intervalo", numero(intervalo, 15, 5, 3600))
                 .putInt("distancia", numero(distancia, 20, 0, 1000))
-                .putString("status", "").remove("remoto").apply();
+                .putString("status", "").remove("remoto");
+        String novoPin = pin.getText().toString();
+        if (novoPin.isEmpty()) {
+            e.remove("pin_hash");
+        } else {
+            e.putString("pin_hash", sha256(novoPin));
+        }
+        e.apply();
+        pin.setText("");
         if (temLocalizacao()) {
             comecar();
             return;
@@ -161,6 +179,43 @@ public class Tela extends Activity {
         pedir.add(Manifest.permission.ACCESS_COARSE_LOCATION);
         if (Build.VERSION.SDK_INT >= 33) pedir.add(Manifest.permission.POST_NOTIFICATIONS);
         requestPermissions(pedir.toArray(new String[0]), 1);
+    }
+
+    private void parar() {
+        Servico.prefs(this).edit().putBoolean("ativo", false).apply();
+        stopService(new Intent(this, Servico.class));
+        Servico.cancelarVigia(this);
+        mostrar();
+    }
+
+    private void pedirPin(final String hashEsperado) {
+        final EditText campo = new EditText(this);
+        campo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this)
+                .setTitle("Digite o PIN para parar a gravação")
+                .setView(campo)
+                .setPositiveButton("Confirmar", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int qual) {
+                        if (sha256(campo.getText().toString()).equals(hashEsperado)) {
+                            parar();
+                        } else {
+                            status.setText("PIN incorreto. A gravação continua.");
+                        }
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private static String sha256(String texto) {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(texto.getBytes("UTF-8"));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : bytes) hex.append(String.format(Locale.US, "%02x", b));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException | java.io.UnsupportedEncodingException e) {
+            throw new RuntimeException(e); // SHA-256 e UTF-8 sempre existem no Android
+        }
     }
 
     private static int numero(EditText e, int padrao, int min, int max) {

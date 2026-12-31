@@ -35,6 +35,7 @@ Avise cada pessoa de que o administrador vê a rota dela e peça o consentimento
 2. Preencha o endereço (ex.: `https://seu-endereco`), usuário e senha. Toque em **Salvar e iniciar** e permita a localização **precisa**.
 3. Toque em **1. Permitir localização o tempo todo** → Permissões → Local → Permitir o tempo todo. Necessário para voltar a gravar depois de reiniciar o celular.
 4. Toque em **2. Não economizar bateria**. Em Xiaomi, Samsung, Huawei etc., ative também o "início automático" ou remova o app das listas de suspensão.
+5. Se quiser, preencha um **PIN** antes de "Salvar e iniciar": depois, parar a gravação pelo próprio app vai exigir esse PIN. **Isso não impede desinstalar o app pelo Android** (Ajustes > Apps) — só protege contra parar o rastreamento de dentro do app sem saber o PIN.
 
 O botão **Ver mapa** abre a rota do dia dentro do app (precisa do servidor no ar e de internet).
 
