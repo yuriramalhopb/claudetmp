@@ -1,16 +1,21 @@
 package br.pessoal.rastreador;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.CookieManager;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -60,6 +65,53 @@ public class Mapa extends Activity {
         pagina.setDownloadListener(new android.webkit.DownloadListener() {
             @Override public void onDownloadStart(String url, String agente, String disposicao, String tipo, long n) {
                 avisar("Para baixar o GPX, abra o endereço no navegador.");
+            }
+        });
+        // Sem isto, confirm()/prompt() do JavaScript da página (ex.: "Encerrar esta viagem
+        // agora?") não aparecem dentro do WebView — o clique simplesmente não faz nada.
+        pagina.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsConfirm(WebView v, String url, String mensagem, final JsResult r) {
+                new AlertDialog.Builder(Mapa.this).setMessage(mensagem)
+                        .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int i) { r.confirm(); }
+                        })
+                        .setNegativeButton("Cancelar", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int i) { r.cancel(); }
+                        })
+                        .setOnCancelListener(new android.content.DialogInterface.OnCancelListener() {
+                            @Override public void onCancel(android.content.DialogInterface d) { r.cancel(); }
+                        })
+                        .show();
+                return true;
+            }
+
+            @Override public boolean onJsAlert(WebView v, String url, String mensagem, final JsResult r) {
+                new AlertDialog.Builder(Mapa.this).setMessage(mensagem)
+                        .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int i) { r.confirm(); }
+                        })
+                        .setOnCancelListener(new android.content.DialogInterface.OnCancelListener() {
+                            @Override public void onCancel(android.content.DialogInterface d) { r.confirm(); }
+                        })
+                        .show();
+                return true;
+            }
+
+            @Override public boolean onJsPrompt(WebView v, String url, String mensagem, String padrao, final JsPromptResult r) {
+                final EditText campo = new EditText(Mapa.this);
+                campo.setText(padrao);
+                new AlertDialog.Builder(Mapa.this).setMessage(mensagem).setView(campo)
+                        .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int i) { r.confirm(campo.getText().toString()); }
+                        })
+                        .setNegativeButton("Cancelar", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int i) { r.cancel(); }
+                        })
+                        .setOnCancelListener(new android.content.DialogInterface.OnCancelListener() {
+                            @Override public void onCancel(android.content.DialogInterface d) { r.cancel(); }
+                        })
+                        .show();
+                return true;
             }
         });
         setContentView(pagina);
