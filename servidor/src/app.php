@@ -1,6 +1,14 @@
 <?php
 declare(strict_types=1);
 
+// Modos que o administrador pode impor: [segundos, metros]. "app" deixa o que está no celular.
+const MODOS = [
+    'app' => null,
+    'economico' => [60, 100],
+    'normal' => [15, 20],
+    'detalhado' => [5, 5],
+];
+
 function config(): array
 {
     static $c = null;
@@ -79,6 +87,24 @@ function autenticar(): array
     return $eu;
 }
 
+function modo_de(string $login): string
+{
+    $q = banco()->prepare('SELECT modo FROM ajustes WHERE login = ?');
+    $q->execute([$login]);
+    $m = $q->fetchColumn();
+    return is_string($m) && array_key_exists($m, MODOS) ? $m : 'app';
+}
+
+function ultimo_ponto(string $login): ?array
+{
+    $q = banco()->prepare('SELECT lat, lon, ts, bateria FROM posicoes
+        WHERE dispositivo = ? AND (precisao_m IS NULL OR precisao_m <= 500) ORDER BY ts DESC LIMIT 1');
+    $q->execute([$login]);
+    $p = $q->fetch();
+    return $p ? ['lat' => (float) $p['lat'], 'lon' => (float) $p['lon'], 'ts' => (int) $p['ts'],
+        'bateria' => $p['bateria'] === null ? null : (int) $p['bateria']] : null;
+}
+
 /** Todas as pessoas, com o administrador primeiro: login => nome. */
 function pessoas(): array
 {
@@ -116,6 +142,10 @@ function banco(): PDO
             nome       VARCHAR(80) NOT NULL,
             senha_hash VARCHAR(255) NOT NULL,
             ativo      INTEGER NOT NULL DEFAULT 1
+        )');
+        $pdo->exec('CREATE TABLE IF NOT EXISTS ajustes (
+            login VARCHAR(32) NOT NULL PRIMARY KEY,
+            modo  VARCHAR(16) NOT NULL
         )');
     }
     return $pdo;

@@ -11,21 +11,60 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Minha rota</title>
+<title>Painel de rotas</title>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <link rel="stylesheet" href="painel.css">
 </head>
-<body>
-<header>
-  <input type="date" id="dia" value="<?= $hoje ?>" data-hoje="<?= $hoje ?>">
-  <select id="disp" aria-label="Pessoa" hidden></select>
-  <a id="gpx" href="api.php?formato=gpx">Baixar GPX</a>
+<body class="app">
+<header class="topo">
+  <h1>Painel de rotas</h1>
 <?php if ($eu['admin']): ?>
-  <a href="usuarios.php">Pessoas</a>
+  <a class="botao leve" href="usuarios.php">Pessoas</a>
 <?php endif ?>
-  <p id="resumo" role="status">Carregando…</p>
 </header>
-<main id="mapa"></main>
+
+<div class="mapa-area">
+  <main id="mapa"></main>
+  <div id="repeticao" hidden>
+    <button id="tocar" class="botao" type="button" aria-label="Repetir o trajeto">▶</button>
+    <input id="tempo" type="range" min="0" value="0" aria-label="Momento do trajeto">
+    <output id="momento">--:--</output>
+  </div>
+</div>
+
+<aside>
+  <section id="secao-pessoas" hidden>
+    <div class="titulo"><h2>Pessoas</h2><button id="todos" class="botao leve" type="button">Ver todos</button></div>
+    <ul id="pessoas"></ul>
+  </section>
+
+  <div id="detalhe" hidden>
+    <h2 id="nome"></h2>
+    <div class="datas">
+      <button id="antes" class="botao leve" type="button" aria-label="Dia anterior">‹</button>
+      <input type="date" id="dia" value="<?= $hoje ?>" data-hoje="<?= $hoje ?>" aria-label="Dia">
+      <button id="depois" class="botao leve" type="button" aria-label="Próximo dia">›</button>
+    </div>
+    <p id="aviso" role="status"></p>
+    <dl class="numeros">
+      <div class="destaque"><dt>Distância</dt><dd id="n-km">–</dd></div>
+      <div><dt>Em movimento</dt><dd id="n-movimento">–</dd></div>
+      <div><dt>Parado</dt><dd id="n-parado">–</dd></div>
+      <div><dt>Vel. média</dt><dd id="n-media">–</dd></div>
+      <div><dt>Vel. máxima</dt><dd id="n-max">–</dd></div>
+    </dl>
+    <section>
+      <h2>Últimos 7 dias (km)</h2>
+      <div id="semana"></div>
+      <details><summary>Ver em tabela</summary><table id="tabela"></table></details>
+    </section>
+    <section>
+      <h2>Linha do tempo</h2>
+      <ol id="linha"></ol>
+    </section>
+    <p><a class="botao leve" id="gpx" href="api.php?formato=gpx">Baixar GPX</a></p>
+  </div>
+</aside>
 <script src="leaflet/leaflet.js"></script>
 <script src="painel.js"></script>
 </body>

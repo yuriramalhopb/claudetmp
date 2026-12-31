@@ -7,12 +7,15 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/** Volta a gravar depois de reiniciar o celular ou atualizar o app. */
+/** Religa a gravação depois de reiniciar, atualizar o app, ou pelo alarme de vigia. */
 public class Inicio extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         String a = i.getAction();
-        boolean esperado = Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a);
+        boolean esperado = Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
+                || Servico.VIGIA.equals(a);
         if (!esperado || !Servico.prefs(c).getBoolean("ativo", false)) return;
+        // Rearma já: se o início falhar agora, o alarme tenta de novo depois
+        Servico.agendarVigia(c);
         // Sem "Permitir o tempo todo" o Android não deixa iniciar daqui e o app fecharia com erro
         if (c.checkSelfPermission(Build.VERSION.SDK_INT >= 29
                 ? Manifest.permission.ACCESS_BACKGROUND_LOCATION
@@ -21,7 +24,7 @@ public class Inicio extends BroadcastReceiver {
             return;
         }
         try {
-            c.startForegroundService(new Intent(c, Servico.class));
+            c.startForegroundService(new Intent(c, Servico.class).setAction(a));
         } catch (RuntimeException e) {
             Servico.prefs(c).edit().putString("status", "Abra o app para voltar a gravar.").apply();
         }

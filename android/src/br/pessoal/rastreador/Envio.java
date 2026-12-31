@@ -37,8 +37,32 @@ public final class Envio {
         return j.append('}').toString();
     }
 
-    /** Retorna null se o servidor confirmou o recebimento; senão, a descrição do erro. */
-    public static String enviar(String url, String usuario, String senha, String aparelho, String json) {
+    /** erro == null significa que o servidor confirmou; config é o modo pedido pelo painel. */
+    public static final class Resposta {
+        public final String erro;
+        public final String config;
+
+        Resposta(String erro, String config) {
+            this.erro = erro;
+            this.config = config;
+        }
+    }
+
+    private static Resposta falha(String erro) {
+        return new Resposta(erro, null);
+    }
+
+    /** "60,100" vira {segundos, metros} dentro dos limites; qualquer outra coisa vira null. */
+    public static int[] lerConfig(String s) {
+        if (s == null || !s.matches("\\d{1,4},\\d{1,4}")) return null;
+        String[] p = s.split(",");
+        int intervalo = Integer.parseInt(p[0]);
+        int distancia = Integer.parseInt(p[1]);
+        if (intervalo < 5 || intervalo > 3600 || distancia > 1000) return null;
+        return new int[] {intervalo, distancia};
+    }
+
+    public static Resposta enviar(String url, String usuario, String senha, String aparelho, String json) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -57,17 +81,17 @@ public final class Envio {
                 o.write(corpo);
             }
             int codigo = c.getResponseCode();
-            if (codigo == 401) return "usuário ou senha incorretos";
-            if (codigo != 200) return "servidor respondeu " + codigo;
+            if (codigo == 401) return falha("usuário ou senha incorretos");
+            if (codigo != 200) return falha("servidor respondeu " + codigo);
             // Exige "[]": uma página de login de Wi-Fi público também responde 200
             try (InputStream i = c.getInputStream()) {
                 byte[] b = new byte[2];
                 int n = i.read(b);
-                if (n == 2 && b[0] == '[' && b[1] == ']') return null;
-                return "resposta inesperada (confira o endereço)";
+                if (n == 2 && b[0] == '[' && b[1] == ']') return new Resposta(null, c.getHeaderField("X-Config"));
+                return falha("resposta inesperada (confira o endereço)");
             }
         } catch (IOException | RuntimeException e) {
-            return "sem conexão: " + e.getMessage();
+            return falha("sem conexão: " + e.getMessage());
         } finally {
             if (c != null) c.disconnect();
         }

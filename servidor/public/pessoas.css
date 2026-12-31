@@ -1,6 +1,0 @@
-body { font: 16px system-ui, sans-serif; max-width: 30rem; margin: 0 auto; padding: 16px; }
-label { display: block; margin: 8px 0; }
-input:not([type=checkbox]):not([type=hidden]) { display: block; width: 100%; box-sizing: border-box; padding: 8px; font: inherit; }
-button { padding: 8px 14px; margin: 4px 4px 4px 0; font: inherit; }
-.pessoa { border-top: 1px solid #ccc; padding: 12px 0; }
-.aviso { background: #fff3bf; padding: 8px 12px; }

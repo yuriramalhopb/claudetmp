@@ -22,7 +22,7 @@ function kmh(array $a, array $b): float
     return distancia_m($a, $b) / max(1, (int) $b['ts'] - (int) $a['ts']) * 3.6;
 }
 
-/** Transforma os pontos brutos (em ordem de tempo) em trechos, paradas e distância. */
+/** Transforma os pontos brutos (em ordem de tempo) em trechos, paradas, linha do tempo e totais. */
 function montar_rota(array $pontos): array
 {
     $bons = array_values(array_filter(
@@ -43,20 +43,45 @@ function montar_rota(array $pontos): array
 
     $trechos = [];
     $paradas = [];
+    $eventos = [];
     $trecho = [];
+    $percurso = null;   // deslocamento em andamento
     $metros = 0.0;
-    $ancora = null;   // último lugar onde houve movimento de verdade
-    $visto = 0;       // última vez que o aparelho foi visto
+    $cronometrados = 0.0; // metros percorridos com tempo conhecido
+    $movendo = 0;
+    $parado = 0;
+    $maxGps = null;
+    $maxCalculada = null;
+    $ancora = null;     // último lugar onde houve movimento de verdade
+    $visto = 0;         // última vez que o aparelho foi visto
 
-    $parada = function (array $em, int $ate) use (&$paradas): void {
-        if ($ate - (int) $em['ts'] >= PARADA_MINIMA_S) {
-            $paradas[] = ['lat' => (float) $em['lat'], 'lon' => (float) $em['lon'], 'de' => (int) $em['ts'], 'ate' => $ate];
+    $fechar = function () use (&$percurso, &$eventos): void {
+        if ($percurso !== null) {
+            $eventos[] = ['tipo' => 'percurso', 'de' => $percurso['de'], 'ate' => $percurso['ate'],
+                'km' => round($percurso['m'] / 1000, 2)];
+            $percurso = null;
         }
     };
-    $xy = fn (array $p) => [(float) $p['lat'], (float) $p['lon']];
+    $parada = function (array $em, int $ate) use (&$paradas, &$eventos, &$parado, $fechar): bool {
+        $de = (int) $em['ts'];
+        if ($ate - $de < PARADA_MINIMA_S) {
+            return false;
+        }
+        $fechar();
+        $p = ['lat' => (float) $em['lat'], 'lon' => (float) $em['lon'], 'de' => $de, 'ate' => $ate];
+        $paradas[] = $p;
+        $eventos[] = ['tipo' => 'parada'] + $p;
+        $parado += $ate - $de;
+        return true;
+    };
+    $xy = fn (array $p) => [(float) $p['lat'], (float) $p['lon'], (int) $p['ts']];
 
     foreach ($limpos as $p) {
         $ts = (int) $p['ts'];
+        $vel = $p['velocidade'] === null ? null : (float) $p['velocidade'];
+        if ($vel !== null && $vel >= 0 && $vel <= VELOCIDADE_MAXIMA_KMH) {
+            $maxGps = max($maxGps ?? 0.0, $vel);
+        }
         if ($ancora === null) {
             $ancora = $p;
             $trecho = [$xy($p)];
@@ -66,12 +91,25 @@ function montar_rota(array $pontos): array
         $d = distancia_m($ancora, $p);
         if ($ts - $visto > LACUNA_S && $d > LACUNA_M) {
             $parada($ancora, $visto);
+            $fechar();
+            $eventos[] = ['tipo' => 'sem_sinal', 'de' => $visto, 'ate' => $ts];
             $trechos[] = $trecho;
             $trecho = [$xy($p)];
             $ancora = $p;
         } elseif ($d > max(MOVIMENTO_MINIMO_M, (float) $p['precisao_m'])) {
-            $parada($ancora, $ts);
+            $dt = $ts - (int) $ancora['ts'];
+            $parou = $parada($ancora, $ts);
+            $percurso ??= ['de' => $parou ? $ts : (int) $ancora['ts'], 'ate' => $ts, 'm' => 0.0];
+            $percurso['ate'] = $ts;
+            $percurso['m'] += $d;
             $metros += $d;
+            if (!$parou && $dt > 0) {
+                $movendo += $dt;
+                $cronometrados += $d;
+                if ($dt >= 10) {
+                    $maxCalculada = max($maxCalculada ?? 0.0, min($d / $dt * 3.6, VELOCIDADE_MAXIMA_KMH));
+                }
+            }
             $trecho[] = $xy($p);
             $ancora = $p;
         }
@@ -79,15 +117,22 @@ function montar_rota(array $pontos): array
     }
     if ($ancora !== null) {
         $parada($ancora, $visto);
+        $fechar();
         $trechos[] = $trecho;
     }
 
     $ultimo = $limpos ? $limpos[count($limpos) - 1] : null;
+    $max = $maxGps ?? $maxCalculada;
 
     return [
         'trechos' => $trechos,
         'paradas' => $paradas,
+        'eventos' => $eventos,
         'km' => round($metros / 1000, 2),
+        'movimento_s' => $movendo,
+        'parado_s' => $parado,
+        'vel_max' => $max === null ? null : (int) round($max),
+        'vel_media' => $movendo > 0 ? (int) round($cronometrados / $movendo * 3.6) : null,
         'pontos' => count($pontos),
         'ignorados' => count($pontos) - count($limpos),
         'inicio' => $limpos ? (int) $limpos[0]['ts'] : null,

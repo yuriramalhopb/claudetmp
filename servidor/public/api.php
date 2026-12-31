@@ -9,6 +9,31 @@ $fuso = config()['fuso'];
 $dia = (string) ($_GET['dia'] ?? (new DateTime('now', new DateTimeZone($fuso)))->format('Y-m-d'));
 $limites = limites_do_dia($dia, $fuso) ?? erro(400, 'Data inválida.');
 
+function responder(array $dados): never
+{
+    header('Content-Type: application/json');
+    echo json_encode($dados);
+    exit;
+}
+
+$ver = (string) ($_GET['ver'] ?? '');
+
+// Lista com a última posição: o administrador vê todos; os demais, só a si mesmos
+if ($ver === 'pessoas') {
+    if ($eu['admin']) {
+        $nomes = pessoas();
+    } else {
+        $q = banco()->prepare('SELECT nome FROM usuarios WHERE login = ?');
+        $q->execute([$eu['login']]);
+        $nomes = [$eu['login'] => (string) $q->fetchColumn()];
+    }
+    $lista = [];
+    foreach ($nomes as $login => $nome) {
+        $lista[] = ['login' => (string) $login, 'nome' => $nome, 'ultimo' => ultimo_ponto((string) $login)];
+    }
+    responder(['agora' => time(), 'fuso' => $fuso, 'admin' => $eu['admin'], 'pessoas' => $lista]);
+}
+
 // Só o administrador escolhe a pessoa; os demais recebem sempre a própria rota
 if ($eu['admin']) {
     $pessoas = pessoas();
@@ -24,6 +49,19 @@ $lista = [];
 foreach ($pessoas as $login => $nome) {
     $lista[] = ['login' => (string) $login, 'nome' => $nome];
 }
+
+// Quilômetros dos 7 dias que terminam no dia escolhido
+if ($ver === 'semana') {
+    $d = new DateTimeImmutable($dia, new DateTimeZone($fuso));
+    $dias = [];
+    for ($i = 6; $i >= 0; $i--) {
+        $outro = $d->modify("-$i day")->format('Y-m-d');
+        [$de, $ate] = limites_do_dia($outro, $fuso);
+        $dias[] = ['dia' => $outro, 'km' => montar_rota(pontos_do_dia($de, $ate, $disp))['km']];
+    }
+    responder(['dispositivo' => $disp, 'dias' => $dias]);
+}
+
 $rota = montar_rota(pontos_do_dia($limites[0], $limites[1], $disp));
 
 if (($_GET['formato'] ?? '') === 'gpx') {
@@ -33,8 +71,8 @@ if (($_GET['formato'] ?? '') === 'gpx') {
     echo '<gpx version="1.1" creator="rastreador" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' . $dia . "</name>\n";
     foreach ($rota['trechos'] as $trecho) {
         echo "<trkseg>\n";
-        foreach ($trecho as [$lat, $lon]) {
-            echo "<trkpt lat=\"$lat\" lon=\"$lon\"/>\n";
+        foreach ($trecho as [$lat, $lon, $ts]) {
+            echo "<trkpt lat=\"$lat\" lon=\"$lon\"><time>" . gmdate('Y-m-d\TH:i:s\Z', $ts) . "</time></trkpt>\n";
         }
         echo "</trkseg>\n";
     }
@@ -42,5 +80,4 @@ if (($_GET['formato'] ?? '') === 'gpx') {
     exit;
 }
 
-header('Content-Type: application/json');
-echo json_encode($rota + ['dia' => $dia, 'fuso' => $fuso, 'dispositivo' => $disp, 'pessoas' => $lista]);
+responder($rota + ['dia' => $dia, 'fuso' => $fuso, 'dispositivo' => $disp, 'pessoas' => $lista]);

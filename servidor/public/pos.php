@@ -24,5 +24,13 @@ if ($ponto !== null) {
     }
 }
 
+// O app lê o modo escolhido no painel neste cabeçalho (o corpo continua compatível com o OwnTracks)
+try {
+    $modo = MODOS[modo_de($eu['login'])];
+    header('X-Config: ' . ($modo === null ? 'app' : implode(',', $modo)));
+} catch (PDOException $e) {
+    error_log('rastreador: ' . $e->getMessage()); // o ponto já foi gravado; segue sem o ajuste
+}
+
 header('Content-Type: application/json');
 echo '[]';

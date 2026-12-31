@@ -46,6 +46,20 @@ function pedir(string $caminho, ?string $corpo = null, ?string $auth = null, str
 }
 
 $falhas = 0;
+function cabecalho_config(string $corpo, string $auth): string
+{
+    global $porta;
+    $c = stream_context_create(['http' => ['method' => 'POST', 'content' => $corpo, 'ignore_errors' => true,
+        'header' => ['Content-Type: application/json', 'Authorization: Basic ' . base64_encode($auth)]]]);
+    file_get_contents("http://127.0.0.1:$porta/pos.php", false, $c);
+    foreach ($http_response_header as $h) {
+        if (stripos($h, 'X-Config:') === 0) {
+            return trim(substr($h, 9));
+        }
+    }
+    return '';
+}
+
 function conferir(string $nome, bool $ok): void
 {
     global $falhas;
@@ -98,6 +112,13 @@ conferir('data inválida', pedir('api.php?dia=2025-13-40')[0] === 400);
 conferir('GPX válido', $cod === 200 && simplexml_load_string($gpx) !== false && substr_count($gpx, '<trkseg>') === 2);
 conferir('painel abre', pedir('index.php')[0] === 200);
 
+conferir('tempo parado de 10 min', $r['parado_s'] >= 600);
+conferir('velocidade calculada', $r['vel_media'] > 0 && $r['vel_max'] > 0 && $r['vel_max'] <= 300);
+$tipos = array_column($r['eventos'], 'tipo');
+conferir('linha do tempo: ' . implode(',', $tipos), $tipos === ['parada', 'percurso', 'sem_sinal', 'percurso']);
+$semana = json_decode(pedir('api.php?dia=2025-03-11&ver=semana')[1], true)['dias'];
+conferir('7 dias com o km do dia 10', count($semana) === 7 && $semana[5]['dia'] === '2025-03-10' && $semana[5]['km'] === $r['km']);
+
 // --- Várias pessoas ---
 preg_match('/name="codigo" value="([a-f0-9]{64})"/', pedir('usuarios.php')[1], $m);
 $codigo = $m[1] ?? '';
@@ -117,6 +138,16 @@ $vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria')[1], true);
 conferir('admin seleciona a pessoa', $vista['pontos'] === 1 && count($vista['pessoas']) === 2);
 conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10')[1], true)['pontos'] === 10);
 conferir('pessoa não acessa o cadastro', pedir('usuarios.php', null, $maria)[0] === 403);
+$todos = json_decode(pedir('api.php?ver=pessoas')[1], true);
+conferir('admin vê a lista com a última posição', count($todos['pessoas']) === 2 && $todos['pessoas'][1]['ultimo']['lat'] === -22.9);
+$so = json_decode(pedir('api.php?ver=pessoas', null, $maria)[1], true);
+conferir('pessoa só aparece para si mesma', count($so['pessoas']) === 1 && $so['pessoas'][0]['login'] === 'maria' && !$so['admin']);
+conferir('sem ajuste, o app usa o próprio', cabecalho_config($ponto(125, -22.90, -43.20), $maria) === 'app');
+$form(['codigo' => $codigo, 'acao' => 'modo', 'login' => 'maria', 'modo' => 'economico']);
+conferir('modo do painel chega ao celular', cabecalho_config($ponto(126, -22.90, -43.20), $maria) === '60,100');
+conferir('modo de um não afeta o outro', cabecalho_config($ponto(0, -23.55, -46.63), "eu:$senha") === 'app');
+$form(['codigo' => $codigo, 'acao' => 'modo', 'login' => 'maria', 'modo' => 'inventado']);
+conferir('modo inválido é ignorado', cabecalho_config($ponto(127, -22.90, -43.20), $maria) === '60,100');
 $form(['codigo' => $codigo, 'acao' => 'bloquear', 'login' => 'maria']);
 conferir('bloqueada não entra', pedir('pos.php', $ponto(130, -22.90, -43.20), $maria)[0] === 401);
 $form(['codigo' => $codigo, 'acao' => 'liberar', 'login' => 'maria']);

@@ -16,6 +16,11 @@ Para MySQL, troque as linhas `dsn`, `db_user` e `db_pass` no `config.php`; a tab
 
 Se não usar Apache (o `.htaccess` não vale no Nginx), aponte o site **somente** para `public/`.
 
+## O painel
+
+Lista das pessoas com a última posição e bateria (visão do administrador), indicadores do dia, gráfico dos últimos 7 dias,
+linha do tempo de paradas e deslocamentos, repetição do trajeto no mapa, tema claro/escuro e exportação em GPX.
+
 ## Várias pessoas
 
 O login do `config.php` é o **administrador**. Ele abre o mapa, toca em **Pessoas** e cadastra cada um com usuário e senha.
@@ -33,10 +38,15 @@ Avise cada pessoa de que o administrador vê a rota dela e peça o consentimento
 
 O botão **Ver mapa** abre a rota do dia dentro do app (precisa do servidor no ar e de internet).
 
-**Frequência:** um ponto no mínimo a cada 15 segundos, e só depois de 20 metros de movimento; parado, não envia.
+**Frequência:** um ponto no mínimo a cada 15 segundos, depois de 20 metros de movimento; parado, só o sinal periódico.
 Os dois valores podem ser mudados no app. Com distância 0, envia também parado, gastando mais bateria.
 
-Uma notificação fica fixa enquanto grava. Sem internet, os pontos ficam numa fila no celular e são enviados depois.
+Uma notificação fica fixa enquanto grava e mostra o último envio. Sem internet, os pontos ficam numa fila no celular
+e são enviados assim que a conexão volta. Parado, o app manda um sinal a cada 5 a 10 minutos, e o mesmo alarme religa
+a gravação se o Android a encerrar (para isso faça os passos 3 e 4).
+
+Na página **Pessoas**, o administrador pode escolher o modo de cada celular (econômico, normal ou detalhado).
+O app aplica no próximo envio e mostra na tela que o modo foi definido pelo administrador.
 Para mudar o endereço ou a senha, toque em **Parar gravação** primeiro.
 
 ## Como a rota é calculada

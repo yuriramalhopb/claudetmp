@@ -121,7 +121,10 @@ public class Tela extends Activity {
         for (EditText e : new EditText[] {url, usuario, senha, intervalo, distancia}) e.setEnabled(!ativo);
         status.setText((ativo ? "GRAVANDO" : "Parado")
                 + "\nPontos aguardando envio: " + Fila.de(this).tamanho()
-                + "\n" + p.getString("status", ""));
+                + "\n" + p.getString("status", "")
+                + (Envio.lerConfig(p.getString("remoto", "")) == null ? ""
+                        : "\nModo definido pelo administrador: a cada " + Servico.intervalo(this) + " s e "
+                                + Servico.distancia(this) + " m"));
     }
 
     private boolean temLocalizacao() {
@@ -133,6 +136,7 @@ public class Tela extends Activity {
         if (p.getBoolean("ativo", false)) {
             p.edit().putBoolean("ativo", false).apply();
             stopService(new Intent(this, Servico.class));
+            Servico.cancelarVigia(this);
             mostrar();
             return;
         }
@@ -147,7 +151,7 @@ public class Tela extends Activity {
                 .putString("senha", senha.getText().toString())
                 .putInt("intervalo", numero(intervalo, 15, 5, 3600))
                 .putInt("distancia", numero(distancia, 20, 0, 1000))
-                .putString("status", "").apply();
+                .putString("status", "").remove("remoto").apply();
         if (temLocalizacao()) {
             comecar();
             return;
