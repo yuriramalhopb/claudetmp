@@ -8,7 +8,7 @@ Grava a rota diária de celulares Android em um banco de dados e mostra no mapa.
 ## 1. Servidor (hospedagem com PHP e HTTPS)
 
 1. Envie o **conteúdo** de `servidor/` para a hospedagem. Ideal: um subdomínio apontando para a pasta `public/`.
-2. Copie `config.example.php` para `config.php` e defina uma **senha com 16 caracteres ou mais**.
+2. Copie `config.example.php` para `config.php` e defina uma **senha com 8 caracteres ou mais**.
 3. Deixe a pasta `data/` com permissão de escrita (o banco SQLite é criado sozinho).
 4. Abra `https://seu-endereco/` no navegador — cai na tela de **Entrar**, digite `eu` e a senha.
    (Se não cair nessa tela sozinho, abra `https://seu-endereco/login.php` direto; depende do Apache

@@ -57,8 +57,8 @@ function credenciais_da_requisicao(): array
 function validar_credenciais(?string $usuario, ?string $senha): ?array
 {
     $c = config();
-    if (strlen((string) $c['senha']) < 16) {
-        erro(500, 'Defina em config.php uma senha com 16 caracteres ou mais.');
+    if (strlen((string) $c['senha']) < 8) {
+        erro(500, 'Defina em config.php uma senha com 8 caracteres ou mais.');
     }
     $login = strtolower((string) $usuario);
     if ($login === strtolower((string) $c['usuario'])) {
