@@ -63,8 +63,10 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
       <details><summary>Ver em tabela</summary><table id="tabela"></table></details>
     </section>
     <section>
-      <h2>Linha do tempo</h2>
-      <ol id="linha"></ol>
+      <details>
+        <summary><h2>Linha do tempo</h2></summary>
+        <ol id="linha"></ol>
+      </details>
     </section>
     <p><a class="botao leve" id="gpx" href="api.php?formato=gpx">Baixar GPX</a></p>
 

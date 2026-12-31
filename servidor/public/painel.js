@@ -218,6 +218,8 @@ async function carregarViagens() {
         el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
         el('small', {}, andamento ? `Começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${hora(v.fim)}`)));
     const link = new URL(v.url, location.href).href;
+    const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
+    li.append(abrir);
     const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
     copiar.addEventListener('click', async () => {
       try {
