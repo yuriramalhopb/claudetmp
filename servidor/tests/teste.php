@@ -320,6 +320,14 @@ conferir('maria não excluiu a viagem do admin', pedir_viagens(['acao' => 'exclu
 pedir_viagens(['acao' => 'excluir', 'id' => $ret['id']], null);
 conferir('depois de excluir, o link para de funcionar', pedir('viagem.php?t=' . $ret['token'])[0] === 404);
 
+// Excluir a pessoa em "Pessoas" também precisa apagar as viagens dela — senão o link
+// público continua ativo e ninguém mais consegue gerenciá-lo
+pedir_viagens(['acao' => 'comecar', 'nome' => 'Trilha da Maria'], $mariaDeNovo);
+$viagemDaMaria = json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)['viagens'][0];
+$form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria', 'confirmo' => '1']);
+conferir('excluir a pessoa também apaga as viagens dela',
+    pedir('viagem.php?t=' . explode('=', $viagemDaMaria['url'])[1])[0] === 404);
+
 conferir('sair derruba a sessão', pedir('sair.php', null, $admin)[0] === 302);
 conferir('depois de sair, a mesma sessão não funciona mais', pedir('index.php', null, $admin)[0] === 302);
 

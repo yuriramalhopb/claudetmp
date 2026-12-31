@@ -73,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             banco()->prepare('DELETE FROM posicoes WHERE dispositivo = ?')->execute([$login]);
             banco()->prepare('DELETE FROM ajustes WHERE login = ?')->execute([$login]);
+            banco()->prepare('DELETE FROM viagens WHERE dispositivo = ?')->execute([$login]);
             banco()->prepare('DELETE FROM usuarios WHERE login = ?')->execute([$login]);
             $aviso = "Excluído, com todas as rotas: $login";
         }
