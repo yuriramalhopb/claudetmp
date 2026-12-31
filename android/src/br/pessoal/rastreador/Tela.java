@@ -91,7 +91,7 @@ public class Tela extends Activity {
         v.setOrientation(LinearLayout.VERTICAL);
         int m = (int) (16 * getResources().getDisplayMetrics().density);
         v.setPadding(m, m, m, m);
-        url = campo(v, "Endereço do servidor", p.getString("url", ""),
+        url = campo(v, "Endereço do servidor", p.getString("url", Padrao.URL),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         usuario = campo(v, "Usuário", p.getString("usuario", "eu"),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
