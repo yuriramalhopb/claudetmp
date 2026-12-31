@@ -4,7 +4,7 @@ declare(strict_types=1);
 const PRECISAO_MAXIMA_M = 100;  // ignora pontos com erro maior que isso
 const MOVIMENTO_MINIMO_M = 30;  // abaixo disso é "tremida" do GPS
 const VELOCIDADE_MAXIMA_KMH = 300;
-const PARADA_MINIMA_S = 300;
+const PARADA_MINIMA_S = 60;
 const LACUNA_S = 600;           // sem sinal por mais que isso...
 const LACUNA_M = 1000;          // ...e reaparecendo longe: não liga os pontos
 
@@ -98,7 +98,10 @@ function montar_rota(array $pontos): array
             $ancora = $p;
         } elseif ($d > max(MOVIMENTO_MINIMO_M, (float) $p['precisao_m'])) {
             $dt = $ts - (int) $ancora['ts'];
-            $parou = $parada($ancora, $ts);
+            // Só é parada se algum ponto chegou enquanto o aparelho ainda estava perto do ancoradouro
+            // (visto != ts do ancoradouro). Senão, é apenas o intervalo normal entre dois pontos em
+            // movimento contínuo — sem isso, qualquer viagem mais lenta que o limite viraria "parada".
+            $parou = $visto !== (int) $ancora['ts'] && $parada($ancora, $ts);
             $percurso ??= ['de' => $parou ? $ts : (int) $ancora['ts'], 'ate' => $ts, 'm' => 0.0];
             $percurso['ate'] = $ts;
             $percurso['m'] += $d;

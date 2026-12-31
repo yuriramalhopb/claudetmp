@@ -119,6 +119,26 @@ conferir('linha do tempo: ' . implode(',', $tipos), $tipos === ['parada', 'percu
 $semana = json_decode(pedir('api.php?dia=2025-03-11&ver=semana')[1], true)['dias'];
 conferir('7 dias com o km do dia 10', count($semana) === 7 && $semana[5]['dia'] === '2025-03-10' && $semana[5]['km'] === $r['km']);
 
+// --- Limite de parada em 1 minuto, sem falso positivo em viagem contínua ---
+$b2 = (new DateTime('2025-03-20 08:00', new DateTimeZone('America/Sao_Paulo')))->getTimestamp();
+$ponto2 = fn (int $s, float $lat, float $lon) => json_encode(
+    ['_type' => 'location', 'lat' => $lat, 'lon' => $lon, 'tst' => $b2 + $s, 'acc' => 10, 'batt' => 80]
+);
+foreach ([
+    $ponto2(0, -23.0000, -46.0000),    // chega
+    $ponto2(20, -23.0000, -46.00002),  // tremida, mesmo lugar
+    $ponto2(70, -23.0010, -46.0000),   // só então se move: 70 s parado antes (> 1 min)
+    $ponto2(130, -23.0020, -46.0000),  // daqui em diante, viagem contínua a cada 60 s
+    $ponto2(190, -23.0030, -46.0000),
+    $ponto2(250, -23.0040, -46.0000),
+] as $corpo) {
+    pedir('pos.php', $corpo);
+}
+$r2 = json_decode(pedir('api.php?dia=2025-03-20')[1], true);
+conferir('parada de 70 s é registrada (limite de 1 min)',
+    count($r2['paradas']) === 1 && $r2['paradas'][0]['ate'] - $r2['paradas'][0]['de'] === 70);
+conferir('viagem contínua a cada 60 s não vira parada falsa', $r2['parado_s'] === 70);
+
 // --- Várias pessoas ---
 preg_match('/name="codigo" value="([a-f0-9]{64})"/', pedir('usuarios.php')[1], $m);
 $codigo = $m[1] ?? '';
