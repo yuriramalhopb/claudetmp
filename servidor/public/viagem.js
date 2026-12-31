@@ -39,11 +39,14 @@ async function carregar() {
     r = await resposta.json();
   } catch (e) {
     $('aviso').textContent = 'Não foi possível carregar (' + e.message + ').';
+    if (aoVivo) agendar(); // falha passageira não pode parar o acompanhamento
     return;
   }
+  aoVivo = r.andamento;
   if (!r.ultimo) {
-    $('aviso').textContent = 'Sem dados nesse período.';
+    $('aviso').textContent = aoVivo ? 'Aguardando os primeiros pontos…' : 'Sem dados nesse período.';
     mapa.setView([-15.8, -47.9], 4);
+    if (aoVivo) agendar();
     return;
   }
   $('aviso').textContent = `Das ${hora(r.inicio)} às ${hora(r.ultimo.ts)}`;
@@ -54,7 +57,7 @@ async function carregar() {
   $('n-max').textContent = r.vel_max === null ? '–' : r.vel_max + ' km/h';
 
   limpar();
-  const linhas = r.trechos.map(t => L.polyline(t.map(p => [p[0], p[1]]), { color: '#2a78d6', weight: 5, interactive: false }).addTo(camada));
+  r.trechos.forEach(t => L.polyline(t.map(p => [p[0], p[1]]), { color: '#2a78d6', weight: 5, interactive: false }).addTo(camada));
   r.paradas.forEach(p => L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#eb6834', fillOpacity: 1 })
     .bindPopup(conteudoPonto(`Parado das ${hora(p.de)} às ${hora(p.ate)}`, p.lat, p.lon)).addTo(camada));
   const primeiro = r.trechos[0]?.[0];
@@ -66,13 +69,17 @@ async function carregar() {
     .bindPopup(conteudoPonto((r.andamento ? 'Posição agora: ' : 'Última posição: ') + hora(r.ultimo.ts), r.ultimo.lat, r.ultimo.lon)).addTo(camada);
   // Enquadra de novo só na primeira vez — depois, se estiver ao vivo, não briga com o zoom de quem está olhando
   if (!primeiroCarregamento) {
-    mapa.fitBounds(L.featureGroup(linhas).getBounds(), { padding: [30, 30], maxZoom: 16 });
+    // Inclui a última posição: com um ponto só ainda não há linha para enquadrar
+    const cantos = r.trechos.flat().map(p => [p[0], p[1]]).concat([[r.ultimo.lat, r.ultimo.lon]]);
+    mapa.fitBounds(cantos, { padding: [30, 30], maxZoom: 16 });
   }
   primeiroCarregamento = true;
-  if (r.andamento) {
-    clearTimeout(atualizacao);
-    atualizacao = setTimeout(carregar, 15000); // viagem ao vivo: atualiza a cada 15 s
-  }
+  if (aoVivo) agendar();
+}
+
+function agendar() {
+  clearTimeout(atualizacao);
+  atualizacao = setTimeout(carregar, 15000); // viagem ao vivo: atualiza a cada 15 s
 }
 
 function limpar() {
@@ -81,4 +88,5 @@ function limpar() {
 
 let primeiroCarregamento = false;
 let atualizacao = null;
+let aoVivo = false;
 carregar();
