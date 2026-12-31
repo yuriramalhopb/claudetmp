@@ -1,6 +1,6 @@
 # Meu Rastreador (branch temporário)
 
-Grava a rota diária do **seu próprio** celular Android em um banco de dados e mostra no mapa.
+Grava a rota diária de celulares Android em um banco de dados e mostra no mapa.
 
 - `android/` — o app (APK pronto em `android/saida/meu-rastreador.apk`)
 - `servidor/` — recebe os pontos e mostra o mapa (PHP 8.1+, SQLite ou MySQL)
@@ -15,6 +15,14 @@ Grava a rota diária do **seu próprio** celular Android em um banco de dados e 
 Para MySQL, troque as linhas `dsn`, `db_user` e `db_pass` no `config.php`; a tabela é criada sozinha.
 
 Se não usar Apache (o `.htaccess` não vale no Nginx), aponte o site **somente** para `public/`.
+
+## Várias pessoas
+
+O login do `config.php` é o **administrador**. Ele abre o mapa, toca em **Pessoas** e cadastra cada um com usuário e senha.
+No mapa, o administrador escolhe de quem quer ver a rota; cada pessoa vê somente a própria.
+Todos instalam o mesmo APK e entram com o seu usuário (um usuário por celular).
+
+Avise cada pessoa de que o administrador vê a rota dela e peça o consentimento antes de cadastrar.
 
 ## 2. Celular
 
@@ -45,4 +53,4 @@ php servidor/tests/teste.php   # servidor, de ponta a ponta
 
 O APK foi compilado e o código de envio testado no computador, mas **o app ainda não rodou em um celular ou emulador**.
 
-Localização é dado pessoal sensível (LGPD): instale apenas no seu aparelho, ou com o consentimento de quem usa.
+Localização é dado pessoal sensível (LGPD): instale apenas com o conhecimento e o consentimento de quem usa o aparelho.

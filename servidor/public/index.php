@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../src/app.php';
 
-autenticar();
+$eu = autenticar();
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; frame-ancestors 'none'");
 $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d');
 ?>
@@ -18,8 +18,11 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <body>
 <header>
   <input type="date" id="dia" value="<?= $hoje ?>" data-hoje="<?= $hoje ?>">
-  <select id="disp" hidden></select>
+  <select id="disp" aria-label="Pessoa" hidden></select>
   <a id="gpx" href="api.php?formato=gpx">Baixar GPX</a>
+<?php if ($eu['admin']): ?>
+  <a href="usuarios.php">Pessoas</a>
+<?php endif ?>
   <p id="resumo" role="status">Carregando…</p>
 </header>
 <main id="mapa"></main>

@@ -19,11 +19,14 @@ async function carregar() {
     return;
   }
   // Se o usuário trocou o dia enquanto carregava, descarta a resposta antiga
-  if (r.dia !== $('dia').value) return;
+  if (r.dia !== $('dia').value || ($('disp').value && r.dispositivo !== $('disp').value)) return;
 
-  if (r.dispositivos.length > 1) {
+  // Só o administrador recebe a lista; recria apenas se mudou, para não fechar o menu aberto
+  const lista = JSON.stringify(r.pessoas);
+  if (r.pessoas.length > 1 && $('disp').dataset.lista !== lista) {
+    $('disp').dataset.lista = lista;
     $('disp').hidden = false;
-    $('disp').replaceChildren(...r.dispositivos.map(d => new Option(d, d, false, d === r.dispositivo)));
+    $('disp').replaceChildren(...r.pessoas.map(x => new Option(x.nome, x.login, false, x.login === r.dispositivo)));
   }
   $('gpx').href = 'api.php?' + new URLSearchParams({ dia: r.dia, disp: r.dispositivo, formato: 'gpx' });
 

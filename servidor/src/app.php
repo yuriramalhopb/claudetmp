@@ -22,8 +22,11 @@ function erro(int $codigo, string $mensagem): never
     exit;
 }
 
-/** Exige HTTPS e usuário/senha (HTTP Basic, que o OwnTracks e o navegador falam). */
-function autenticar(): void
+/**
+ * Exige HTTPS e usuário/senha (HTTP Basic, que o app e o navegador falam).
+ * O administrador vem do config.php; as outras pessoas, da tabela usuarios.
+ */
+function autenticar(): array
 {
     $c = config();
     header('Cache-Control: no-store');
@@ -47,15 +50,41 @@ function autenticar(): void
         [$usuario, $senha] = array_pad(explode(':', (string) base64_decode(substr($cru, 6)), 2), 2, '');
     }
 
-    $ok = hash_equals((string) $c['usuario'], (string) $usuario)
-        & hash_equals((string) $c['senha'], (string) $senha);
-    if (!$ok) {
+    $login = strtolower((string) $usuario);
+    $eu = null;
+    if ($login === strtolower((string) $c['usuario'])) {
+        if (hash_equals((string) $c['senha'], (string) $senha)) {
+            $eu = ['login' => $login, 'admin' => true];
+        }
+    } elseif ($usuario !== null) {
+        try {
+            $q = banco()->prepare('SELECT senha_hash FROM usuarios WHERE login = ? AND ativo = 1');
+            $q->execute([$login]);
+            $hash = $q->fetchColumn();
+        } catch (PDOException $e) {
+            error_log('rastreador: ' . $e->getMessage());
+            erro(500, 'Falha no banco.');
+        }
+        if (is_string($hash) && password_verify((string) $senha, $hash)) {
+            $eu = ['login' => $login, 'admin' => false];
+        }
+    }
+    if ($eu === null) {
         if ($usuario !== null) {
             sleep(1); // atrasa tentativas de adivinhação
         }
         header('WWW-Authenticate: Basic realm="Rastreador", charset="UTF-8"');
         erro(401, 'Não autorizado.');
     }
+    return $eu;
+}
+
+/** Todas as pessoas, com o administrador primeiro: login => nome. */
+function pessoas(): array
+{
+    $admin = strtolower((string) config()['usuario']);
+    return [$admin => $admin . ' (administrador)']
+        + banco()->query('SELECT login, nome FROM usuarios ORDER BY nome')->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
 function banco(): PDO
@@ -81,6 +110,13 @@ function banco(): PDO
             bateria     INTEGER NULL,
             PRIMARY KEY (dispositivo, ts)
         )');
+        // Em posicoes, a coluna dispositivo guarda o login de quem enviou o ponto
+        $pdo->exec('CREATE TABLE IF NOT EXISTS usuarios (
+            login      VARCHAR(32) NOT NULL PRIMARY KEY,
+            nome       VARCHAR(80) NOT NULL,
+            senha_hash VARCHAR(255) NOT NULL,
+            ativo      INTEGER NOT NULL DEFAULT 1
+        )');
     }
     return $pdo;
 }
@@ -96,7 +132,7 @@ function gravar(array $p): void
 }
 
 /** Converte a mensagem do OwnTracks em linha do banco, ou null se não for um ponto válido. */
-function interpretar(mixed $m, string $dispositivo): ?array
+function interpretar(mixed $m, string $login): ?array
 {
     if (!is_array($m) || ($m['_type'] ?? '') !== 'location') {
         return null;
@@ -114,10 +150,9 @@ function interpretar(mixed $m, string $dispositivo): ?array
     }
     $num = static fn (string $k): ?float => isset($m[$k]) && is_numeric($m[$k]) ? (float) $m[$k] : null;
     $bat = $num('batt');
-    $dispositivo = substr((string) preg_replace('/[^A-Za-z0-9_.-]/', '', $dispositivo), 0, 64);
 
     return [
-        'dispositivo' => $dispositivo !== '' ? $dispositivo : 'celular',
+        'dispositivo' => $login,
         'ts' => $ts,
         'lat' => $lat,
         'lon' => $lon,
@@ -142,10 +177,4 @@ function pontos_do_dia(int $inicio, int $fim, ?string $dispositivo): array
     $q = banco()->prepare('SELECT * FROM posicoes WHERE dispositivo = ? AND ts >= ? AND ts < ? ORDER BY ts');
     $q->execute([$dispositivo, $inicio, $fim]);
     return $q->fetchAll();
-}
-
-function dispositivos(): array
-{
-    return banco()->query('SELECT dispositivo FROM posicoes GROUP BY dispositivo ORDER BY MAX(ts) DESC')
-        ->fetchAll(PDO::FETCH_COLUMN);
 }

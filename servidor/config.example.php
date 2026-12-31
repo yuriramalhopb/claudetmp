@@ -1,7 +1,7 @@
 <?php
 // Copie este arquivo para config.php e ajuste.
 return [
-    // Login usado no app OwnTracks e no navegador
+    // Login do ADMINISTRADOR. As outras pessoas são cadastradas na página "Pessoas".
     'usuario' => 'eu',
     'senha'   => '', // obrigatória: 16 caracteres ou mais
 

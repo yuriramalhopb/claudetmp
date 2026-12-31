@@ -30,11 +30,11 @@ for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $porta); $i++) {
     usleep(100000);
 }
 
-function pedir(string $caminho, ?string $corpo = null, ?string $auth = null): array
+function pedir(string $caminho, ?string $corpo = null, ?string $auth = null, string $tipo = 'application/json'): array
 {
     global $porta, $senha;
     $auth ??= "eu:$senha";
-    $cab = ['X-Limit-D: teste', 'Content-Type: application/json'];
+    $cab = ['X-Limit-D: outro-nome', "Content-Type: $tipo"];
     if ($auth !== '') {
         $cab[] = 'Authorization: Basic ' . base64_encode($auth);
     }
@@ -97,6 +97,36 @@ conferir('data inválida', pedir('api.php?dia=2025-13-40')[0] === 400);
 [$cod, $gpx] = pedir('api.php?dia=2025-03-10&formato=gpx');
 conferir('GPX válido', $cod === 200 && simplexml_load_string($gpx) !== false && substr_count($gpx, '<trkseg>') === 2);
 conferir('painel abre', pedir('index.php')[0] === 200);
+
+// --- Várias pessoas ---
+preg_match('/name="codigo" value="([a-f0-9]{64})"/', pedir('usuarios.php')[1], $m);
+$codigo = $m[1] ?? '';
+$form = fn (array $campos, ?string $auth = null) => pedir('usuarios.php', http_build_query($campos), $auth, 'application/x-www-form-urlencoded');
+$maria = 'maria:senha-da-maria-123';
+$nova = ['codigo' => $codigo, 'acao' => 'criar', 'login' => 'Maria', 'nome' => 'Maria <b>', 'senha' => 'senha-da-maria-123'];
+conferir('formulário forjado (sem código) é recusado', $form(['codigo' => 'x'] + $nova)[0] === 403);
+conferir('senha curta é recusada', str_contains($form(['senha' => 'curta'] + $nova)[1], '12 caracteres'));
+$pagina = $form($nova)[1];
+conferir('admin cadastra', str_contains($pagina, 'Cadastrado: maria'));
+conferir('nome é escapado', str_contains($pagina, 'Maria &lt;b&gt;') && !str_contains($pagina, 'Maria <b>'));
+conferir('não repete usuário', str_contains($form($nova)[1], 'já existe'));
+conferir('pessoa envia ponto', pedir('pos.php', $ponto(120, -22.90, -43.20), $maria) === [200, '[]']);
+$dela = json_decode(pedir('api.php?dia=2025-03-10&disp=eu', null, $maria)[1], true);
+conferir('pessoa só vê a própria rota', $dela['dispositivo'] === 'maria' && $dela['pontos'] === 1 && $dela['pessoas'] === []);
+$vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria')[1], true);
+conferir('admin seleciona a pessoa', $vista['pontos'] === 1 && count($vista['pessoas']) === 2);
+conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10')[1], true)['pontos'] === 10);
+conferir('pessoa não acessa o cadastro', pedir('usuarios.php', null, $maria)[0] === 403);
+$form(['codigo' => $codigo, 'acao' => 'bloquear', 'login' => 'maria']);
+conferir('bloqueada não entra', pedir('pos.php', $ponto(130, -22.90, -43.20), $maria)[0] === 401);
+$form(['codigo' => $codigo, 'acao' => 'liberar', 'login' => 'maria']);
+conferir('liberada volta a entrar', pedir('index.php', null, $maria)[0] === 200);
+$form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria']);
+conferir('excluir exige confirmação', pedir('index.php', null, $maria)[0] === 200);
+$form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria', 'confirmo' => '1']);
+conferir('excluída não entra', pedir('index.php', null, $maria)[0] === 401);
+$form($nova);
+conferir('rotas foram apagadas junto', json_decode(pedir('api.php?dia=2025-03-10&disp=maria')[1], true)['pontos'] === 0);
 
 echo $falhas ? "\n$falhas falha(s)\n" : "\nTudo certo.\n";
 exit($falhas ? 1 : 0);
