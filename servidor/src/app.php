@@ -338,7 +338,8 @@ function fim_efetivo(array $viagem): int
 
 function viagens_de(string $login): array
 {
-    $q = banco()->prepare('SELECT id, inicio, fim, nome, token, criado_em FROM viagens WHERE dispositivo = ? ORDER BY criado_em DESC');
+    // id desempata quando duas viagens nascem no mesmo segundo (criado_em sozinho não garante a ordem)
+    $q = banco()->prepare('SELECT id, inicio, fim, nome, token, criado_em FROM viagens WHERE dispositivo = ? ORDER BY criado_em DESC, id DESC');
     $q->execute([$login]);
     return $q->fetchAll();
 }

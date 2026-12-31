@@ -232,7 +232,7 @@ async function carregarViagens() {
     });
     li.append(copiar);
     if (andamento) {
-      const encerrar = el('button', { class: 'botao perigo', type: 'button' }, 'Encerrar');
+      const encerrar = el('button', { class: 'botao leve', type: 'button' }, 'Encerrar');
       encerrar.addEventListener('click', async () => {
         if (!confirm('Encerrar esta viagem agora?')) return;
         await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
@@ -240,16 +240,18 @@ async function carregarViagens() {
         carregarViagens();
       });
       li.append(encerrar);
-    } else {
-      const remover = el('button', { class: 'botao perigo', type: 'button' }, 'Remover');
-      remover.addEventListener('click', async () => {
-        if (!confirm('Remover este link? Quem já tiver aberto não vê mais nada.')) return;
-        await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
-          body: new URLSearchParams({ acao: 'excluir', id: v.id, disp: selecionado }) });
-        carregarViagens();
-      });
-      li.append(remover);
     }
+    const remover = el('button', { class: 'botao perigo', type: 'button' }, 'Remover');
+    remover.addEventListener('click', async () => {
+      const aviso = andamento
+        ? 'Cancelar esta viagem (ela está em andamento)? Quem já tiver o link para de ver qualquer coisa.'
+        : 'Remover este link? Quem já tiver aberto não vê mais nada.';
+      if (!confirm(aviso)) return;
+      await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+        body: new URLSearchParams({ acao: 'excluir', id: v.id, disp: selecionado }) });
+      carregarViagens();
+    });
+    li.append(remover);
     return li;
   }));
 }

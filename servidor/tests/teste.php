@@ -291,6 +291,11 @@ pedir_viagens(['acao' => 'encerrar', 'id' => $comecada['id']], null);
 $apos = json_decode(pedir('viagem.php?t=' . $comecada['token'] . '&formato=json', null, null)[1], true);
 conferir('encerrada: para de ser ao vivo', $apos['andamento'] === false);
 conferir('agora deixa começar outra', pedir_viagens(['acao' => 'comecar', 'nome' => 'Segunda'], null)[0] === 200);
+$segunda = json_decode(pedir('viagens.php', null, $admin)[1], true)['viagens'][0];
+conferir('dá pra excluir uma viagem em andamento, sem encerrar antes',
+    pedir_viagens(['acao' => 'excluir', 'id' => $segunda['id']], null)[1] === '{"ok":true}');
+conferir('depois de excluir ao vivo, o link some', pedir('viagem.php?t=' . explode('=', $segunda['url'])[1])[0] === 404);
+conferir('e dá pra começar outra de novo', pedir_viagens(['acao' => 'comecar', 'nome' => 'Terceira'], null)[0] === 200);
 pedir_viagens(['acao' => 'encerrar', 'id' => json_decode(pedir('viagens.php', null, $admin)[1], true)['viagens'][0]['id']], null);
 
 // Trecho retroativo: um pedaço específico do dia 2025-03-10, não o dia inteiro
