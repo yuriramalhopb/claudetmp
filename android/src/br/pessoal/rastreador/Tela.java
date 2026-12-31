@@ -56,6 +56,9 @@ public class Tela extends Activity {
         ligar = botao(v, "", new View.OnClickListener() {
             @Override public void onClick(View x) { alternar(); }
         });
+        botao(v, "Ver mapa", new View.OnClickListener() {
+            @Override public void onClick(View x) { verMapa(); }
+        });
         botao(v, "1. Permitir localização o tempo todo", new View.OnClickListener() {
             @Override public void onClick(View x) { permitirSempre(); }
         });
@@ -69,6 +72,14 @@ public class Tela extends Activity {
         s.setFitsSystemWindows(true);
         s.addView(v);
         setContentView(s);
+    }
+
+    private void verMapa() {
+        if (Servico.prefs(this).getString("url", "").isEmpty()) {
+            status.setText("Preencha o servidor e toque em \"Salvar e iniciar\" antes de ver o mapa.");
+        } else {
+            startActivity(new Intent(this, Mapa.class));
+        }
     }
 
     private EditText campo(LinearLayout v, String rotulo, String valor, int tipo) {

@@ -23,6 +23,11 @@ Se não usar Apache (o `.htaccess` não vale no Nginx), aponte o site **somente*
 3. Toque em **1. Permitir localização o tempo todo** → Permissões → Local → Permitir o tempo todo. Necessário para voltar a gravar depois de reiniciar o celular.
 4. Toque em **2. Não economizar bateria**. Em Xiaomi, Samsung, Huawei etc., ative também o "início automático" ou remova o app das listas de suspensão.
 
+O botão **Ver mapa** abre a rota do dia dentro do app (precisa do servidor no ar e de internet).
+
+**Frequência:** um ponto no mínimo a cada 15 segundos, e só depois de 20 metros de movimento; parado, não envia.
+Os dois valores podem ser mudados no app. Com distância 0, envia também parado, gastando mais bateria.
+
 Uma notificação fica fixa enquanto grava. Sem internet, os pontos ficam numa fila no celular e são enviados depois.
 Para mudar o endereço ou a senha, toque em **Parar gravação** primeiro.
 

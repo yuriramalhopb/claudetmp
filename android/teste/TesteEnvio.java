@@ -14,6 +14,8 @@ public class TesteEnvio {
         String json = Envio.json(-23.55, -46.63, System.currentTimeMillis() / 1000, 8.4f, 10f, 77);
         conferir("endereço sem https ganha https e pos.php",
                 Envio.normalizarUrl(" meusite.com/r/ ").equals("https://meusite.com/r/pos.php"));
+        conferir("endereço do mapa",
+                Envio.urlDoMapa("https://meusite.com/r/pos.php").equals("https://meusite.com/r/index.php"));
         conferir("ponto confirmado pelo servidor", Envio.enviar(url, "eu", a[1], "Meu Celular", json) == null);
         conferir("senha errada é informada",
                 "usuário ou senha incorretos".equals(Envio.enviar(url, "eu", "errada", "x", json)));

@@ -22,6 +22,11 @@ public final class Envio {
         return s;
     }
 
+    /** A página do mapa fica ao lado de pos.php. */
+    public static String urlDoMapa(String urlDeEnvio) {
+        return urlDeEnvio.substring(0, urlDeEnvio.lastIndexOf('/') + 1) + "index.php";
+    }
+
     /** Valores negativos ou NaN significam "o aparelho não informou". */
     public static String json(double lat, double lon, long tst, float precisao, float velocidadeMs, int bateria) {
         StringBuilder j = new StringBuilder(String.format(Locale.US,
