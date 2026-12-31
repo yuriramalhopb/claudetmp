@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-    <application android:label="Meu Rastreador" android:icon="@drawable/icone"
+    <application android:label="Meu Trajeto" android:icon="@drawable/icone"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.DeviceDefault.Light">
         <activity android:name=".Tela" android:exported="true">

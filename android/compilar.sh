@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Gera saida/meu-rastreador.apk no Ubuntu/Debian, sem o Android Studio.
+# Gera saida/meu-trajeto.apk no Ubuntu/Debian, sem o Android Studio.
 #   sudo apt install aapt apksigner zipalign dalvik-exchange openjdk-17-jdk-headless
 # A chave de assinatura fica em ~/.meu-rastreador.keystore: guarde-a, pois
 # atualizações do app só instalam por cima se assinadas com a mesma chave.
@@ -20,14 +20,14 @@ trap 'rm -rf "$B"' EXIT
 mkdir -p "$B/gen" "$B/classes" saida
 aapt2 compile --dir res -o "$B/res.zip"
 aapt2 link -o "$B/base.apk" -I "$JAR" --manifest AndroidManifest.xml --java "$B/gen" \
-    --min-sdk-version 26 --target-sdk-version 34 --version-code 7 --version-name 1.6 "$B/res.zip"
+    --min-sdk-version 26 --target-sdk-version 34 --version-code 8 --version-name 1.7 "$B/res.zip"
 javac -nowarn --release 8 -encoding UTF-8 -classpath "$JAR" -d "$B/classes" \
     $(find src "$B/gen" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$B/classes.dex" "$B/classes"
 (cd "$B" && zip -q base.apk classes.dex)
 zipalign -f 4 "$B/base.apk" "$B/alinhado.apk"
 apksigner sign --ks "$CHAVE" --ks-pass "pass:$SENHA_CHAVE" --key-pass "pass:$SENHA_CHAVE" \
-    --out saida/meu-rastreador.apk "$B/alinhado.apk"
+    --out saida/meu-trajeto.apk "$B/alinhado.apk"
 rm -f saida/*.idsig
-apksigner verify saida/meu-rastreador.apk
-echo "Pronto: $(pwd)/saida/meu-rastreador.apk"
+apksigner verify saida/meu-trajeto.apk
+echo "Pronto: $(pwd)/saida/meu-trajeto.apk"

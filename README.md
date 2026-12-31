@@ -2,7 +2,7 @@
 
 Grava a rota diária de celulares Android em um banco de dados e mostra no mapa.
 
-- `android/` — o app (APK pronto em `android/saida/meu-rastreador.apk`)
+- `android/` — o app (APK pronto em `android/saida/meu-trajeto.apk`)
 - `servidor/` — recebe os pontos e mostra o mapa (PHP 8.1+, SQLite ou MySQL)
 
 ## 1. Servidor (hospedagem com PHP e HTTPS)
