@@ -244,7 +244,13 @@ function banco(): PDO
             token       VARCHAR(32) NOT NULL UNIQUE,
             criado_em   BIGINT NOT NULL
         )");
-        $pdo->exec('CREATE INDEX IF NOT EXISTS viagens_dispositivo ON viagens (dispositivo)');
+        // "IF NOT EXISTS" em CREATE INDEX existe no MariaDB e no SQLite, mas não no MySQL "de
+        // verdade" (Oracle) — por isso sem essa cláusula aqui, com o erro de "já existe" ignorado.
+        try {
+            $pdo->exec('CREATE INDEX viagens_dispositivo ON viagens (dispositivo)');
+        } catch (PDOException $e) {
+            // já existe — ignora
+        }
     }
     return $pdo;
 }
