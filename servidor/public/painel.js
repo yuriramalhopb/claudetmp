@@ -1,4 +1,9 @@
 const $ = id => document.getElementById(id);
+// Depois de entrar pela tela de login, a página pode ter sido aberta com a senha embutida na
+// própria URL (truque para o navegador guardar a credencial) — o navegador até limpa o que
+// aparece na barra de endereço, mas o fetch() ainda recusa URLs relativas nessa situação. Por
+// isso toda chamada à API usa o endereço completo (origin + pasta), que nunca carrega credencial.
+const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
 const mapa = L.map('mapa').setView([-15.8, -47.9], 4);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© OpenStreetMap', referrerPolicy: 'strict-origin-when-cross-origin'
@@ -71,7 +76,7 @@ function marca(lat, lon, texto, classe = '', tamanho = 32) {
 }
 
 async function buscar(parametros) {
-  const r = await fetch('api.php?' + new URLSearchParams(parametros));
+  const r = await fetch(BASE + 'api.php?' + new URLSearchParams(parametros));
   if (!r.ok) throw new Error('erro ' + r.status);
   return r.json();
 }
@@ -150,7 +155,7 @@ function mostrarDia(r) {
   $('detalhe').hidden = false;
   $('nome').textContent = grupo.pessoas.find(p => p.login === r.dispositivo)?.nome ?? r.dispositivo;
   $('depois').disabled = r.dia >= $('dia').dataset.hoje;
-  $('gpx').href = 'api.php?' + new URLSearchParams({ dia: r.dia, disp: r.dispositivo, formato: 'gpx' });
+  $('gpx').href = BASE + 'api.php?' + new URLSearchParams({ dia: r.dia, disp: r.dispositivo, formato: 'gpx' });
 
   const vazio = !r.ultimo;
   $('aviso').textContent = vazio ? 'Sem dados neste dia.' : `Das ${hora(r.inicio)} às ${hora(r.ultimo.ts)}`;
