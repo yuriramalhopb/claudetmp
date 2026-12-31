@@ -103,7 +103,8 @@ public class Tela extends Activity {
                 InputType.TYPE_CLASS_NUMBER);
         pin = campo(v, "PIN para abrir o app e parar a gravação (opcional)", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        ligar = botao(v, "", new View.OnClickListener() {
+        // Já nasce com o texto certo (não fica em branco esperando a primeira atualização)
+        ligar = botao(v, p.getBoolean("ativo", false) ? "Parar gravação" : "Salvar e iniciar", new View.OnClickListener() {
             @Override public void onClick(View x) { alternar(); }
         });
         botao(v, "Ver mapa", new View.OnClickListener() {
@@ -160,7 +161,10 @@ public class Tela extends Activity {
         super.onResume();
         // Se o sistema encerrou o serviço, abrir o app o religa (mesmo ainda bloqueado pelo PIN)
         if (Servico.prefs(this).getBoolean("ativo", false) && temLocalizacao()) iniciarServico();
-        if (desbloqueado) relogio.post(atualizar);
+        if (desbloqueado) {
+            relogio.removeCallbacks(atualizar);
+            relogio.post(atualizar);
+        }
     }
 
     @Override protected void onPause() {
