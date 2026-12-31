@@ -1,6 +1,8 @@
 package br.pessoal.rastreador;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
@@ -37,8 +39,17 @@ public class Mapa extends Activity {
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest pedido) {
-                // Links para fora do servidor não abrem aqui dentro
-                return !String.valueOf(pedido.getUrl().getHost()).equalsIgnoreCase(host);
+                Uri destino = pedido.getUrl();
+                if (host.equalsIgnoreCase(destino.getHost())) {
+                    return false; // é do próprio servidor: continua aqui dentro
+                }
+                // Link para fora (ex.: Google Maps): abre no app ou navegador, não aqui dentro
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, destino));
+                } catch (ActivityNotFoundException e) {
+                    avisar("Nenhum app para abrir esse link.");
+                }
+                return true;
             }
 
             @Override public void onReceivedError(WebView v, WebResourceRequest pedido, WebResourceError erro) {
