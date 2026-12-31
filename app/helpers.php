@@ -142,3 +142,60 @@ function query_with(array $params): string
     $q = http_build_query(array_filter($params, static fn ($v) => $v !== '' && $v !== null && $v !== 0));
     return $q === '' ? '' : '?' . $q;
 }
+
+/** Ícones de traço (SVG embutido, herdam a cor do texto). */
+function icon(string $name): string
+{
+    static $paths = [
+        'calendar' => '<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'pin' => '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+        'money' => '<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="3"/><path d="M6 9v.01M18 15v.01"/>',
+        'route' => '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>',
+        'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.8 3.2-6 6.5-6s6 2.2 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2 .8 3.2 2.8 3.5 5.7"/>',
+        'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.9-7 8-7s7.4 2.6 8 7"/>',
+        'camera' => '<path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>',
+        'home' => '<path d="M3 11l9-8 9 8M5.5 9.5V21h13V9.5"/>',
+        'trophy' => '<path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3.5a3.5 4 0 0 0 4 4.5M17 5h3.5a3.5 4 0 0 1-4 4.5M12 14v4M8 21h8M9.5 18h5"/>',
+        'mountain' => '<path d="M2 20l7-13 4 7 2.5-4L22 20z"/>',
+        'map' => '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+        'flag' => '<path d="M5 22V3M5 4h13l-2.5 4L18 12H5"/>',
+        'shield' => '<path d="M12 3l8 3v6c0 4.8-3.3 7.8-8 9-4.700-1.2-8-4.200-8-9V6z"/><path d="M8.500 12l2.5 2.500 4.500-5"/>',
+        'book' => '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
+        'mail' => '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/>',
+        'image' => '<rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="M4 18l5-5 3.500 3.500L16 13l4 4"/>',
+        'tv' => '<rect x="2" y="4" width="20" height="13" rx="1"/><path d="M8 21h8M12 17v4"/>',
+        'arrow' => '<path d="M4 12h15M13 6l6 6-6 6"/>',
+        'plus' => '<path d="M12 5v14M5 12h14"/>',
+        'logout' => '<path d="M10 4H4v16h6M15 8l4 4-4 4M19 12H9"/>',
+        'gear' => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.200 4.200l2.100 2.100M17.700 17.700l2.100 2.100M2 12h3M19 12h3M4.200 19.800l2.100-2.100M17.700 6.300l2.100-2.100"/>',
+    ];
+    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' . ($paths[$name] ?? $paths['flag']) . '</svg>';
+}
+
+/** Medidor visual de dificuldade (leve → extremo). */
+function level_meter(?string $level): string
+{
+    if (!$level || !isset(\App\Models\Event::LEVELS[$level])) {
+        return '';
+    }
+    return '<span class="level level-' . e($level) . '" role="img" aria-label="Nível ' . e(\App\Models\Event::LEVELS[$level]) . '"><i></i><i></i><i></i><i></i></span>';
+}
+
+/** Número de placa do trilheiro (ex.: #007). */
+function plate(int $id): string
+{
+    return '#' . str_pad((string) $id, 3, '0', STR_PAD_LEFT);
+}
+
+/** "em 12 dias", "amanhã", "hoje" (para textos sem JavaScript). */
+function days_until(string $date): string
+{
+    $d = (int) round((strtotime(date('Y-m-d', (int) strtotime($date))) - strtotime('today')) / 86400);
+    return match (true) {
+        $d < 0 => 'realizada',
+        $d === 0 => 'é hoje!',
+        $d === 1 => 'amanhã',
+        default => "em {$d} dias",
+    };
+}

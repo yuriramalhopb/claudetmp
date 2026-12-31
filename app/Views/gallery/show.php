@@ -5,7 +5,7 @@
         <?php if ($album['event_date']): ?><p class="meta"><?= e(date_br($album['event_date'])) ?> · <?= (int) $total ?> foto(s)</p><?php endif; ?>
         <?php if ($album['description']): ?><p class="lead"><?= nl2br_e($album['description']) ?></p><?php endif; ?>
         <div class="actions">
-            <?php if ($auth->isApproved()): ?><a class="btn btn-primary" href="/galeria/enviar?album=<?= (int) $album['id'] ?>">📷 Enviar fotos para este álbum</a><?php endif; ?>
+            <?php if ($auth->isApproved()): ?><a class="btn btn-primary" href="/galeria/enviar?album=<?= (int) $album['id'] ?>">Enviar fotos para este álbum</a><?php endif; ?>
             <button class="btn btn-ghost" type="button" data-share data-title="<?= e($album['title']) ?>">Compartilhar</button>
         </div>
     </div>

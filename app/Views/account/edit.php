@@ -1,5 +1,6 @@
 <section class="page-head">
-    <div class="container narrow"><h1>Editar perfil</h1><p class="breadcrumb"><a href="/minha-conta">← Minha conta</a></p></div>
+    <div class="container narrow"><p class="eyebrow">Minha conta</p>
+        <h1>Editar perfil</h1><p class="breadcrumb"><a href="/minha-conta">← Minha conta</a></p></div>
 </section>
 <section class="section">
     <div class="container narrow stack">

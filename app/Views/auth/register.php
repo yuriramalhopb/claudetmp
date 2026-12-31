@@ -1,12 +1,17 @@
-<section class="page-head">
-    <div class="container narrow">
-        <h1>Cadastro de trilheiro</h1>
-        <p class="lead">Preencha seus dados para entrar na turma. Após a aprovação você poderá confirmar presença nas trilhas e enviar fotos.</p>
-    </div>
-</section>
-<section class="section">
-    <div class="container narrow">
-        <form class="card form" method="post" action="/cadastro" enctype="multipart/form-data" novalidate>
+<div class="split">
+    <aside class="split-art">
+        <p class="kicker">Cadastro</p>
+        <h2>Entre pra<br>turma</h2>
+        <ul>
+            <li><?= icon('shield') ?> Dados de saúde só para a organização</li>
+            <li><?= icon('flag') ?> Presença nas trilhas em um toque</li>
+            <li><?= icon('trophy') ?> Ranking e selos</li>
+        </ul>
+    </aside>
+    <section class="split-main">
+<form class="form" method="post" action="/cadastro" enctype="multipart/form-data" novalidate>
+            <h1>Cadastro de trilheiro</h1>
+            <p class="lead">Após a aprovação você poderá confirmar presença nas trilhas e enviar fotos.</p>
             <?= $csrf->field() ?>
             <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <fieldset>
@@ -31,11 +36,11 @@
             </label>
             <label class="check">
                 <input type="checkbox" name="lgpd" value="1" required<?= checked(old($old, 'lgpd')) ?>>
-                Li e concordo com a <a href="/privacidade" target="_blank">política de privacidade</a> e autorizo o uso dos meus dados para a organização das trilhas. *
+                <span>Li e concordo com a <a href="/privacidade" target="_blank">política de privacidade</a> e autorizo o uso dos meus dados para a organização das trilhas. *</span>
             </label>
             <?= field_error($errors, 'lgpd') ?>
             <button class="btn btn-primary btn-lg" type="submit">Enviar cadastro</button>
             <p class="hint">Já tem conta? <a href="/entrar">Entrar</a></p>
         </form>
-    </div>
-</section>
+    </section>
+</div>

@@ -1,7 +1,8 @@
 <?php use App\Models\User; ?>
 <section class="page-head">
     <div class="container">
-        <h1>Trilheiros</h1>
+        <p class="eyebrow">A turma</p>
+        <h1>Os <span>trilheiros</span></h1>
         <p class="lead"><?= (int) $total ?> trilheiro(s) na turma.</p>
         <?php if (!$auth->check()): ?><a class="btn btn-primary" href="/cadastro">Quero fazer parte</a><?php endif; ?>
     </div>
@@ -20,6 +21,7 @@
             <div class="member-grid">
                 <?php foreach ($members as $m): ?>
                     <a class="member-card" href="/trilheiros/<?= (int) $m['id'] ?>">
+                        <span class="plate"><?= e(plate((int) $m['id'])) ?></span>
                         <img src="<?= e(avatar_url($m)) ?>" alt="" loading="lazy">
                         <h3><?= e(display_name($m)) ?></h3>
                         <?php if ($m['nickname']): ?><p class="muted"><?= e($m['name']) ?></p><?php endif; ?>

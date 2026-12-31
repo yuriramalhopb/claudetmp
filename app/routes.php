@@ -16,7 +16,10 @@ $r = new Router();
 
 // ---- Público ----
 $r->get('/', [HomeController::class, 'index']);
-$r->get('/sobre', [HomeController::class, 'about']);
+$r->get('/sobre', [App\Controllers\PageController::class, 'about']);
+$r->get('/guia', [App\Controllers\PageController::class, 'guide']);
+$r->get('/mapa', [App\Controllers\PageController::class, 'map']);
+$r->get('/telao', [App\Controllers\PageController::class, 'telao']);
 $r->get('/privacidade', [HomeController::class, 'privacy']);
 $r->get('/instalar', [HomeController::class, 'install']);
 
@@ -96,6 +99,7 @@ $r->group('/admin', ['auth', 'admin'], function (Router $r): void {
     $r->get('/sistema', [Admin\SystemController::class, 'index']);
     $r->get('/aparencia', [Admin\AppearanceController::class, 'index']);
     $r->post('/aparencia', [Admin\AppearanceController::class, 'update']);
+    $r->post('/aparencia/capa', [Admin\AppearanceController::class, 'hero']);
     $r->post('/sistema/email-teste', [Admin\SystemController::class, 'testEmail']);
     $r->post('/sistema/backup', [Admin\SystemController::class, 'backupNow']);
 

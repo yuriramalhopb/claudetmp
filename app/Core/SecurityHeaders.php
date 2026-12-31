@@ -30,8 +30,8 @@ final class SecurityHeaders
         $csp = implode('; ', [
             "default-src 'self'",
             "script-src 'self' 'nonce-{$n}' https://www.instagram.com https://*.cdninstagram.com",
-            "style-src 'self' https://fonts.googleapis.com",
-            "font-src 'self' https://fonts.gstatic.com",
+            "style-src 'self'",
+            "font-src 'self'",
             "img-src 'self' data: https://*.cdninstagram.com https://*.fbcdn.net https://www.instagram.com https://tile.openstreetmap.org",
             "frame-src https://www.instagram.com https://www.google.com",
             "connect-src 'self' https://www.instagram.com",

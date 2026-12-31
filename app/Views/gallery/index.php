@@ -1,8 +1,9 @@
 <section class="page-head">
     <div class="container">
-        <h1>Galeria</h1>
+        <p class="eyebrow">Fotos</p>
+        <h1>A <span>galeria</span></h1>
         <p class="lead">Os melhores momentos das nossas trilhas.</p>
-        <?php if ($auth->isApproved()): ?><a class="btn btn-primary" href="/galeria/enviar">📷 Enviar fotos</a><?php endif; ?>
+        <?php if ($auth->isApproved()): ?><a class="btn btn-primary" href="/galeria/enviar">Enviar fotos</a><?php endif; ?>
     </div>
 </section>
 <section class="section">

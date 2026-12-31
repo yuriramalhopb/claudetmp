@@ -1,6 +1,7 @@
 <section class="page-head">
     <div class="container narrow center">
         <img class="install-icon" src="/assets/icons/icon-512.png" alt="" width="128" height="128">
+        <p class="eyebrow">Aplicativo</p>
         <h1>App Ducks Offroad</h1>
         <p class="lead">Instale o site como aplicativo no seu celular: ícone na tela inicial, abre em tela cheia e carrega mais rápido. Grátis e sem loja de aplicativos.</p>
         <p class="notice notice-success" data-installed-msg hidden>✅ Você já está usando o app instalado!</p>

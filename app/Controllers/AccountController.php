@@ -16,6 +16,8 @@ final class AccountController extends Controller
         $user = $this->auth->user();
         return $this->view('account/index', [
             'title' => 'Minha conta',
+            'profileUrl' => $this->app->config->get('app.url') . '/trilheiros/' . (int) $user['id'],
+            'scripts' => ['vendor/qrcode.js', 'js/qr.js'],
             'user' => $user,
             'agenda' => $this->app->model(Event::class)->userAgenda((int) $user['id']),
         ]);

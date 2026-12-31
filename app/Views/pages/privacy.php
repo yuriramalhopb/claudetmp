@@ -1,5 +1,6 @@
 <section class="page-head">
-    <div class="container narrow"><h1>Política de privacidade</h1><p class="lead">Como tratamos seus dados (Lei 13.709/2018 — LGPD).</p></div>
+    <div class="container narrow"><p class="eyebrow">LGPD</p>
+        <h1>Política de privacidade</h1><p class="lead">Como tratamos seus dados (Lei 13.709/2018 — LGPD).</p></div>
 </section>
 <section class="section">
     <div class="container narrow prose">

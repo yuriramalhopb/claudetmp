@@ -1,9 +1,12 @@
-<?php /** @var \App\Core\View $view */ ?>
+<?php /** @var \App\Core\View $view */
+$is = fn (string ...$prefixes) => array_filter($prefixes, fn ($p) => active($currentPath, $p) !== '') ? ' is-active' : '';
+?>
 <!doctype html>
 <html lang="pt-BR" data-theme="<?= e($theme) ?>">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <script nonce="<?= e($nonce) ?>">document.documentElement.classList.add('js')</script>
     <title><?= e(($title ?? '') !== '' ? $title . ' · ' . $siteName : $siteName) ?></title>
     <meta name="description" content="<?= e($metaDescription ?? 'Ducks Offroad — turma de trilha de moto. Agenda de trilhas, galeria de fotos, Instagram e cadastro de trilheiros.') ?>">
     <?php $canonical = $app->config->get('app.url') . ($currentPath === '/' ? '/' : $currentPath); ?>
@@ -21,9 +24,7 @@
 <?= $view->partial('pwa-head') ?>
     <meta name="csrf-token" content="<?= e($csrf->token()) ?>">
     <?php if ($auth->isApproved() && $vapidPublicKey !== ''): ?><meta name="vapid-key" content="<?= e($vapidPublicKey) ?>"><?php endif; ?>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="preload" href="/assets/fonts/barlow-condensed-900-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <?php foreach ($styles ?? [] as $href): ?>    <link rel="stylesheet" href="<?= asset($href) ?>">
 <?php endforeach; ?>
@@ -33,33 +34,58 @@
 <header class="site-header">
     <div class="container header-inner">
         <a class="brand" href="/" aria-label="<?= e($siteName) ?> - início">
-            <?= $view->partial('logo', ['size' => 44]) ?>
+            <?= $view->partial('logo', ['size' => 46]) ?>
             <span><?= e($siteName) ?></span>
         </a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" data-nav-toggle>
             <span></span><span></span><span></span><span class="sr-only">Menu</span>
         </button>
         <nav id="menu" class="main-nav" aria-label="Principal">
-            <a class="<?= active($currentPath, '/') ?>" href="/">Início</a>
-            <a class="<?= active($currentPath, '/agenda') ?>" href="/agenda">Agenda</a>
-            <a class="<?= active($currentPath, '/trilhas-do-ano') ?>" href="/trilhas-do-ano">Trilhas <?= date('Y') ?></a>
-            <a class="<?= active($currentPath, '/galeria') ?>" href="/galeria">Galeria</a>
-            <a class="<?= active($currentPath, '/instagram') ?>" href="/instagram">Instagram</a>
-            <a class="<?= active($currentPath, '/trilheiros') ?>" href="/trilheiros">Trilheiros</a>
-            <a class="<?= active($currentPath, '/ranking') ?>" href="/ranking">Ranking</a>
-            <a class="<?= active($currentPath, '/contato') ?>" href="/contato">Contato</a>
-            <button class="link-btn install-btn" type="button" data-install hidden>📲 Instalar app</button>
+            <a class="nav-top<?= active($currentPath, '/') ?>" href="/">Início</a>
+            <div class="nav-group">
+                <button class="nav-top<?= $is('/agenda', '/trilhas-do-ano', '/mapa') ?>" type="button" aria-expanded="false" data-menu>Trilhas</button>
+                <div class="nav-drop">
+                    <a class="<?= active($currentPath, '/agenda') ?>" href="/agenda"><?= icon('flag') ?> Próximas trilhas</a>
+                    <a class="<?= active($currentPath, '/trilhas-do-ano') ?>" href="/trilhas-do-ano"><?= icon('calendar') ?> Calendário <?= date('Y') ?></a>
+                    <a class="<?= active($currentPath, '/mapa') ?>" href="/mapa"><?= icon('map') ?> Mapa das trilhas</a>
+                    <?php if ($auth->isApproved()): ?><a href="/agenda/sugerir"><?= icon('plus') ?> Sugerir trilha</a><?php endif; ?>
+                </div>
+            </div>
+            <div class="nav-group">
+                <button class="nav-top<?= $is('/galeria', '/fotos', '/instagram') ?>" type="button" aria-expanded="false" data-menu>Fotos</button>
+                <div class="nav-drop">
+                    <a class="<?= active($currentPath, '/galeria') ?>" href="/galeria"><?= icon('image') ?> Galeria</a>
+                    <a class="<?= active($currentPath, '/instagram') ?>" href="/instagram"><?= icon('camera') ?> Instagram</a>
+                    <?php if ($auth->isApproved()): ?><a href="/galeria/enviar"><?= icon('plus') ?> Enviar fotos</a><?php endif; ?>
+                </div>
+            </div>
+            <div class="nav-group">
+                <button class="nav-top<?= $is('/sobre', '/trilheiros', '/ranking', '/guia') ?>" type="button" aria-expanded="false" data-menu>A turma</button>
+                <div class="nav-drop">
+                    <a class="<?= active($currentPath, '/sobre') ?>" href="/sobre"><?= icon('mountain') ?> Nossa história</a>
+                    <a class="<?= active($currentPath, '/trilheiros') ?>" href="/trilheiros"><?= icon('users') ?> Trilheiros</a>
+                    <a class="<?= active($currentPath, '/ranking') ?>" href="/ranking"><?= icon('trophy') ?> Ranking</a>
+                    <a class="<?= active($currentPath, '/guia') ?>" href="/guia"><?= icon('book') ?> Guia do trilheiro</a>
+                </div>
+            </div>
+            <a class="nav-top<?= active($currentPath, '/contato') ?>" href="/contato">Contato</a>
+            <button class="link-btn install-btn" type="button" data-install hidden>Instalar app</button>
             <button class="link-btn push-btn" type="button" data-push-toggle hidden title="Notificações no celular">🔔 <span class="push-label">Ativar avisos</span></button>
             <span class="nav-sep"></span>
             <?php if ($auth->check()): ?>
-                <?php if ($auth->isAdmin()): ?><a class="<?= active($currentPath, '/admin') ?>" href="/admin">Painel</a><?php endif; ?>
-                <a class="nav-user<?= active($currentPath, '/minha-conta') ?>" href="/minha-conta">
-                    <img src="<?= e(avatar_url($auth->user())) ?>" alt="" width="28" height="28">
-                    <span><?= e(display_name($auth->user())) ?></span>
-                </a>
-                <form method="post" action="/sair" class="inline-form"><?= $csrf->field() ?><button class="link-btn" type="submit">Sair</button></form>
+                <div class="nav-group">
+                    <button class="nav-top nav-user<?= $is('/minha-conta') ?>" type="button" aria-expanded="false" data-menu>
+                        <img src="<?= e(avatar_url($auth->user())) ?>" alt="">
+                        <span><?= e(display_name($auth->user())) ?></span>
+                    </button>
+                    <div class="nav-drop right">
+                        <a href="/minha-conta"><?= icon('user') ?> Minha conta</a>
+                        <?php if ($auth->isAdmin()): ?><a href="/admin"><?= icon('gear') ?> Painel</a><?php endif; ?>
+                        <form method="post" action="/sair" class="inline-form"><?= $csrf->field() ?><button class="link-btn" type="submit"><?= icon('logout') ?> Sair</button></form>
+                    </div>
+                </div>
             <?php else: ?>
-                <a class="<?= active($currentPath, '/entrar') ?>" href="/entrar">Entrar</a>
+                <a class="nav-top<?= active($currentPath, '/entrar') ?>" href="/entrar">Entrar</a>
                 <a class="btn btn-sm btn-primary" href="/cadastro">Quero ser trilheiro</a>
             <?php endif; ?>
         </nav>
@@ -73,29 +99,47 @@
 </main>
 
 <footer class="site-footer">
-    <div class="container footer-grid">
-        <div>
-            <a class="brand" href="/"><?= $view->partial('logo', ['size' => 40]) ?><span><?= e($siteName) ?></span></a>
-            <p class="muted">Turma de trilha de moto. Barro, poeira, amizade e respeito à natureza.</p>
+    <div class="stripes" aria-hidden="true"></div>
+    <div class="container">
+        <p class="footer-word" aria-hidden="true"><?= e($siteName) ?></p>
+        <div class="footer-grid">
+            <div>
+                <a class="brand" href="/"><?= $view->partial('logo', ['size' => 40]) ?><span><?= e($siteName) ?></span></a>
+                <p class="muted">Turma de trilha de moto. Barro, poeira, amizade e respeito à natureza.</p>
+            </div>
+            <div>
+                <h4>Trilhas</h4>
+                <a href="/agenda">Próximas trilhas</a>
+                <a href="/trilhas-do-ano">Calendário <?= date('Y') ?></a>
+                <a href="/mapa">Mapa das trilhas</a>
+                <a href="/guia">Guia do trilheiro</a>
+            </div>
+            <div>
+                <h4>A turma</h4>
+                <a href="/sobre">Nossa história</a>
+                <a href="/galeria">Galeria</a>
+                <a href="/ranking">Ranking</a>
+                <a href="/telao">Modo telão</a>
+            </div>
+            <div>
+                <h4>Siga a gente</h4>
+                <a href="https://www.instagram.com/<?= e($igUsername) ?>/" target="_blank" rel="noopener noreferrer">@<?= e($igUsername) ?></a>
+                <a href="/contato">Fale com a turma</a>
+                <a href="/instalar">Instalar o app</a>
+                <a href="/privacidade">Privacidade (LGPD)</a>
+            </div>
         </div>
-        <div>
-            <h4>Navegue</h4>
-            <a href="/agenda">Agenda de trilhas</a>
-            <a href="/trilhas-do-ano">Calendário <?= date('Y') ?></a>
-            <a href="/galeria">Galeria</a>
-            <a href="/trilheiros">Trilheiros</a>
-            <a href="/sobre">Sobre a turma</a>
-        </div>
-        <div>
-            <h4>Siga a gente</h4>
-            <a href="https://www.instagram.com/<?= e($igUsername) ?>/" target="_blank" rel="noopener noreferrer">@<?= e($igUsername) ?> no Instagram</a>
-            <a href="/contato">Fale com a turma</a>
-            <a href="/instalar">📲 Instalar o app no celular</a>
-            <a href="/privacidade">Privacidade (LGPD)</a>
-        </div>
+        <div class="footer-bottom">© <?= date('Y') ?> <?= e($siteName) ?>. Pilote com responsabilidade — use equipamento de proteção.</div>
     </div>
-    <div class="container footer-bottom">© <?= date('Y') ?> <?= e($siteName) ?>. Pilote com responsabilidade — use equipamento de proteção.</div>
 </footer>
+
+<nav class="tabbar" aria-label="Atalhos">
+    <a class="<?= active($currentPath, '/') ?>" href="/"><?= icon('home') ?>Início</a>
+    <a class="<?= $is('/agenda', '/trilhas-do-ano', '/mapa') ?>" href="/agenda"><?= icon('flag') ?>Trilhas</a>
+    <a class="<?= $is('/galeria', '/fotos') ?>" href="/galeria"><?= icon('image') ?>Fotos</a>
+    <a class="<?= active($currentPath, '/ranking') ?>" href="/ranking"><?= icon('trophy') ?>Ranking</a>
+    <a class="<?= $is('/minha-conta', '/entrar') ?>" href="<?= $auth->check() ? '/minha-conta' : '/entrar' ?>"><?= icon('user') ?><?= $auth->check() ? 'Conta' : 'Entrar' ?></a>
+</nav>
 
 <div class="ios-install" data-ios-install hidden>
     <img src="/assets/icons/apple-touch-icon.png" alt="" width="44" height="44">
@@ -106,7 +150,7 @@
 <div class="lightbox" data-lightbox hidden>
     <button class="lb-close" type="button" data-lb-close aria-label="Fechar">×</button>
     <button class="lb-prev" type="button" data-lb-prev aria-label="Anterior">‹</button>
-    <figure><img alt="" data-lb-img><figcaption><span data-lb-caption></span> <a class="lb-link" data-lb-link hidden>❤️ 💬 Curtir, comentar e marcar</a></figcaption></figure>
+    <figure><img alt="" data-lb-img><figcaption><span data-lb-caption></span> <a class="lb-link" data-lb-link hidden>Curtir, comentar e marcar</a></figcaption></figure>
     <button class="lb-next" type="button" data-lb-next aria-label="Próxima">›</button>
 </div>
 

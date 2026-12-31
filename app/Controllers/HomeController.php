@@ -8,7 +8,10 @@ use App\Core\Response;
 use App\Models\Event;
 use App\Models\InstagramPost;
 use App\Models\Photo;
+use App\Models\Setting;
+use App\Models\Stats;
 use App\Models\User;
+use App\Services\Hero;
 
 final class HomeController extends Controller
 {
@@ -19,6 +22,14 @@ final class HomeController extends Controller
         $users = $this->app->model(User::class);
 
         $posts = $this->app->model(InstagramPost::class)->visible(6);
+        $upcoming = $events->upcoming('', '', '', 10);
+        $stats = $this->app->model(Stats::class);
+        $podium = $stats->ranking((int) date('Y'), 3);
+        $podiumYear = (int) date('Y');
+        if ($podium === []) {
+            $podium = $stats->ranking(null, 3);
+            $podiumYear = null;
+        }
 
         return $this->view('home/index', [
             'title' => 'Início',
@@ -31,22 +42,23 @@ final class HomeController extends Controller
                 'sport' => 'Trilha de moto (off-road)',
                 'sameAs' => ['https://www.instagram.com/' . $this->app->config->get('instagram.username') . '/'],
             ],
-            'events' => $events->upcoming('', '', '', 4),
+            'next' => $upcoming[0] ?? null,
+            'ticker' => $upcoming,
+            'events' => array_slice($upcoming, 0, 3),
             'photos' => $this->app->model(Photo::class)->latest(8),
+            'heroImage' => (new Hero($this->app->model(Setting::class), $this->app->model(Photo::class)))->imageUrl(),
+            'podium' => $podium,
+            'podiumYear' => $podiumYear,
             'posts' => $posts,
             'instagramEmbed' => in_array(null, array_column($posts, 'local_file'), true),
             'stats' => [
                 'members' => $users->count("status = 'approved'"),
                 'events' => $events->count("status = 'approved' AND is_own = 1"),
                 'photos' => $this->app->model(Photo::class)->count("status = 'approved'"),
+                'km' => $events->ownPastKm(),
             ],
-            'newMembers' => $users->latestApproved(8),
+            'newMembers' => $users->latestApproved(10),
         ]);
-    }
-
-    public function about(Request $request): Response
-    {
-        return $this->view('pages/about', ['title' => 'Sobre a turma']);
     }
 
     public function install(Request $request): Response

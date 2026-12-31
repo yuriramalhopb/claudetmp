@@ -6,7 +6,6 @@
     <meta name="robots" content="noindex, nofollow">
     <title><?= e(($title ?? 'Painel') . ' · Admin · ' . $siteName) ?></title>
 <?= $view->partial('pwa-head') ?>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <?php foreach ($styles ?? [] as $href): ?>    <link rel="stylesheet" href="<?= asset($href) ?>">
 <?php endforeach; ?>
@@ -16,16 +15,16 @@
     <aside class="admin-side no-print">
         <a class="brand" href="/admin"><?= $view->partial('logo', ['size' => 36]) ?><span>Painel</span></a>
         <nav>
-            <a class="<?= $currentPath === '/admin' ? 'is-active' : '' ?>" href="/admin">📊 Visão geral</a>
-            <a class="<?= active($currentPath, '/admin/trilheiros') ?>" href="/admin/trilheiros">🏍️ Trilheiros</a>
-            <a class="<?= active($currentPath, '/admin/eventos') ?>" href="/admin/eventos">📅 Eventos</a>
-            <a class="<?= active($currentPath, '/admin/termo') ?>" href="/admin/termo">📄 Termo</a>
-            <a class="<?= active($currentPath, '/admin/galeria') ?>" href="/admin/galeria">🖼️ Galeria</a>
-            <a class="<?= active($currentPath, '/admin/instagram') ?>" href="/admin/instagram">📸 Instagram</a>
-            <a class="<?= active($currentPath, '/admin/mensagens') ?>" href="/admin/mensagens">✉️ Mensagens</a>
-            <a class="<?= active($currentPath, '/admin/auditoria') ?>" href="/admin/auditoria">🔒 Auditoria</a>
-            <a class="<?= active($currentPath, '/admin/aparencia') ?>" href="/admin/aparencia">🎨 Aparência</a>
-            <a class="<?= active($currentPath, '/admin/sistema') ?>" href="/admin/sistema">⚙️ Sistema</a>
+            <a class="<?= $currentPath === '/admin' ? 'is-active' : '' ?>" href="/admin"><?= icon('home') ?> Visão geral</a>
+            <a class="<?= active($currentPath, '/admin/trilheiros') ?>" href="/admin/trilheiros"><?= icon('users') ?> Trilheiros</a>
+            <a class="<?= active($currentPath, '/admin/eventos') ?>" href="/admin/eventos"><?= icon('calendar') ?> Eventos</a>
+            <a class="<?= active($currentPath, '/admin/termo') ?>" href="/admin/termo"><?= icon('book') ?> Termo</a>
+            <a class="<?= active($currentPath, '/admin/galeria') ?>" href="/admin/galeria"><?= icon('image') ?> Galeria</a>
+            <a class="<?= active($currentPath, '/admin/instagram') ?>" href="/admin/instagram"><?= icon('camera') ?> Instagram</a>
+            <a class="<?= active($currentPath, '/admin/mensagens') ?>" href="/admin/mensagens"><?= icon('mail') ?> Mensagens</a>
+            <a class="<?= active($currentPath, '/admin/auditoria') ?>" href="/admin/auditoria"><?= icon('shield') ?> Auditoria</a>
+            <a class="<?= active($currentPath, '/admin/aparencia') ?>" href="/admin/aparencia"><?= icon('mountain') ?> Aparência</a>
+            <a class="<?= active($currentPath, '/admin/sistema') ?>" href="/admin/sistema"><?= icon('gear') ?> Sistema</a>
             <hr>
             <a href="/">← Ver site</a>
             <form method="post" action="/sair"><?= $csrf->field() ?><button class="link-btn" type="submit">Sair</button></form>

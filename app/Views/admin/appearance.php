@@ -21,3 +21,17 @@
     </div>
     <p><button class="btn btn-primary" type="submit">Aplicar tema</button></p>
 </form>
+
+<form class="card form" method="post" action="/admin/aparencia/capa" enctype="multipart/form-data">
+    <h2>Foto de capa</h2>
+    <p class="muted">É a imagem grande do topo da página inicial. Use uma foto deitada da turma na trilha (ideal: 2000 px de largura ou mais).</p>
+    <?= $csrf->field() ?>
+    <?php if ($heroPreview && $heroMode !== 'art'): ?><img class="cover-preview" src="<?= e($heroPreview) ?>" alt="Capa atual"><?php endif; ?>
+    <label class="check"><input type="radio" name="hero_mode" value="auto"<?= checked($heroMode === 'auto') ?>> Usar foto (a enviada abaixo ou, sem ela, a mais recente da galeria)</label>
+    <label class="check"><input type="radio" name="hero_mode" value="art"<?= checked($heroMode === 'art') ?>> Usar a ilustração de montanhas</label>
+    <label>Enviar foto de capa (JPG, PNG ou WEBP)
+        <input type="file" name="hero" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <?php if ($heroUploaded): ?><label class="check"><input type="checkbox" name="remove_hero" value="1"> Remover a foto enviada</label><?php endif; ?>
+    <button class="btn btn-primary" type="submit">Salvar capa</button>
+</form>

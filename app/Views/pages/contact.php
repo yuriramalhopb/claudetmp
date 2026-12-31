@@ -1,12 +1,17 @@
-<section class="page-head">
-    <div class="container narrow">
-        <h1>Fale com a turma</h1>
-        <p class="lead">Dúvidas, convites para trilhas, parcerias? Mande uma mensagem ou chame no Instagram <a href="https://www.instagram.com/<?= e($igUsername) ?>/" target="_blank" rel="noopener noreferrer">@<?= e($igUsername) ?></a>.</p>
-    </div>
-</section>
-<section class="section">
-    <div class="container narrow">
-        <form class="card form" method="post" action="/contato">
+<div class="split">
+    <aside class="split-art">
+        <p class="kicker">Contato</p>
+        <h2>Chama<br>a turma</h2>
+        <ul>
+            <li><?= icon('mail') ?> Dúvidas e convites para trilhas</li>
+            <li><?= icon('users') ?> Parcerias e patrocínio</li>
+            <li><?= icon('camera') ?> Ou chame a gente no Instagram</li>
+        </ul>
+    </aside>
+    <section class="split-main">
+<form class="form" method="post" action="/contato">
+            <h1>Fale com a turma</h1>
+            <p class="lead">Mande uma mensagem ou chame no Instagram <a href="https://www.instagram.com/<?= e($igUsername) ?>/" target="_blank" rel="noopener noreferrer">@<?= e($igUsername) ?></a>.</p>
             <?= $csrf->field() ?>
             <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
             <div class="grid-2">
@@ -29,5 +34,5 @@
             </label>
             <button class="btn btn-primary" type="submit">Enviar mensagem</button>
         </form>
-    </div>
-</section>
+    </section>
+</div>

@@ -264,3 +264,118 @@ document.querySelectorAll('.sw[data-color]').forEach((el) => {
 });
 // Lembra o tema para a página "sem internet"
 try { localStorage.setItem('ducks-theme', document.documentElement.dataset.theme || ''); } catch (_) { /* modo privado */ }
+
+// ---------- Menus suspensos ----------
+(() => {
+  'use strict';
+  const groups = Array.from(document.querySelectorAll('[data-menu]'));
+  const closeAll = (except) => groups.forEach((b) => {
+    if (b === except) return;
+    b.parentElement.classList.remove('is-open');
+    b.setAttribute('aria-expanded', 'false');
+  });
+  groups.forEach((btn) => btn.addEventListener('click', () => {
+    closeAll(btn);
+    const open = btn.parentElement.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', String(open));
+    if (!open) btn.blur();
+  }));
+  document.addEventListener('click', (ev) => { if (!ev.target.closest('.nav-group')) closeAll(); });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    closeAll();
+    if (document.activeElement?.closest('.nav-group')) document.activeElement.blur();
+  });
+})();
+
+// ---------- Contagem regressiva, números e entrada suave ----------
+(() => {
+  'use strict';
+  const clocks = Array.from(document.querySelectorAll('[data-countdown]'));
+  const tick = () => clocks.forEach((el) => {
+    let s = Math.floor((new Date(el.dataset.countdown).getTime() - Date.now()) / 1000);
+    if (Number.isNaN(s)) return;
+    if (s <= 0) {
+      if (!el.classList.contains('is-live')) { el.classList.add('is-live'); el.textContent = 'É hora de acelerar!'; }
+      return;
+    }
+    const parts = { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
+    Object.entries(parts).forEach(([k, v]) => {
+      const node = el.querySelector(`[data-cd="${k}"]`);
+      if (node) node.textContent = String(v).padStart(2, '0');
+    });
+  });
+  if (clocks.length) { tick(); setInterval(tick, 1000); }
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt = new Intl.NumberFormat('pt-BR');
+  const count = (el) => {
+    const target = Number(el.dataset.count) || 0;
+    if (reduced || target < 2) { el.textContent = fmt.format(target); return; }
+    const start = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / 1200);
+      el.textContent = fmt.format(Math.round(target * (1 - (1 - p) ** 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+
+  const reveals = Array.from(document.querySelectorAll('[data-reveal]'));
+  const show = (el) => { el.classList.add('is-in'); el.querySelectorAll('[data-count]').forEach(count); };
+  if (!('IntersectionObserver' in window)) { reveals.forEach(show); return; }
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting) { show(en.target); io.unobserve(en.target); }
+  }), { threshold: 0.08 });
+  reveals.forEach((el) => io.observe(el));
+  window.addEventListener('beforeprint', () => reveals.forEach(show));
+})();
+
+// ---------- Checklist do guia ----------
+(() => {
+  'use strict';
+  const root = document.querySelector('[data-checklist]');
+  if (!root) return;
+  const boxes = Array.from(root.querySelectorAll('input[data-item]'));
+  const bar = root.querySelector('progress');
+  const label = root.querySelector('[data-check-count]');
+  const KEY = 'ducks-checklist';
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (_) { saved = []; }
+  const update = () => {
+    const done = boxes.filter((b) => b.checked);
+    bar.max = boxes.length;
+    bar.value = done.length;
+    label.textContent = done.length === boxes.length ? 'Tudo pronto!' : `${done.length} de ${boxes.length} itens`;
+    try { localStorage.setItem(KEY, JSON.stringify(done.map((b) => b.dataset.item))); } catch (_) { /* modo privado */ }
+  };
+  boxes.forEach((b) => { b.checked = Array.isArray(saved) && saved.includes(b.dataset.item); b.addEventListener('change', update); });
+  root.querySelector('[data-check-reset]')?.addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); update(); });
+  update();
+})();
+
+// ---------- Telão ----------
+(() => {
+  'use strict';
+  if (!document.querySelector('[data-tv]')) return;
+  const slides = Array.from(document.querySelectorAll('.tv-slide'));
+  let i = Math.max(0, slides.findIndex((s) => s.classList.contains('is-on')));
+  let paused = false;
+  const go = (n) => {
+    slides[i].classList.remove('is-on');
+    i = (n + slides.length) % slides.length;
+    slides[i].classList.add('is-on');
+  };
+  setInterval(() => { if (!paused) go(i + 1); }, 9000);
+  // recarrega de tempos em tempos para pegar fotos e trilhas novas
+  setInterval(() => { if (!paused && navigator.onLine) window.location.reload(); }, 5 * 60 * 1000);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === ' ') { ev.preventDefault(); paused = !paused; }
+    if (ev.key === 'ArrowRight') go(i + 1);
+    if (ev.key === 'ArrowLeft') go(i - 1);
+  });
+  document.querySelector('[data-fullscreen]')?.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  });
+})();

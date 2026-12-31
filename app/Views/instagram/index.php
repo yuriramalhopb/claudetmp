@@ -1,6 +1,7 @@
 <section class="page-head">
     <div class="container">
-        <h1>Instagram</h1>
+        <p class="eyebrow">Ao vivo da turma</p>
+        <h1>No <span>Instagram</span></h1>
         <p class="lead">As publicações da turma, direto do <a href="https://www.instagram.com/<?= e($igUsername) ?>/" target="_blank" rel="noopener noreferrer">@<?= e($igUsername) ?></a>.</p>
         <a class="btn btn-primary" href="https://www.instagram.com/<?= e($igUsername) ?>/" target="_blank" rel="noopener noreferrer">Seguir no Instagram</a>
     </div>

@@ -19,7 +19,7 @@ $hasFilter = $f['state'] !== '' || $f['month'] > 0 || $f['type'] !== '' || $f['c
             <div><dt>Estados</dt><dd><?= (int) $statesCount ?></dd></div>
         </dl>
         <div class="actions">
-            <a class="btn btn-ghost" href="<?= e($base) ?>/calendario.ics">📅 Baixar calendário <?= $year ?> (.ics)</a>
+            <a class="btn btn-ghost" href="<?= e($base) ?>/calendario.ics">Baixar calendário <?= $year ?> (.ics)</a>
             <button class="btn btn-ghost" type="button" data-share data-title="Trilhas de <?= $year ?>">Compartilhar</button>
             <?php if ($auth->isApproved()): ?><a class="btn btn-primary" href="/agenda/sugerir">+ Cadastrar trilha</a><?php endif; ?>
         </div>

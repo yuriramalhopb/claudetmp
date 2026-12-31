@@ -1,5 +1,6 @@
 <section class="page-head">
     <div class="container narrow">
+        <p class="eyebrow">Galeria</p>
         <h1>Enviar fotos</h1>
         <p class="lead">Mande suas fotos das trilhas! Elas aparecem na galeria depois da aprovação da administração.</p>
     </div>

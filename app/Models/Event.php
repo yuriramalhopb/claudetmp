@@ -135,6 +135,26 @@ final class Event extends Model
         return [$where, $params];
     }
 
+    /** Quilômetros somados das trilhas da turma já realizadas. */
+    public function ownPastKm(): int
+    {
+        return (int) $this->db->fetchValue(
+            "SELECT COALESCE(ROUND(SUM(COALESCE(track_km, distance_km, 0))), 0) FROM events
+             WHERE status = 'approved' AND is_own = 1 AND COALESCE(end_at, start_at) < ?",
+            [date('Y-m-d H:i:s')]
+        );
+    }
+
+    /** Trilhas com percurso GPX, para o mapa geral. */
+    public function withTracks(int $limit = 100): array
+    {
+        return $this->db->fetchAll(
+            "SELECT id, title, start_at, city, state, track_json, track_km, is_own FROM events
+             WHERE status = 'approved' AND track_json IS NOT NULL ORDER BY start_at DESC LIMIT ?",
+            [$limit]
+        );
+    }
+
     public function findApproved(int $id): ?array
     {
         return $this->db->fetch("SELECT * FROM events WHERE id = ? AND status = 'approved'", [$id]);

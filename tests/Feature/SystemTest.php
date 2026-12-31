@@ -69,7 +69,7 @@ final class SystemTest extends FeatureTestCase
     {
         $h = $this->http()->get('/?tema=mata');
         $this->assertContains('data-theme="mata"', $h->body, 'prévia por link');
-        $this->assertContains('data-theme="barro"', $this->http()->get('/?tema=<script>')->body, 'tema inválido ignorado');
+        $this->assertContains('data-theme="' . \App\Support\Themes::DEFAULT . '"', $this->http()->get('/?tema=<script>')->body, 'tema inválido ignorado');
         $this->member('semtema@teste.local');
         $m = $this->login('semtema@teste.local');
         $this->assertSame(403, $m->get('/admin/aparencia', false)->status, 'trilheiro não troca o tema');
@@ -80,5 +80,20 @@ final class SystemTest extends FeatureTestCase
         $man = json_decode($this->http()->get('/manifest.webmanifest')->body, true);
         $this->assertSame('#0a1020', $man['theme_color'], 'barra do app segue o tema');
         $a->post('/admin/aparencia', ['theme' => 'barro'], '/admin/aparencia');
+    }
+
+    public function testFotoDeCapaSomenteAdmin(): void
+    {
+        $this->member('semcapa@teste.local');
+        $m = $this->login('semcapa@teste.local');
+        $this->assertSame(403, $m->post('/admin/aparencia/capa', ['hero_mode' => 'art'], '/minha-conta', false)->status, 'trilheiro não troca a capa');
+        $a = $this->admin();
+        $a->post('/admin/aparencia/capa', ['hero_mode' => 'auto', 'hero' => $this->jpeg('capa.jpg', 1600, 900)], '/admin/aparencia');
+        $this->assertContains('atualizada', $a->flashText());
+        $this->assertContains('/uploads/hero/', $this->http()->get('/')->body, 'capa enviada aparece no início');
+        $a->post('/admin/aparencia/capa', ['hero_mode' => 'art', 'remove_hero' => '1'], '/admin/aparencia');
+        $home = $this->http()->get('/')->body;
+        $this->assertNotContains('/uploads/hero/', $home);
+        $this->assertContains('art-sky', $home, 'modo ilustração');
     }
 }

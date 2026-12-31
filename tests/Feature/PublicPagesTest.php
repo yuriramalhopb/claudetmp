@@ -10,7 +10,8 @@ final class PublicPagesTest extends FeatureTestCase
         $this->createEvent(['title' => 'Trilha Pública']);
         $h = $this->http();
         foreach (['/', '/agenda', '/trilhas-do-ano', '/trilhas-do-ano/' . date('Y'), '/galeria', '/instagram', '/trilheiros', '/ranking',
-            '/ranking?ano=geral', '/contato', '/sobre', '/privacidade', '/instalar', '/cadastro', '/entrar', '/esqueci-senha'] as $p) {
+            '/ranking?ano=geral', '/contato', '/sobre', '/privacidade', '/instalar', '/cadastro', '/entrar', '/esqueci-senha',
+            '/guia', '/mapa', '/telao'] as $p) {
             $h->get($p);
             $this->assertSame(200, $h->status, $p);
         }

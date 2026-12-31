@@ -10,7 +10,7 @@
  */
 'use strict';
 
-const VERSION = 'v3';
+const VERSION = 'v4';
 const STATIC_CACHE = `ducks-static-${VERSION}`;
 const IMAGE_CACHE = `ducks-images-${VERSION}`;
 const MAX_IMAGES = 150;
@@ -22,7 +22,11 @@ const PRECACHE = [
   '/assets/js/offline.js',
   '/assets/img/logo.svg',
   '/assets/img/avatar.svg',
-  '/assets/img/hero-pattern.svg',
+  '/assets/img/topo.svg',
+  '/assets/fonts/barlow-400.woff2',
+  '/assets/fonts/barlow-600.woff2',
+  '/assets/fonts/barlow-condensed-800-normal.woff2',
+  '/assets/fonts/barlow-condensed-900-italic.woff2',
   '/assets/icons/icon-192.png',
   '/assets/icons/apple-touch-icon.png',
 ];

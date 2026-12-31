@@ -6,7 +6,11 @@ Site completo em **PHP 8.1+ orientado a objetos**, sem frameworks nem dependênc
 
 | Área | O que tem |
 |---|---|
-| **Início** | Hero, próximas trilhas, últimas fotos, feed do Instagram, novos trilheiros |
+| **Início** | Capa com foto da turma, contagem regressiva para a próxima trilha, letreiro da agenda, números animados, pódio do ranking, mosaico de fotos e Instagram |
+| **Nossa história** | Números da turma, regras de ouro, linha do tempo das trilhas e organização |
+| **Guia do trilheiro** | Checklist interativo (salvo no aparelho), níveis de dificuldade e dúvidas frequentes |
+| **Mapa das trilhas** | Todos os percursos GPX num mapa só, com destaque por trilha |
+| **Modo telão** (`/telao`) | Tela cheia para TV/projetor: próxima trilha, agenda, fotos, ranking e QR Code de cadastro. Espaço pausa, setas avançam |
 | **Trilhas do ano** | Calendário anual (`/trilhas-do-ano/2026`) com banner/flyer, data, cidade/UF, valor, categoria, nível, prazo de inscrição, link do Instagram e da inscrição de cada evento; filtros por estado, mês, categoria, nível e turma; navegação entre anos e por mês; download do calendário inteiro em `.ics` |
 | **Agenda** | Trilhas da Ducks e de outras turmas, filtros (tipo, nível, busca), eventos passados, confirmação de presença ("Eu vou!"), lista de quem vai, exportar `.ics`, Google Agenda, mapa, compartilhar (WhatsApp / Web Share) |
 | **Galeria** | Álbuns, lightbox com teclado e swipe, paginação, trilheiros enviam fotos (com aprovação do admin) |
@@ -95,6 +99,12 @@ php bin/seed-demo.php
 ```
 
 Sem token, ainda dá para adicionar qualquer post público pelo link no painel.
+
+## Visual
+
+- **Foto de capa:** Painel → Aparência → *Foto de capa*. Sem foto enviada, usa a mais recente da galeria; dá para escolher a ilustração.
+- **Cores:** Painel → Aparência (6 temas; o padrão é *Pato*, preto e amarelo).
+- **Fontes:** Barlow e Barlow Condensed (licença OFL), servidas pelo próprio site, sem Google Fonts.
 
 ## Depois de instalar (importante)
 

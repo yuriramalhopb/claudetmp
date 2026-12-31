@@ -9,10 +9,10 @@ namespace App\Support;
  */
 final class Themes
 {
-    public const DEFAULT = 'barro';
+    public const DEFAULT = 'pato';
 
     public const ALL = [
-        'barro' => ['label' => 'Barro', 'desc' => 'Laranja e amarelo sobre marrom escuro (o original).', 'bg' => '#14110f', 'card' => '#231e1a', 'primary' => '#ff7a1a', 'accent' => '#ffd23f', 'text' => '#f3ece4'],
+        'barro' => ['label' => 'Barro', 'desc' => 'Laranja e amarelo sobre marrom escuro.', 'bg' => '#14110f', 'card' => '#231e1a', 'primary' => '#ff7a1a', 'accent' => '#ffd23f', 'text' => '#f3ece4'],
         'pato' => ['label' => 'Pato', 'desc' => 'Preto e amarelo — o amarelo do pato em destaque.', 'bg' => '#0c0c0c', 'card' => '#1c1c1c', 'primary' => '#ffcc00', 'accent' => '#ff9f1c', 'text' => '#f6f6f6'],
         'mata' => ['label' => 'Mata', 'desc' => 'Verde floresta, com cara de trilha no mato.', 'bg' => '#0d1410', 'card' => '#17231d', 'primary' => '#7cc242', 'accent' => '#f2c94c', 'text' => '#edf5ef'],
         'enduro' => ['label' => 'Enduro', 'desc' => 'Azul noite com detalhes em ciano.', 'bg' => '#0a1020', 'card' => '#141f37', 'primary' => '#3b82f6', 'accent' => '#22d3ee', 'text' => '#edf2fc'],
