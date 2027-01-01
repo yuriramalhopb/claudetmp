@@ -49,6 +49,13 @@ public class Mapa extends Activity {
                 if (host.equalsIgnoreCase(destino.getHost())) {
                     return false; // é do próprio servidor: continua aqui dentro
                 }
+                // "Compartilhar" da trilha: deixa escolher o app (WhatsApp, Instagram etc.)
+                if ("wa.me".equals(destino.getHost())) {
+                    Intent enviar = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, destino.getQueryParameter("text"));
+                    startActivity(Intent.createChooser(enviar, "Compartilhar trilha"));
+                    return true;
+                }
                 // Link para fora (ex.: Google Maps): abre no app ou navegador, não aqui dentro
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, destino));

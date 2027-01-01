@@ -25,7 +25,7 @@ printf 'package br.pessoal.rastreador;\nfinal class Padrao { static final String
     "$URL_PADRAO" > "$B/gen/br/pessoal/rastreador/Padrao.java"
 aapt2 compile --dir res -o "$B/res.zip"
 aapt2 link -o "$B/base.apk" -I "$JAR" --manifest AndroidManifest.xml --java "$B/gen" \
-    --min-sdk-version 26 --target-sdk-version 34 --version-code 13 --version-name 1.12 "$B/res.zip"
+    --min-sdk-version 26 --target-sdk-version 34 --version-code 14 --version-name 1.13 "$B/res.zip"
 javac -nowarn --release 8 -encoding UTF-8 -classpath "$JAR" -d "$B/classes" \
     $(find src "$B/gen" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$B/classes.dex" "$B/classes"
