@@ -453,7 +453,11 @@ $('form-filtro').addEventListener('submit', e => {
     $('aviso').textContent = 'O horário final deve ser depois do inicial.';
     return;
   }
-  aplicarFiltro(de || ate ? { de, ate } : null);
+  if (!de && !ate) {
+    $('aviso').textContent = 'Preencha a hora e os minutos em De ou em Até.';
+    return;
+  }
+  aplicarFiltro({ de, ate });
 });
 $('filtro-limpar').addEventListener('click', () => { limparFiltro(); aplicarFiltro(null); });
 for (const id of ['viagem-de', 'viagem-ate']) $(id).addEventListener('input', () => { $(id).dataset.editado = '1'; });

@@ -39,7 +39,7 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha conta</title>
-<link rel="stylesheet" href="painel.css">
+<link rel="stylesheet" href="<?= versao('painel.css') ?>">
 </head>
 <body class="pagina">
 <header class="topo">

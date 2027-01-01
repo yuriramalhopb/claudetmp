@@ -31,6 +31,12 @@ function erro(int $codigo, string $mensagem): never
 }
 
 /** Exige HTTPS, para esta página e para o login.php que a antecede. */
+/** Endereço de um arquivo de public/ que muda quando ele é trocado, para o navegador não usar o antigo. */
+function versao(string $arquivo): string
+{
+    return $arquivo . '?v=' . filemtime(__DIR__ . '/../public/' . $arquivo);
+}
+
 function exigir_https(): void
 {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')

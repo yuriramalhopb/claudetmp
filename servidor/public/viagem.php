@@ -41,7 +41,7 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $h($titulo) ?></title>
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="painel.css">
+<link rel="stylesheet" href="<?= versao('painel.css') ?>">
 </head>
 <body class="app viagem">
 <header class="topo">
@@ -65,6 +65,6 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
   </dl>
 </aside>
 <script src="leaflet/leaflet.js"></script>
-<script src="viagem.js" data-token="<?= $h($token) ?>" data-fuso="<?= $h($fuso) ?>"></script>
+<script src="<?= versao('viagem.js') ?>" data-token="<?= $h($token) ?>" data-fuso="<?= $h($fuso) ?>"></script>
 </body>
 </html>

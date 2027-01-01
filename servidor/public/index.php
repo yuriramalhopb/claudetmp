@@ -13,7 +13,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel de rotas</title>
 <link rel="stylesheet" href="leaflet/leaflet.css">
-<link rel="stylesheet" href="painel.css">
+<link rel="stylesheet" href="<?= versao('painel.css') ?>">
 </head>
 <body class="app">
 <header class="topo">
@@ -113,6 +113,6 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
   </div>
 </aside>
 <script src="leaflet/leaflet.js"></script>
-<script src="painel.js"></script>
+<script src="<?= versao('painel.js') ?>"></script>
 </body>
 </html>

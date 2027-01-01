@@ -100,7 +100,7 @@ $seletor = function (string $login) use ($rotulos, $h): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pessoas</title>
-<link rel="stylesheet" href="painel.css">
+<link rel="stylesheet" href="<?= versao('painel.css') ?>">
 </head>
 <body class="pagina">
 <header class="topo">
