@@ -24,6 +24,19 @@ $andamento = $v['fim'] === null;
 // Quem fez o trajeto. A página é pública: do administrador não se mostra o login
 $quem = $v['dispositivo'] === strtolower((string) config()['usuario'])
     ? 'Administrador' : (pessoas()[$v['dispositivo']] ?? '');
+// Quando foi, no fuso do servidor. Se passou da meia-noite, o fim leva o dia junto
+$momento = static fn (int $ts): DateTimeImmutable => (new DateTimeImmutable('@' . $ts))->setTimezone(new DateTimeZone($fuso));
+$inicio = $momento((int) $v['inicio']);
+$quando = $inicio->format('d/m/Y · ');
+if ($andamento) {
+    $quando .= 'começou às ' . $inicio->format('H:i');
+} else {
+    $fim = $momento((int) $v['fim']);
+    // No mesmo dia, espaços que não quebram: em tela estreita o horário desce inteiro
+    $quando .= $fim->format('Ymd') === $inicio->format('Ymd')
+        ? $inicio->format('H:i') . "\u{00A0}–\u{00A0}" . $fim->format('H:i')
+        : $inicio->format('H:i') . ' – ' . $fim->format('d/m/Y H:i');
+}
 $formato = (string) ($_GET['formato'] ?? '');
 if ($formato === 'gpx' || $formato === 'json') {
     $rota = montar_rota(pontos_do_dia((int) $v['inicio'], fim_efetivo($v) + 1, $v['dispositivo']));
@@ -48,7 +61,7 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 </head>
 <body class="app viagem">
 <header class="topo">
-  <h1><?= $h($titulo) ?><small><?= $h($quem) ?></small></h1>
+  <h1><?= $h($titulo) ?><small><?= $h($quem) ?></small><small><?= $h($quando) ?></small></h1>
 <?php if ($andamento): ?>
   <span class="etiqueta etiqueta-ao-vivo">● ao vivo</span>
 <?php endif ?>
