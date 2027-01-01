@@ -204,7 +204,9 @@ function mostrarDia(r) {
     // Enquadra só ao abrir ou trocar de dia, para não desfazer o zoom
     const chave = r.dia + r.dispositivo;
     if (enquadrado !== chave) {
-      mapa.fitBounds(L.featureGroup(linhas).getBounds().extend([r.ultimo.lat, r.ultimo.lon]), { padding: [40, 60], maxZoom: 16 });
+      // Folga maior embaixo para a barra de repetição não cobrir o fim do trajeto
+      mapa.fitBounds(L.featureGroup(linhas).getBounds().extend([r.ultimo.lat, r.ultimo.lon]),
+        { paddingTopLeft: [40, 40], paddingBottomRight: [40, pontos.length > 1 ? 110 : 40], maxZoom: 16 });
       enquadrado = chave;
     }
   }
@@ -439,12 +441,14 @@ function limparFiltro() {
   $('filtro-de').value = '';
   $('filtro-ate').value = '';
 }
-function aplicarFiltro(novo) {
+async function aplicarFiltro(novo) {
   trecho = novo;
   trechoDe = selecionado + '|' + $('dia').value;
   enquadrado = '';
   pararRepeticao();
-  carregar();
+  await carregar();
+  // No celular o mapa fica acima do botão: sem subir até ele, parece que nada aconteceu
+  if (trecho && ultimaRota?.ultimo) $('mapa').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 $('form-filtro').addEventListener('submit', e => {
   e.preventDefault();
