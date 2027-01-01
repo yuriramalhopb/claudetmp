@@ -62,7 +62,24 @@ if ($ver === 'semana') {
     responder(['dispositivo' => $disp, 'dias' => $dias]);
 }
 
-$rota = montar_rota(pontos_do_dia($limites[0], $limites[1], $disp));
+// Recorte opcional por horário (de/ate = HH:MM no fuso do servidor); o minuto final entra inteiro
+$recorte = $limites;
+foreach (['de' => 0, 'ate' => 1] as $campo => $lado) {
+    $valor = (string) ($_GET[$campo] ?? '');
+    if ($valor === '') {
+        continue;
+    }
+    if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $valor, $m)) {
+        erro(400, 'Horário inválido.');
+    }
+    $instante = (new DateTimeImmutable($dia, new DateTimeZone($fuso)))->setTime((int) $m[1], (int) $m[2])->getTimestamp();
+    $recorte[$lado] = $lado ? $instante + 60 : $instante;
+}
+if ($recorte[1] <= $recorte[0]) {
+    erro(400, 'O horário final deve ser depois do inicial.');
+}
+
+$rota = montar_rota(pontos_do_dia($recorte[0], $recorte[1], $disp));
 
 if (($_GET['formato'] ?? '') === 'gpx') {
     escrever_gpx($rota, "rota-$disp-$dia");

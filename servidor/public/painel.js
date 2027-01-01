@@ -22,6 +22,9 @@ let marcaReplay = null;
 let animacao = null;
 let pedido = 0;           // descarta respostas antigas
 let enquadrado = '';
+let trecho = null;        // {de, ate} quando se está vendo só um horário
+let trechoDe = '';        // pessoa+dia em que o recorte foi pedido
+let formViagem = '';      // pessoa+dia que preencheu o formulário de compartilhar
 let ultimaRota = null;    // para redesenhar os pontos sem buscar de novo ao marcar/desmarcar
 
 // Todo texto vindo do servidor entra como texto, nunca como HTML
@@ -164,10 +167,13 @@ function mostrarDia(r) {
   $('status-conexao').textContent = r.dia === $('dia').dataset.hoje ? texto : '';
   $('status-conexao').className = 'suave' + (liga ? ' ativo' : '');
   $('depois').disabled = r.dia >= $('dia').dataset.hoje;
-  $('gpx').href = BASE + 'api.php?' + new URLSearchParams({ dia: r.dia, disp: r.dispositivo, formato: 'gpx' });
+  $('gpx').href = BASE + 'api.php?' + new URLSearchParams({ dia: r.dia, disp: r.dispositivo, formato: 'gpx',
+    ...Object.fromEntries(Object.entries(trecho ?? {}).filter(([, v]) => v)) });
 
   const vazio = !r.ultimo;
-  $('aviso').textContent = vazio ? 'Sem dados neste dia.' : `Das ${hora(r.inicio)} às ${hora(r.ultimo.ts)}`;
+  const recorte = trecho ? `Só o trecho ${trecho.de || '00:00'}–${trecho.ate || '23:59'}. ` : '';
+  $('aviso').textContent = recorte + (!vazio ? `Das ${hora(r.inicio)} às ${hora(r.ultimo.ts)}`
+    : trecho ? 'Sem dados nesse horário.' : 'Sem dados neste dia.');
   $('n-km').textContent = vazio ? '–' : km(r.km);
   $('n-movimento').textContent = vazio ? '–' : duracao(r.movimento_s);
   $('n-parado').textContent = vazio ? '–' : duracao(r.parado_s);
@@ -204,9 +210,15 @@ function mostrarDia(r) {
   }
   if (indice >= 0) posicionarReplay();
   mostrarLinhaDoTempo(r);
+  // Preenche os horários de compartilhar sem apagar o que a pessoa já digitou
+  const chaveViagem = r.dispositivo + '|' + r.dia;
+  if (formViagem !== chaveViagem) {
+    formViagem = chaveViagem;
+    for (const id of ['viagem-de', 'viagem-ate']) { $(id).value = ''; delete $(id).dataset.editado; }
+  }
   if (!vazio) {
-    $('viagem-de').value = hora(r.inicio);
-    $('viagem-ate').value = hora(r.ultimo.ts);
+    if (!$('viagem-de').dataset.editado) $('viagem-de').value = hora(r.inicio);
+    if (!$('viagem-ate').dataset.editado) $('viagem-ate').value = hora(r.ultimo.ts);
   }
   // Só se cria (começa) uma viagem na própria conta — nem o administrador começa pela de outra pessoa
   const minhaConta = r.dispositivo === grupo.eu;
@@ -367,7 +379,10 @@ async function carregar() {
     mostrarPessoas();
     if (selecionado === null) return mostrarTodos();
     const q = { dia: $('dia').value, disp: selecionado };
-    const [rota, semana] = await Promise.all([buscar(q), buscar({ ...q, ver: 'semana' })]);
+    // O recorte vale só para a pessoa e o dia em que foi pedido; trocou, volta ao dia inteiro
+    if (trecho && trechoDe !== q.disp + '|' + q.dia) limparFiltro();
+    const filtro = trecho ? Object.fromEntries(Object.entries(trecho).filter(([, v]) => v)) : {};
+    const [rota, semana] = await Promise.all([buscar({ ...q, ...filtro }), buscar({ ...q, ver: 'semana' })]);
     if (meu !== pedido) return;
     mostrarDia(rota);
     mostrarSemana(semana.dias);
@@ -419,6 +434,29 @@ $('atualizar').addEventListener('click', async () => {
   b.textContent = '✓ Atualizado';
   setTimeout(() => { b.textContent = '↻ Atualizar'; b.disabled = false; }, 1500);
 });
+function limparFiltro() {
+  trecho = null;
+  $('filtro-de').value = '';
+  $('filtro-ate').value = '';
+}
+function aplicarFiltro(novo) {
+  trecho = novo;
+  trechoDe = selecionado + '|' + $('dia').value;
+  enquadrado = '';
+  pararRepeticao();
+  carregar();
+}
+$('form-filtro').addEventListener('submit', e => {
+  e.preventDefault();
+  const de = $('filtro-de').value, ate = $('filtro-ate').value;
+  if (de && ate && ate < de) {
+    $('aviso').textContent = 'O horário final deve ser depois do inicial.';
+    return;
+  }
+  aplicarFiltro(de || ate ? { de, ate } : null);
+});
+$('filtro-limpar').addEventListener('click', () => { limparFiltro(); aplicarFiltro(null); });
+for (const id of ['viagem-de', 'viagem-ate']) $(id).addEventListener('input', () => { $(id).dataset.editado = '1'; });
 $('antes').addEventListener('click', () => mudarDia(-1));
 $('depois').addEventListener('click', () => mudarDia(1));
 $('dia').addEventListener('change', () => { if ($('dia').value) mudarDia(0); });

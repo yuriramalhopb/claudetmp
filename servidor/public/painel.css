@@ -101,6 +101,9 @@ summary h2 { display: inline; color: var(--texto); }
 .etiqueta-ao-vivo { display: inline-block; white-space: nowrap; border: 1px solid var(--ok); color: var(--ok); border-radius: 99px; padding: 0 10px; font-size: 12px; font-weight: 600; }
 .aviso { background: var(--cartao); border-left: 4px solid var(--cor); border-radius: 8px; padding: 10px 14px; }
 
+#filtro-horario { margin-bottom: 8px; }
+#filtro-horario form { margin-top: 8px; }
+
 /* Compartilhar um trecho */
 .linha-horarios { display: flex; gap: 8px; }
 .linha-horarios label { flex: 1; }

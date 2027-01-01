@@ -164,6 +164,16 @@ conferir('linha do tempo: ' . implode(',', $tipos), $tipos === ['parada', 'percu
 $semana = json_decode(pedir('api.php?dia=2025-03-11&ver=semana', null, $admin)[1], true)['dias'];
 conferir('7 dias com o km do dia 10', count($semana) === 7 && $semana[5]['dia'] === '2025-03-10' && $semana[5]['km'] === $r['km']);
 
+// --- Ver só um horário do dia ---
+$hm = fn (int $ts) => (new DateTime("@$ts"))->setTimezone(new DateTimeZone('America/Sao_Paulo'))->format('H:i');
+$primeiro = $r['inicio'];
+$ver = fn (string $q) => pedir('api.php?dia=2025-03-10&' . $q, null, $admin);
+$parte = json_decode($ver('de=' . $hm($primeiro) . '&ate=' . $hm($primeiro + 600))[1], true);
+conferir('recorte traz só os pontos do horário', $parte['pontos'] > 0 && $parte['pontos'] < $r['pontos']);
+conferir('recorte sem pontos vem vazio', json_decode($ver('de=01:00&ate=02:00')[1], true)['pontos'] === 0);
+conferir('horário inválido é recusado', $ver('de=25:00')[0] === 400);
+conferir('final antes do inicial é recusado', $ver('de=11:00&ate=10:00')[0] === 400);
+
 // --- Limite de parada em 1 minuto, sem falso positivo em viagem contínua ---
 $b2 = (new DateTime('2025-03-20 08:00', new DateTimeZone('America/Sao_Paulo')))->getTimestamp();
 $ponto2 = fn (int $s, float $lat, float $lon) => json_encode(
@@ -220,6 +230,10 @@ $dela = json_decode(pedir('api.php?dia=2025-03-10&disp=eu', null, $maria)[1], tr
 conferir('pessoa só vê a própria rota', $dela['dispositivo'] === 'maria' && $dela['pontos'] === 2 && $dela['pessoas'] === []);
 $vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria', null, $admin)[1], true);
 conferir('admin seleciona a pessoa', $vista['pontos'] === 2 && count($vista['pessoas']) === 2);
+$fatia = json_decode(pedir('api.php?dia=2025-03-10&disp=maria&de=00:00&ate=23:59', null, $admin)[1], true);
+conferir('admin vê um horário de outra pessoa', $fatia['dispositivo'] === 'maria' && $fatia['pontos'] === 2);
+$alheia = json_decode(pedir('api.php?dia=2025-03-10&disp=eu&de=00:00&ate=23:59', null, $maria)[1], true);
+conferir('pessoa comum não vê o horário de outra', $alheia['dispositivo'] === 'maria');
 conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10', null, $admin)[1], true)['pontos'] === 10);
 conferir('pessoa não acessa o cadastro', pedir('usuarios.php', null, $maria)[0] === 403);
 $todos = json_decode(pedir('api.php?ver=pessoas', null, $admin)[1], true);
