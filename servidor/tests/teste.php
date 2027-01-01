@@ -304,6 +304,9 @@ pedir_app('pos.php', json_encode(['_type' => 'location', 'lat' => -22.0, 'lon' =
 $doAoVivo = json_decode($publica, true);
 conferir('o link público mostra o ponto, ao vivo', $doAoVivo['andamento'] === true && $doAoVivo['pontos'] === 1);
 
+$paginaPublica = pedir('viagem.php?t=' . $comecada['token'])[1];
+conferir('o link mostra quem fez, sem expor o login do admin',
+    str_contains($paginaPublica, '<small>Administrador</small>'));
 conferir('token com formato inválido dá 404', pedir('viagem.php?t=xxx')[0] === 404);
 conferir('token inexistente dá 404', pedir('viagem.php?t=' . str_repeat('0', 32))[0] === 404);
 

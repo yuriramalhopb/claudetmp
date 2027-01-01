@@ -143,6 +143,7 @@ $('ver-pontos').addEventListener('change', mostrarPontos);
 function mostrarTodos() {
   limpar();
   $('detalhe').hidden = true;
+  $('quem').hidden = true;
   $('repeticao').hidden = true;
   pontos = [];
   ultimaRota = null;
@@ -162,6 +163,11 @@ function mostrarDia(r) {
   $('detalhe').hidden = false;
   const pessoa = grupo.pessoas.find(p => p.login === r.dispositivo);
   $('nome').textContent = pessoa?.nome ?? r.dispositivo;
+  // Fica sobre o mapa: no celular o nome acima dos números sai da tela
+  const [, mes, diaDoMes] = r.dia.split('-');
+  $('quem').textContent = [$('nome').textContent, `${diaDoMes}/${mes}`,
+    trecho && `${trecho.de || '00:00'}–${trecho.ate || '23:59'}`].filter(Boolean).join(' · ');
+  $('quem').hidden = false;
   // Status de agora (conectado/bateria) só faz sentido olhando o dia de hoje
   const { liga, texto } = textoConexao(pessoa?.ultimo ?? null);
   $('status-conexao').textContent = r.dia === $('dia').dataset.hoje ? texto : '';
@@ -204,9 +210,9 @@ function mostrarDia(r) {
     // Enquadra só ao abrir ou trocar de dia, para não desfazer o zoom
     const chave = r.dia + r.dispositivo;
     if (enquadrado !== chave) {
-      // Folga maior embaixo para a barra de repetição não cobrir o fim do trajeto
+      // Folga para a etiqueta do nome (em cima) e a barra de repetição (embaixo) não cobrirem o trajeto
       mapa.fitBounds(L.featureGroup(linhas).getBounds().extend([r.ultimo.lat, r.ultimo.lon]),
-        { paddingTopLeft: [40, 40], paddingBottomRight: [40, pontos.length > 1 ? 110 : 40], maxZoom: 16 });
+        { paddingTopLeft: [40, 80], paddingBottomRight: [40, pontos.length > 1 ? 110 : 40], maxZoom: 16 });
       enquadrado = chave;
     }
   }

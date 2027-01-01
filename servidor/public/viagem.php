@@ -21,6 +21,9 @@ $fuso = config()['fuso'];
 $titulo = $v['nome'] !== '' ? $v['nome'] : 'Trajeto compartilhado';
 
 $andamento = $v['fim'] === null;
+// Quem fez o trajeto. A página é pública: do administrador não se mostra o login
+$quem = $v['dispositivo'] === strtolower((string) config()['usuario'])
+    ? 'Administrador' : (pessoas()[$v['dispositivo']] ?? '');
 $formato = (string) ($_GET['formato'] ?? '');
 if ($formato === 'gpx' || $formato === 'json') {
     $rota = montar_rota(pontos_do_dia((int) $v['inicio'], fim_efetivo($v) + 1, $v['dispositivo']));
@@ -45,7 +48,7 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 </head>
 <body class="app viagem">
 <header class="topo">
-  <h1><?= $h($titulo) ?></h1>
+  <h1><?= $h($titulo) ?><small><?= $h($quem) ?></small></h1>
 <?php if ($andamento): ?>
   <span class="etiqueta etiqueta-ao-vivo">● ao vivo</span>
 <?php endif ?>

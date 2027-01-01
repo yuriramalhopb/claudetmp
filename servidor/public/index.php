@@ -29,6 +29,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 
 <div class="mapa-area">
   <main id="mapa"></main>
+  <div id="quem" hidden></div>
   <div id="repeticao" hidden>
     <button id="tocar" class="botao" type="button" aria-label="Repetir o trajeto">▶</button>
     <input id="tempo" type="range" min="0" value="0" aria-label="Momento do trajeto">
