@@ -51,7 +51,6 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
       <input type="date" id="dia" value="<?= $hoje ?>" data-hoje="<?= $hoje ?>" aria-label="Dia">
       <button id="depois" class="botao leve" type="button" aria-label="Próximo dia">›</button>
     </div>
-<?php if ($eu['admin']): ?>
     <details id="filtro-horario">
       <summary>Ver só um horário</summary>
       <form id="form-filtro">
@@ -63,7 +62,6 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
         <button class="botao leve" type="button" id="filtro-limpar">Dia inteiro</button>
       </form>
     </details>
-<?php endif ?>
     <label class="opcao-mapa"><input type="checkbox" id="ver-pontos" checked> Marcar cada ponto no mapa</label>
     <p id="aviso" role="status"></p>
     <dl class="numeros">
