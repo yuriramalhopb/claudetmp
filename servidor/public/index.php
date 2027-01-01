@@ -90,7 +90,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
 
       <div id="criar-viagem">
         <form id="form-comecar">
-          <label>Nome da rota <input id="comecar-nome" maxlength="80" required placeholder="Ex.: Trilha do Sítio"></label>
+          <label>Nome da rota <input id="comecar-nome" maxlength="500" required placeholder="Ex.: Trilha do Sítio"></label>
           <button class="botao" type="submit">▶ Começar agora</button>
         </form>
 
@@ -101,7 +101,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
               <label>De <input type="time" id="viagem-de" required></label>
               <label>Até <input type="time" id="viagem-ate" required></label>
             </div>
-            <label>Nome da rota <input id="viagem-nome" maxlength="80" required placeholder="Ex.: Trilha do Sítio"></label>
+            <label>Nome da rota <input id="viagem-nome" maxlength="500" required placeholder="Ex.: Trilha do Sítio"></label>
             <button class="botao leve" type="submit">Gerar link</button>
           </form>
         </details>

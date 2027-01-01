@@ -246,7 +246,7 @@ function banco(): PDO
             dispositivo VARCHAR(64) NOT NULL,
             inicio      BIGINT NOT NULL,
             fim         BIGINT NULL,
-            nome        VARCHAR(80) NOT NULL DEFAULT '',
+            nome        VARCHAR(500) NOT NULL DEFAULT '',
             token       VARCHAR(32) NOT NULL UNIQUE,
             criado_em   BIGINT NOT NULL
         )");
@@ -256,6 +256,14 @@ function banco(): PDO
             $pdo->exec('CREATE INDEX viagens_dispositivo ON viagens (dispositivo)');
         } catch (PDOException $e) {
             // já existe — ignora
+        }
+        // Migração: versões anteriores limitavam o nome a 80 letras (o SQLite não aplica o limite)
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+            $tamanho = $pdo->query("SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'viagens' AND COLUMN_NAME = 'nome'")->fetchColumn();
+            if ($tamanho < 500) {
+                $pdo->exec("ALTER TABLE viagens MODIFY nome VARCHAR(500) NOT NULL DEFAULT ''");
+            }
         }
     }
     return $pdo;
@@ -377,7 +385,7 @@ function excluir_viagem(int $id, string $login): bool
 function escrever_gpx(array $rota, string $titulo): never
 {
     header('Content-Type: application/gpx+xml; charset=utf-8');
-    $arquivo = preg_replace('/[^a-z0-9_-]+/i', '-', $titulo);
+    $arquivo = substr(preg_replace('/[^a-z0-9_-]+/i', '-', $titulo), 0, 80);
     header('Content-Disposition: attachment; filename="' . $arquivo . '.gpx"');
     $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_XML1, 'UTF-8');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

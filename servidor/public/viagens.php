@@ -19,10 +19,10 @@ function alvo(array $eu): string
     return $eu['login'];
 }
 
-/** Nome enviado, com até 80 caracteres (sem cortar uma letra acentuada no meio). */
+/** Nome enviado, com até 500 caracteres (sem cortar uma letra acentuada no meio). */
 function nome_da_trilha(): string
 {
-    if (!preg_match('/^.{0,80}/us', trim((string) ($_POST['nome'] ?? '')), $m)) {
+    if (!preg_match('/^.{0,500}/us', trim((string) ($_POST['nome'] ?? '')), $m)) {
         erro(400, 'Nome inválido.');
     }
     return trim($m[0]);

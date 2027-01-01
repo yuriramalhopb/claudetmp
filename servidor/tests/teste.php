@@ -348,10 +348,10 @@ $alterar = fn (string $acao) => pedir_viagens(
 conferir('admin não renomeia, encerra nem remove a trilha de outra pessoa',
     $alterar('renomear') === 403 && $alterar('encerrar') === 403 && $alterar('excluir') === 403);
 conferir('dona renomeia a própria trilha',
-    pedir_viagens(['acao' => 'renomear', 'id' => $viagemDaMaria['id'], 'nome' => str_repeat('é', 100)], $mariaDeNovo)[1] === '{"ok":true}');
+    pedir_viagens(['acao' => 'renomear', 'id' => $viagemDaMaria['id'], 'nome' => str_repeat('é', 600)], $mariaDeNovo)[1] === '{"ok":true}');
 $renomeada = json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)['viagens'][0];
-conferir('nome novo com acento é cortado em 80 letras e o km vem na lista',
-    $renomeada['nome'] === str_repeat('é', 80) && array_key_exists('km', $renomeada));
+conferir('nome novo com acento é cortado em 500 letras e o km vem na lista',
+    $renomeada['nome'] === str_repeat('é', 500) && array_key_exists('km', $renomeada));
 conferir('nome vazio é recusado',
     pedir_viagens(['acao' => 'renomear', 'id' => $viagemDaMaria['id'], 'nome' => '  '], $mariaDeNovo)[0] === 400);
 $form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria', 'confirmo' => '1']);
