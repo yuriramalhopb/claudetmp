@@ -246,16 +246,19 @@ async function carregarViagens() {
   }
   $('viagens').replaceChildren(...dados.viagens.map(v => {
     const andamento = v.fim === null;
+    const dataDe = ts => new Date(ts * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
+    const data = dataDe(v.inicio);
+    // Se a trilha passou da meia-noite, o horário final leva o dia junto
+    const ate = andamento ? '' : (dataDe(v.fim) === data ? '' : dataDe(v.fim) + ' ') + hora(v.fim);
     const li = el('li', {},
       el('span', { class: 'info' },
         el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
-        el('small', {}, (andamento ? `Começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${hora(v.fim)}`) + ` · ${km(v.km)}`)));
+        el('small', {}, `${data} · ` + (andamento ? `começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${ate}`) + ` · ${km(v.km)}`)));
     const acoes = el('div', { class: 'acoes' });
     li.append(acoes);
     const link = new URL(v.url, location.href).href;
     const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
     acoes.append(abrir);
-    const data = new Date(v.inicio * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
     const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
       andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
       `Ver no mapa: ${link}`].join('\n');
