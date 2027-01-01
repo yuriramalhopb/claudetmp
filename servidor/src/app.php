@@ -336,6 +336,13 @@ function encerrar_viagem(int $id, string $login): bool
     return $q->rowCount() > 0;
 }
 
+function renomear_viagem(int $id, string $login, string $nome): bool
+{
+    $q = banco()->prepare('UPDATE viagens SET nome = ? WHERE id = ? AND dispositivo = ?');
+    $q->execute([$nome, $id, $login]);
+    return $q->rowCount() > 0;
+}
+
 /** O fim de verdade da viagem para mostrar a rota: o salvo, ou agora mesmo se ainda está andando. */
 function fim_efetivo(array $viagem): int
 {

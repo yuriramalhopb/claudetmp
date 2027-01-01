@@ -19,6 +19,15 @@ function alvo(array $eu): string
     return $eu['login'];
 }
 
+/** Nome enviado, com até 80 caracteres (sem cortar uma letra acentuada no meio). */
+function nome_da_trilha(): string
+{
+    if (!preg_match('/^.{0,80}/us', trim((string) ($_POST['nome'] ?? '')), $m)) {
+        erro(400, 'Nome inválido.');
+    }
+    return trim($m[0]);
+}
+
 $disp = alvo($eu);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -30,10 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $acao = (string) ($_POST['acao'] ?? '');
     header('Content-Type: application/json');
 
-    // Criar uma viagem é sempre na própria conta — nem o administrador começa em nome de
-    // outra pessoa. "disp" só vale aqui para gerenciar (encerrar/excluir) o que já existe.
-    if (($acao === 'comecar' || $acao === 'criar') && $disp !== $eu['login']) {
-        erro(403, 'Só é possível começar ou criar uma viagem na sua própria conta.');
+    // Cada pessoa só cria e altera as próprias viagens — o administrador apenas vê as dos outros
+    if ($disp !== $eu['login']) {
+        erro(403, 'Só é possível criar ou alterar viagens da sua própria conta.');
     }
 
     if ($acao === 'comecar') {
@@ -42,9 +50,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 erro(400, 'Já existe uma viagem em andamento. Encerre-a antes de começar outra.');
             }
         }
-        $nome = trim(substr((string) ($_POST['nome'] ?? ''), 0, 80));
+        $nome = nome_da_trilha();
         $v = criar_viagem($disp, time(), null, $nome);
         echo json_encode(['id' => $v['id'], 'token' => $v['token']]);
+        exit;
+    }
+    if ($acao === 'renomear') {
+        $nome = nome_da_trilha();
+        if ($nome === '') {
+            erro(400, 'Digite um nome.');
+        }
+        echo json_encode(['ok' => renomear_viagem((int) ($_POST['id'] ?? 0), $disp, $nome)]);
         exit;
     }
     if ($acao === 'encerrar') {
@@ -72,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty(pontos_do_dia($inicio, $fim + 1, $disp))) {
             erro(400, 'Não há nenhum ponto registrado nesse horário.');
         }
-        $nome = trim(substr((string) ($_POST['nome'] ?? ''), 0, 80));
+        $nome = nome_da_trilha();
         $v = criar_viagem($disp, $inicio, $fim, $nome);
         echo json_encode(['id' => $v['id'], 'token' => $v['token']]);
         exit;
@@ -91,5 +107,6 @@ echo json_encode(['viagens' => array_map(static fn (array $v): array => [
     'inicio' => (int) $v['inicio'],
     'fim' => $v['fim'] !== null ? (int) $v['fim'] : null,
     'nome' => $v['nome'],
+    'km' => montar_rota(pontos_do_dia((int) $v['inicio'], fim_efetivo($v) + 1, $disp))['km'],
     'url' => 'viagem.php?t=' . $v['token'],
 ], viagens_de($disp))]);

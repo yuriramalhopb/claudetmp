@@ -341,6 +341,17 @@ conferir('depois de excluir, o link para de funcionar', pedir('viagem.php?t=' . 
 // público continua ativo e ninguém mais consegue gerenciá-lo
 pedir_viagens(['acao' => 'comecar', 'nome' => 'Trilha da Maria'], $mariaDeNovo);
 $viagemDaMaria = json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)['viagens'][0];
+$alterar = fn (string $acao) => pedir_viagens(
+    ['acao' => $acao, 'id' => $viagemDaMaria['id'], 'nome' => 'Invadida', 'disp' => 'maria'], null)[0];
+conferir('admin não renomeia, encerra nem remove a trilha de outra pessoa',
+    $alterar('renomear') === 403 && $alterar('encerrar') === 403 && $alterar('excluir') === 403);
+conferir('dona renomeia a própria trilha',
+    pedir_viagens(['acao' => 'renomear', 'id' => $viagemDaMaria['id'], 'nome' => str_repeat('é', 100)], $mariaDeNovo)[1] === '{"ok":true}');
+$renomeada = json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)['viagens'][0];
+conferir('nome novo com acento é cortado em 80 letras e o km vem na lista',
+    $renomeada['nome'] === str_repeat('é', 80) && array_key_exists('km', $renomeada));
+conferir('nome vazio é recusado',
+    pedir_viagens(['acao' => 'renomear', 'id' => $viagemDaMaria['id'], 'nome' => '  '], $mariaDeNovo)[0] === 400);
 $form(['codigo' => $codigo, 'acao' => 'excluir', 'login' => 'maria', 'confirmo' => '1']);
 conferir('excluir a pessoa também apaga as viagens dela',
     pedir('viagem.php?t=' . explode('=', $viagemDaMaria['url'])[1])[0] === 404);

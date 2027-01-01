@@ -249,12 +249,25 @@ async function carregarViagens() {
     const li = el('li', {},
       el('span', { class: 'info' },
         el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
-        el('small', {}, andamento ? `Começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${hora(v.fim)}`)));
+        el('small', {}, (andamento ? `Começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${hora(v.fim)}`) + ` · ${km(v.km)}`)));
     const acoes = el('div', { class: 'acoes' });
     li.append(acoes);
     const link = new URL(v.url, location.href).href;
     const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
     acoes.append(abrir);
+    const data = new Date(v.inicio * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
+    const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
+      andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
+      `Ver no mapa: ${link}`].join('\n');
+    // Onde não há o menu de compartilhar do celular (dentro do app, no computador), abre o WhatsApp
+    const compartilhar = el('a', { class: 'botao', target: '_blank', rel: 'noopener',
+      href: 'https://wa.me/?text=' + encodeURIComponent(mensagem) }, 'Compartilhar');
+    compartilhar.addEventListener('click', e => {
+      if (!navigator.share) return;
+      e.preventDefault();
+      navigator.share({ text: mensagem }).catch(() => {});
+    });
+    acoes.append(compartilhar);
     const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
     copiar.addEventListener('click', async () => {
       try {
@@ -266,6 +279,17 @@ async function carregarViagens() {
       }
     });
     acoes.append(copiar);
+    if (selecionado !== grupo.eu) return li; // só o dono altera a própria trilha
+    const renomear = el('button', { class: 'botao leve', type: 'button' }, 'Renomear');
+    renomear.addEventListener('click', async () => {
+      const novo = prompt('Novo nome da trilha:', v.nome)?.trim();
+      if (!novo) return;
+      const r = await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+        body: new URLSearchParams({ acao: 'renomear', id: v.id, nome: novo, disp: selecionado }) });
+      $('viagem-aviso').textContent = r.ok ? '' : 'Não foi possível renomear: ' + await r.text();
+      carregarViagens();
+    });
+    acoes.append(renomear);
     if (andamento) {
       const encerrar = el('button', { class: 'botao leve', type: 'button' }, 'Encerrar');
       encerrar.addEventListener('click', async () => {
