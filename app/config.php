@@ -58,10 +58,14 @@ return [
         'keep_days' => (int) Env::get('BACKUP_KEEP_DAYS', 30),
         'hour' => (int) Env::get('BACKUP_HOUR', 3),
     ],
+    'trails' => [
+        'trim_meters' => (int) Env::get('TRAIL_TRIM_METERS', 200),
+    ],
     'android' => [
         'package' => (string) Env::get('ANDROID_PACKAGE', ''),
         'sha256' => (string) Env::get('ANDROID_SHA256_FINGERPRINTS', ''),
         'apk_url' => (string) Env::get('ANDROID_APK_URL', ''),
+        'gps_apk_url' => (string) Env::get('ANDROID_GPS_APK_URL', ''),
         'play_url' => (string) Env::get('ANDROID_PLAY_URL', ''),
     ],
     'security' => [

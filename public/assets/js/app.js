@@ -66,6 +66,28 @@
     });
   });
 
+  // Envia o arquivo (GPX) para outro aplicativo; onde o navegador não permite, baixa o arquivo
+  document.querySelectorAll('[data-share-file]').forEach((btn) => {
+    let file = null;
+    const url = btn.dataset.shareFile;
+    const download = () => { window.location.href = url; };
+    const ready = (async () => {
+      if (!navigator.canShare) return;
+      try {
+        const res = await fetch(url, { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const name = /filename="?([^";]+)/.exec(res.headers.get('Content-Disposition') || '');
+        const f = new File([await res.blob()], name ? name[1] : 'trilha.gpx', { type: 'application/gpx+xml' });
+        if (navigator.canShare({ files: [f] })) file = f;
+      } catch (_) { /* sem compartilhamento: fica o download */ }
+    })();
+    btn.addEventListener('click', async () => {
+      await ready;
+      if (!file) { download(); return; }
+      try { await navigator.share({ files: [file] }); } catch (err) { if (err.name !== 'AbortError') download(); }
+    });
+  });
+
   // Lightbox da galeria
   const lb = document.querySelector('[data-lightbox]');
   if (lb) {

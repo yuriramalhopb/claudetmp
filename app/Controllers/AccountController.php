@@ -16,6 +16,7 @@ final class AccountController extends Controller
         $user = $this->auth->user();
         return $this->view('account/index', [
             'title' => 'Minha conta',
+            'myTrails' => $this->app->model(\App\Models\MemberTrail::class)->byUser((int) $user['id']),
             'profileUrl' => $this->app->config->get('app.url') . '/trilheiros/' . (int) $user['id'],
             'scripts' => ['vendor/qrcode.js', 'js/qr.js'],
             'user' => $user,
@@ -95,6 +96,7 @@ final class AccountController extends Controller
         $user = $this->auth->user();
         unset($user['password_hash'], $user['session_version']);
         $user['presencas'] = $this->app->model(Event::class)->userAgenda((int) $user['id']);
+        $user['trilhas_gravadas'] = $this->app->model(\App\Models\MemberTrail::class)->byUser((int) $user['id']);
         return Response::download(
             (string) json_encode($user, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'meus-dados-ducks.json',

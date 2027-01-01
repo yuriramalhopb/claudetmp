@@ -1,0 +1,69 @@
+# Gera o APK do gravador de trilhas (pasta android-gps/).
+# Roda quando o app muda, ou manualmente em: Actions > "App Ducks GPS" > Run workflow.
+name: App Ducks GPS
+
+on:
+  push:
+    paths: ["android-gps/**", ".github/workflows/gps-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Preparar chave de assinatura
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          KS="$RUNNER_TEMP/ducks.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KS"
+            PASS="$KEYSTORE_PASSWORD"; KPASS="$KEY_PASSWORD"; ALIAS="$KEY_ALIAS"
+          else
+            echo "::warning::Sem chave própria: usando chave temporária (não atualiza por cima de versões anteriores)."
+            PASS="$(openssl rand -hex 24)"; KPASS="$PASS"; ALIAS=ducks
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$PASS" -keypass "$KPASS" -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Ducks Offroad"
+          fi
+          {
+            echo "GPS_KEYSTORE_FILE=$KS"
+            echo "GPS_KEYSTORE_PASSWORD=$PASS"
+            echo "GPS_KEY_PASSWORD=$KPASS"
+            echo "GPS_KEY_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
+
+      - name: Gerar o APK
+        working-directory: android-gps
+        env:
+          GPS_VERSION_CODE: ${{ github.run_number }}
+          GPS_SITE_URL: ${{ vars.DUCKS_SITE_URL }}
+        run: |
+          gradle --no-daemon :app:assembleRelease
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/ducks-gps-1.0.${GPS_VERSION_CODE}.apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify "$RUNNER_TEMP"/apk/*.apk
+          rm -f "$GPS_KEYSTORE_FILE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ducks-gps-apk
+          path: ${{ runner.temp }}/apk/*.apk
+          if-no-files-found: error
+          retention-days: 90

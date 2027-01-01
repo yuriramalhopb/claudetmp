@@ -411,6 +411,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
 .track-list a { color: var(--text); font: 800 1.2rem var(--display); text-transform: uppercase; }
 .track-list small { display: block; color: var(--muted); }
 
+/* ========== Trilhas gravadas ========== */
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.1rem; margin-bottom: 2rem; }
+.rec-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); transition: transform .2s, border-color .2s; }
+.rec-card:hover { transform: translateY(-4px); border-color: var(--primary); }
+.rec-shape { display: grid; place-items: center; aspect-ratio: 200 / 110; background: var(--bg-2); color: var(--primary); }
+.rec-shape .shape { width: 100%; height: 100%; }
+.shape polyline { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.rec-shape > .ico { width: 56px; height: 56px; opacity: .6; }
+.rec-body { padding: 1rem 1.1rem 1.1rem; }
+.rec-body h3 { margin-bottom: .35rem; overflow-wrap: anywhere; }
+.rec-body h3 a { color: var(--text); }
+
 /* ========== Galeria ========== */
 .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.2rem; }
 @media (max-width: 420px) { .album-grid { grid-template-columns: 1fr; } }

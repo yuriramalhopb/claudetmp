@@ -106,6 +106,14 @@ Sem token, ainda dá para adicionar qualquer post público pelo link no painel.
 - **Cores:** Painel → Aparência (6 temas; o padrão é *Pato*, preto e amarelo).
 - **Fontes:** Barlow e Barlow Condensed (licença OFL), servidas pelo próprio site, sem Google Fonts.
 
+## Trilhas gravadas pelos trilheiros
+
+- **Trilhas da galera** (`/trilhas-gravadas`): percursos enviados pelos trilheiros, publicados após aprovação em Painel → *Gravadas*.
+- **Envio:** pelo app Android [Ducks GPS](android-gps/README.md) ou por arquivo GPX de outros aplicativos.
+- **Privacidade:** o começo e o fim de cada percurso são removidos; mapa e GPX só para trilheiros aprovados.
+
+Numa instalação existente basta o `git pull`: as tabelas novas são criadas no primeiro acesso.
+
 ## Depois de instalar (importante)
 
 1. **Agendador (cron)** — uma linha no painel da hospedagem, a cada 5 minutos. Sem ele, avisos, lembretes, notificações e backups automáticos não acontecem:

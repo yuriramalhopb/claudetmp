@@ -25,6 +25,7 @@ final class DashboardController extends Controller
                 ['label' => 'Trilheiros aprovados', 'value' => $users->count("status = 'approved'"), 'link' => '/admin/trilheiros?status=approved'],
                 ['label' => 'Cadastros pendentes', 'value' => $users->count("status = 'pending'"), 'link' => '/admin/trilheiros?status=pending', 'alert' => true],
                 ['label' => 'Eventos pendentes', 'value' => $events->count("status = 'pending'"), 'link' => '/admin/eventos?status=pending', 'alert' => true],
+                ['label' => 'Gravadas pendentes', 'value' => $this->app->model(\App\Models\MemberTrail::class)->count("status = 'pending'"), 'link' => '/admin/gravadas', 'alert' => true],
                 ['label' => 'Fotos pendentes', 'value' => $this->app->model(Photo::class)->count("status = 'pending'"), 'link' => '/admin/galeria', 'alert' => true],
                 ['label' => 'Mensagens não lidas', 'value' => $this->app->model(Message::class)->count('is_read = 0'), 'link' => '/admin/mensagens', 'alert' => true],
                 ['label' => 'Posts do Instagram', 'value' => $this->app->model(InstagramPost::class)->count('hidden = 0'), 'link' => '/admin/instagram'],

@@ -19,6 +19,7 @@
             <a class="<?= active($currentPath, '/admin/trilheiros') ?>" href="/admin/trilheiros"><?= icon('users') ?> Trilheiros</a>
             <a class="<?= active($currentPath, '/admin/eventos') ?>" href="/admin/eventos"><?= icon('calendar') ?> Eventos</a>
             <a class="<?= active($currentPath, '/admin/termo') ?>" href="/admin/termo"><?= icon('book') ?> Termo</a>
+            <a class="<?= active($currentPath, '/admin/gravadas') ?>" href="/admin/gravadas"><?= icon('route') ?> Gravadas</a>
             <a class="<?= active($currentPath, '/admin/galeria') ?>" href="/admin/galeria"><?= icon('image') ?> Galeria</a>
             <a class="<?= active($currentPath, '/admin/instagram') ?>" href="/admin/instagram"><?= icon('camera') ?> Instagram</a>
             <a class="<?= active($currentPath, '/admin/mensagens') ?>" href="/admin/mensagens"><?= icon('mail') ?> Mensagens</a>

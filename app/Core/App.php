@@ -205,6 +205,10 @@ final class App
     public function run(Router $router): void
     {
         $request = $this->request;
+        if (str_starts_with($request->path(), '/api/')) {
+            $this->runApi($router);
+            return;
+        }
         try {
             $this->session->start($request->userAgent());
             $this->ensureAdmin();
@@ -246,6 +250,30 @@ final class App
     }
 
     /**
+     * API do app: sem sessão, sem cookies e sem CSRF (a autenticação é por token no
+     * cabeçalho, que um site malicioso não consegue enviar). Respostas sempre em JSON.
+     */
+    private function runApi(Router $router): void
+    {
+        $request = $this->request;
+        try {
+            $route = $router->match($request->method(), $request->path());
+            $request->setRouteParams($route['params']);
+            [$class, $method] = $route['handler'];
+            $response = (new $class($this))->$method($request);
+        } catch (HttpException $e) {
+            $response = Response::json(['error' => $e->getMessage()], $e->status());
+        } catch (\Throwable $e) {
+            $this->logger->error($e->getMessage(), ['file' => $e->getFile(), 'line' => $e->getLine(), 'uri' => $request->path()]);
+            $response = Response::json(['error' => 'Erro interno. Tente novamente mais tarde.'], 500);
+        }
+        $this->headers->send($request->isHttps());
+        header('Cache-Control: no-store');
+        $response->send();
+        $this->afterResponse();
+    }
+
+    /**
      * Reserva para hospedagens sem cron: depois de entregar a página (PHP-FPM),
      * processa um pouco da fila se o cron não roda há mais de 15 minutos.
      */
@@ -261,7 +289,9 @@ final class App
             if (time() - $cron < 900 || time() - $light < 120) {
                 return;
             }
-            session_write_close();
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
             fastcgi_finish_request();
             $settings->set('light_run_at', date('Y-m-d H:i:s'));
             (new \App\Services\Scheduler($this))->runLight();

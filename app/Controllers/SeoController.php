@@ -24,6 +24,7 @@ final class SeoController extends Controller
             ['/ranking', 'weekly', '0.5', null],
             ['/sobre', 'monthly', '0.5', null],
             ['/guia', 'monthly', '0.6', null],
+            ['/trilhas-gravadas', 'weekly', '0.6', null],
             ['/mapa', 'weekly', '0.6', null],
             ['/contato', 'yearly', '0.4', null],
             ['/instalar', 'yearly', '0.3', null],

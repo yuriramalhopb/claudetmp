@@ -199,3 +199,11 @@ function days_until(string $date): string
         default => "em {$d} dias",
     };
 }
+
+/** 5400 → "1h 30min". */
+function duration_br(int $seconds): string
+{
+    $h = intdiv($seconds, 3600);
+    $m = intdiv($seconds % 3600, 60);
+    return $h > 0 ? sprintf('%dh %02dmin', $h, $m) : sprintf('%dmin', max(1, $m));
+}

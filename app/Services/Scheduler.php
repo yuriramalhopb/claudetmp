@@ -131,6 +131,7 @@ final class Scheduler
         $db = $this->app->db;
         (new RateLimiter($db))->purgeExpired();
         $this->app->model(MailQueue::class)->purgeOld(30);
+        $this->app->model(\App\Models\ApiToken::class)->purgeExpired();
         $db->execute('DELETE FROM notifications WHERE pushed_at IS NOT NULL AND pushed_at < ?', [date('Y-m-d H:i:s', time() - 30 * 86400)]);
         $db->execute('DELETE FROM password_resets WHERE expires_at < ?', [date('Y-m-d H:i:s', time() - 86400)]);
     }

@@ -42,6 +42,30 @@ final class Auth
      */
     public function attempt(string $email, string $password, string $ip): array
     {
+        $check = $this->verifyCredentials($email, $password, $ip);
+        if (!$check['ok']) {
+            return $check;
+        }
+        $user = $check['user'];
+        if (!empty($user['totp_enabled_at'])) {
+            // senha correta, mas ainda falta o código do autenticador
+            $this->session->regenerate();
+            $this->session->set('2fa_user', (int) $user['id']);
+            $this->session->set('2fa_started', time());
+            return ['ok' => true, 'two_factor' => true];
+        }
+        $this->login($user);
+        return ['ok' => true, 'two_factor' => false];
+    }
+
+    /**
+     * Confere e-mail e senha (com bloqueio por tentativas), sem abrir sessão.
+     * Usado pelo login do site e pelo app.
+     *
+     * @return array{ok:bool, error?:string, user?:array}
+     */
+    public function verifyCredentials(string $email, string $password, string $ip): array
+    {
         $email = mb_strtolower(trim($email));
         $keyEmail = 'login:email:' . $email;
         $keyIp = 'login:ip:' . $ip;
@@ -72,15 +96,7 @@ final class Auth
         }
 
         $this->limiter->clear($keyEmail);
-        if (!empty($user['totp_enabled_at'])) {
-            // senha correta, mas ainda falta o código do autenticador
-            $this->session->regenerate();
-            $this->session->set('2fa_user', (int) $user['id']);
-            $this->session->set('2fa_started', time());
-            return ['ok' => true, 'two_factor' => true];
-        }
-        $this->login($user);
-        return ['ok' => true, 'two_factor' => false];
+        return ['ok' => true, 'user' => $user];
     }
 
     /** Usuário que passou na senha e aguarda o código 2FA (válido por 5 minutos). */

@@ -43,11 +43,12 @@ $is = fn (string ...$prefixes) => array_filter($prefixes, fn ($p) => active($cur
         <nav id="menu" class="main-nav" aria-label="Principal">
             <a class="nav-top<?= active($currentPath, '/') ?>" href="/">Início</a>
             <div class="nav-group">
-                <button class="nav-top<?= $is('/agenda', '/trilhas-do-ano', '/mapa') ?>" type="button" aria-expanded="false" data-menu>Trilhas</button>
+                <button class="nav-top<?= $is('/agenda', '/trilhas-do-ano', '/mapa', '/trilhas-gravadas') ?>" type="button" aria-expanded="false" data-menu>Trilhas</button>
                 <div class="nav-drop">
                     <a class="<?= active($currentPath, '/agenda') ?>" href="/agenda"><?= icon('flag') ?> Próximas trilhas</a>
                     <a class="<?= active($currentPath, '/trilhas-do-ano') ?>" href="/trilhas-do-ano"><?= icon('calendar') ?> Calendário <?= date('Y') ?></a>
                     <a class="<?= active($currentPath, '/mapa') ?>" href="/mapa"><?= icon('map') ?> Mapa das trilhas</a>
+                    <a class="<?= active($currentPath, '/trilhas-gravadas') ?>" href="/trilhas-gravadas"><?= icon('route') ?> Trilhas da galera</a>
                     <?php if ($auth->isApproved()): ?><a href="/agenda/sugerir"><?= icon('plus') ?> Sugerir trilha</a><?php endif; ?>
                 </div>
             </div>
@@ -112,6 +113,7 @@ $is = fn (string ...$prefixes) => array_filter($prefixes, fn ($p) => active($cur
                 <a href="/agenda">Próximas trilhas</a>
                 <a href="/trilhas-do-ano">Calendário <?= date('Y') ?></a>
                 <a href="/mapa">Mapa das trilhas</a>
+                <a href="/trilhas-gravadas">Trilhas da galera</a>
                 <a href="/guia">Guia do trilheiro</a>
             </div>
             <div>
@@ -135,7 +137,7 @@ $is = fn (string ...$prefixes) => array_filter($prefixes, fn ($p) => active($cur
 
 <nav class="tabbar" aria-label="Atalhos">
     <a class="<?= active($currentPath, '/') ?>" href="/"><?= icon('home') ?>Início</a>
-    <a class="<?= $is('/agenda', '/trilhas-do-ano', '/mapa') ?>" href="/agenda"><?= icon('flag') ?>Trilhas</a>
+    <a class="<?= $is('/agenda', '/trilhas-do-ano', '/mapa', '/trilhas-gravadas') ?>" href="/agenda"><?= icon('flag') ?>Trilhas</a>
     <a class="<?= $is('/galeria', '/fotos') ?>" href="/galeria"><?= icon('image') ?>Fotos</a>
     <a class="<?= active($currentPath, '/ranking') ?>" href="/ranking"><?= icon('trophy') ?>Ranking</a>
     <a class="<?= $is('/minha-conta', '/entrar') ?>" href="<?= $auth->check() ? '/minha-conta' : '/entrar' ?>"><?= icon('user') ?><?= $auth->check() ? 'Conta' : 'Entrar' ?></a>

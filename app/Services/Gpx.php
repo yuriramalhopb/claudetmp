@@ -146,6 +146,12 @@ final class Gpx
         return [(int) round($gain), (int) round(min($eles)), (int) round(max($eles))];
     }
 
+    /** Só a subida acumulada (usado nas trilhas gravadas pelos trilheiros). */
+    public static function elevationGain(array $points): int
+    {
+        return self::elevation($points)[0];
+    }
+
     /** Reduz o traçado para exibir no mapa (Douglas-Peucker + limite de pontos). */
     public static function simplify(array $points, int $max = self::MAP_POINTS): array
     {
@@ -235,6 +241,30 @@ final class Gpx
         $x->endElement();
         $x->endDocument();
         return $x->outputMemory();
+    }
+
+    /** Desenho do formato do percurso (miniatura), sem mapa de fundo. */
+    public static function shapeSvg(array $points): string
+    {
+        if (count($points) < 2) {
+            return '';
+        }
+        $lats = array_column($points, 0);
+        $lons = array_column($points, 1);
+        $k = cos(deg2rad((min($lats) + max($lats)) / 2));
+        $w = max(1e-9, (max($lons) - min($lons)) * $k);
+        $h = max(1e-9, max($lats) - min($lats));
+        $scale = min(180 / $w, 90 / $h);
+        $ox = (200 - $w * $scale) / 2;
+        $oy = (110 - $h * $scale) / 2;
+        $step = max(1, intdiv(count($points), 250));
+        $coords = [];
+        foreach ($points as $i => $p) {
+            if ($i % $step === 0) {
+                $coords[] = round($ox + ($p[1] - min($lons)) * $k * $scale, 1) . ',' . round($oy + (max($lats) - $p[0]) * $scale, 1);
+            }
+        }
+        return '<svg class="shape" viewBox="0 0 200 110" aria-hidden="true" focusable="false"><polyline points="' . implode(' ', $coords) . '"/></svg>';
     }
 
     /** Perfil de elevação em SVG (só números, sem texto do usuário). */

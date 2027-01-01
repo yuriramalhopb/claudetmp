@@ -41,6 +41,20 @@ $r->get('/trilhas-do-ano', [EventController::class, 'year']);
 $r->get('/trilhas-do-ano/{ano}', [EventController::class, 'year']);
 $r->get('/trilhas-do-ano/{ano}/calendario.ics', [EventController::class, 'yearIcs']);
 
+// ---- API do app Ducks GPS (token no cabeçalho, sem cookies) ----
+$r->post('/api/entrar', [App\Controllers\ApiController::class, 'login']);
+$r->post('/api/sair', [App\Controllers\ApiController::class, 'logout']);
+$r->post('/api/trilhas', [App\Controllers\ApiController::class, 'upload']);
+$r->post('/api/gpx', [App\Controllers\ApiController::class, 'uploadGpx']);
+
+// ---- Trilhas gravadas pelos trilheiros ----
+$r->get('/trilhas-gravadas', [App\Controllers\MemberTrailController::class, 'index']);
+$r->get('/trilhas-gravadas/enviar', [App\Controllers\MemberTrailController::class, 'uploadForm'], ['auth', 'approved']);
+$r->post('/trilhas-gravadas/enviar', [App\Controllers\MemberTrailController::class, 'upload'], ['auth', 'approved']);
+$r->get('/trilhas-gravadas/{id}', [App\Controllers\MemberTrailController::class, 'show']);
+$r->get('/trilhas-gravadas/{id}/percurso.gpx', [App\Controllers\MemberTrailController::class, 'gpx'], ['auth', 'approved']);
+$r->post('/trilhas-gravadas/{id}/excluir', [App\Controllers\MemberTrailController::class, 'destroy'], ['auth']);
+
 $r->get('/trilheiros', [MemberController::class, 'index']);
 $r->get('/trilheiros/{id}', [MemberController::class, 'show']);
 $r->get('/ranking', [App\Controllers\RankingController::class, 'index']);
@@ -97,6 +111,9 @@ $r->group('/admin', ['auth', 'admin'], function (Router $r): void {
     $r->get('/auditoria', [Admin\DashboardController::class, 'audit']);
     $r->post('/push/teste', [App\Controllers\PushController::class, 'test']);
     $r->get('/sistema', [Admin\SystemController::class, 'index']);
+    $r->get('/gravadas', [Admin\TrailController::class, 'index']);
+    $r->post('/gravadas/{id}/aprovar', [Admin\TrailController::class, 'approve']);
+    $r->post('/gravadas/{id}/excluir', [Admin\TrailController::class, 'destroy']);
     $r->get('/aparencia', [Admin\AppearanceController::class, 'index']);
     $r->post('/aparencia', [Admin\AppearanceController::class, 'update']);
     $r->post('/aparencia/capa', [Admin\AppearanceController::class, 'hero']);

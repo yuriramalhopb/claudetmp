@@ -11,6 +11,19 @@
 <section class="section">
     <div class="container two-col">
         <div>
+            <?php if ($u['status'] === 'approved'): ?>
+                <div class="section-head">
+                    <h2>Minhas gravações</h2>
+                    <a class="link-more" href="/trilhas-gravadas/enviar">Enviar trilha <?= icon('arrow') ?></a>
+                </div>
+                <?php if ($myTrails): ?>
+                    <div class="rec-grid">
+                        <?php foreach (array_slice($myTrails, 0, 6) as $trail): ?><?= $view->partial('member-trail-card', ['trail' => $trail]) ?><?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <p class="empty">Você ainda não enviou nenhuma trilha gravada.</p>
+                <?php endif; ?>
+            <?php endif; ?>
             <h2>Minhas próximas trilhas</h2>
             <?php if ($agenda): ?>
                 <div class="event-grid one">
