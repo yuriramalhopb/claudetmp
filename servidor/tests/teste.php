@@ -232,8 +232,10 @@ $vista = json_decode(pedir('api.php?dia=2025-03-10&disp=maria', null, $admin)[1]
 conferir('admin seleciona a pessoa', $vista['pontos'] === 2 && count($vista['pessoas']) === 2);
 $fatia = json_decode(pedir('api.php?dia=2025-03-10&disp=maria&de=00:00&ate=23:59', null, $admin)[1], true);
 conferir('admin vê um horário de outra pessoa', $fatia['dispositivo'] === 'maria' && $fatia['pontos'] === 2);
-$alheia = json_decode(pedir('api.php?dia=2025-03-10&disp=eu&de=00:00&ate=23:59', null, $maria)[1], true);
-conferir('pessoa comum não vê o horário de outra', $alheia['dispositivo'] === 'maria');
+conferir('filtro de horário é só do administrador',
+    pedir('api.php?dia=2025-03-10&de=00:00', null, $maria)[0] === 403
+    && !str_contains(pedir('index.php', null, $maria)[1], 'filtro-horario')
+    && str_contains(pedir('index.php', null, $admin)[1], 'filtro-horario'));
 conferir('rota do admin não se mistura', json_decode(pedir('api.php?dia=2025-03-10', null, $admin)[1], true)['pontos'] === 10);
 conferir('pessoa não acessa o cadastro', pedir('usuarios.php', null, $maria)[0] === 403);
 $todos = json_decode(pedir('api.php?ver=pessoas', null, $admin)[1], true);

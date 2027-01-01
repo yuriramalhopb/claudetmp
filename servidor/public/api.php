@@ -69,6 +69,9 @@ foreach (['de' => 0, 'ate' => 1] as $campo => $lado) {
     if ($valor === '') {
         continue;
     }
+    if (!$eu['admin']) {
+        erro(403, 'Somente o administrador.');
+    }
     if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $valor, $m)) {
         erro(400, 'Horário inválido.');
     }

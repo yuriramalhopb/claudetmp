@@ -446,7 +446,8 @@ function aplicarFiltro(novo) {
   pararRepeticao();
   carregar();
 }
-$('form-filtro').addEventListener('submit', e => {
+// O filtro de horário só existe na página do administrador
+$('form-filtro')?.addEventListener('submit', e => {
   e.preventDefault();
   const de = $('filtro-de').value, ate = $('filtro-ate').value;
   if (de && ate && ate < de) {
@@ -455,7 +456,7 @@ $('form-filtro').addEventListener('submit', e => {
   }
   aplicarFiltro(de || ate ? { de, ate } : null);
 });
-$('filtro-limpar').addEventListener('click', () => { limparFiltro(); aplicarFiltro(null); });
+$('filtro-limpar')?.addEventListener('click', () => { limparFiltro(); aplicarFiltro(null); });
 for (const id of ['viagem-de', 'viagem-ate']) $(id).addEventListener('input', () => { $(id).dataset.editado = '1'; });
 $('antes').addEventListener('click', () => mudarDia(-1));
 $('depois').addEventListener('click', () => mudarDia(1));
