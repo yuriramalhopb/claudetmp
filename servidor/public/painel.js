@@ -259,15 +259,27 @@ async function carregarViagens() {
     const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
       andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
       `Ver no mapa: ${link}`].join('\n');
-    // Onde não há o menu de compartilhar do celular (dentro do app, no computador), abre o WhatsApp
-    const compartilhar = el('a', { class: 'botao', target: '_blank', rel: 'noopener',
-      href: 'https://wa.me/?text=' + encodeURIComponent(mensagem) }, 'Compartilhar');
-    compartilhar.addEventListener('click', e => {
-      if (!navigator.share) return;
-      e.preventDefault();
-      navigator.share({ text: mensagem }).catch(() => {});
-    });
-    acoes.append(compartilhar);
+    const botao = (texto, href) => el('a', { class: 'botao', target: '_blank', rel: 'noopener', href }, texto);
+    const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(mensagem);
+    if (matchMedia('(pointer: coarse)').matches) {
+      // Celular: menu do próprio aparelho. Dentro do app, o link abaixo faz o app mostrar esse menu
+      const compartilhar = botao('Compartilhar', whatsapp);
+      compartilhar.addEventListener('click', e => {
+        if (!navigator.share) return;
+        e.preventDefault();
+        navigator.share({ text: mensagem }).catch(() => {});
+      });
+      acoes.append(compartilhar);
+    } else {
+      // Computador: o Instagram não aceita texto pelo endereço, então copia para colar na conversa
+      const instagram = botao('Copiar e abrir Instagram', 'https://www.instagram.com/direct/inbox/');
+      instagram.addEventListener('click', () => {
+        const manual = () => prompt('Copie a mensagem:', mensagem);
+        if (navigator.clipboard) navigator.clipboard.writeText(mensagem).catch(manual);
+        else manual();
+      });
+      acoes.append(botao('WhatsApp', whatsapp), instagram);
+    }
     const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
     copiar.addEventListener('click', async () => {
       try {
