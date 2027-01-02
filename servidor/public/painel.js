@@ -237,15 +237,22 @@ function mostrarDia(r) {
 
 let trilhas = [];      // última lista recebida: a busca filtra sem baixar de novo
 let trilhasDe = null;  // de quem é a lista
-const aberto = new Map(); // meses abertos, porque a lista é redesenhada a cada atualização
-let trilhaAberta;         // só uma por vez; undefined = ainda não escolheram (abre a que está ao vivo)
+let escolha = {};      // mês e trilha abertos, porque a lista é redesenhada a cada atualização
 const dataDe = ts => new Date(ts * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
 const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-function sanfona(chave, comecaAberta, titulo, conteudo) {
-  const d = el('details', {}, el('summary', {}, titulo), conteudo);
-  d.open = aberto.get(chave) ?? comecaAberta;
-  d.addEventListener('toggle', () => aberto.set(chave, d.open));
+// Só um aberto por vez (um mês e uma trilha): abrir outro encolhe o anterior
+function sanfona(tipo, chave, comecaAberta, titulo, conteudo) {
+  const d = el('details', { 'data-sanfona': tipo }, el('summary', {}, titulo), conteudo);
+  d.open = escolha[tipo] === undefined ? comecaAberta : escolha[tipo] === chave;
+  d.addEventListener('toggle', () => {
+    if (d.open) {
+      escolha[tipo] = chave;
+      document.querySelectorAll(`#viagens details[data-sanfona="${tipo}"]`).forEach(o => { if (o !== d) o.open = false; });
+    } else if (escolha[tipo] === chave) {
+      escolha[tipo] = null;
+    }
+  });
   return d;
 }
 
@@ -266,7 +273,7 @@ function desenharViagens() {
     const cartoes = el('ul', {}, ...lista.map(cartaoViagem));
     // Na busca os meses aparecem abertos, sem mudar o que a pessoa tinha deixado aberto
     itens.push(el('li', { class: 'mes' }, procura ? el('details', { open: '' }, el('summary', {}, titulo), cartoes)
-      : sanfona(`${trilhasDe} ${mes}`, i === 0, titulo, cartoes)));
+      : sanfona('mes', mes, i === 0, titulo, cartoes)));
   });
   if (procura && !itens.length) itens.push(el('li', { class: 'suave' }, 'Nenhuma trilha encontrada.'));
   $('viagens').replaceChildren(...itens);
@@ -283,7 +290,7 @@ async function carregarViagens() {
     return;
   }
   if (de !== selecionado) return; // trocou de pessoa enquanto carregava
-  if (trilhasDe !== de) { $('busca-trilha').value = ''; trilhaAberta = undefined; }
+  if (trilhasDe !== de) { $('busca-trilha').value = ''; escolha = {}; }
   trilhasDe = de;
   trilhas = dados.viagens;
   $('busca-trilha').hidden = trilhas.length < 4;
@@ -300,18 +307,7 @@ function cartaoViagem(v) {
       v.bloqueada ? el('span', { class: 'etiqueta-bloqueada' }, '🔒 bloqueada') : ''),
       el('small', {}, `${data} · ` + (andamento ? `começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${ate}`) + ` · ${km(v.km)}`));
   const acoes = el('div', { class: 'acoes' });
-  const detalhes = el('details', {}, el('summary', {}, info), acoes);
-  detalhes.open = trilhaAberta === undefined ? andamento : trilhaAberta === v.id;
-  // Abrir uma trilha encolhe a que estava aberta
-  detalhes.addEventListener('toggle', () => {
-    if (detalhes.open) {
-      trilhaAberta = v.id;
-      document.querySelectorAll('#viagens .trilha details[open]').forEach(o => { if (o !== detalhes) o.open = false; });
-    } else if (trilhaAberta === v.id) {
-      trilhaAberta = null;
-    }
-  });
-  const li = el('li', { class: 'trilha' }, detalhes);
+  const li = el('li', { class: 'trilha' }, sanfona('trilha', v.id, andamento, info, acoes));
   const link = new URL(v.url, location.href).href;
   if (!v.bloqueada) {
     const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
