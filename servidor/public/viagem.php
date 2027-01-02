@@ -17,6 +17,10 @@ $v = viagem_por_token($token);
 if ($v === null) {
     erro(404, 'Esse link não existe ou foi removido.');
 }
+// Vale para a página, o mapa ao vivo e o GPX: nada do trajeto sai enquanto estiver bloqueado
+if ($v['bloqueada']) {
+    erro(403, 'Este link foi bloqueado por quem o criou.');
+}
 $fuso = config()['fuso'];
 $titulo = $v['nome'] !== '' ? $v['nome'] : 'Trajeto compartilhado';
 

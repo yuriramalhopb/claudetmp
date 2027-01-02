@@ -63,6 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         echo json_encode(['ok' => renomear_viagem((int) ($_POST['id'] ?? 0), $disp, $nome)]);
         exit;
     }
+    if ($acao === 'bloquear' || $acao === 'desbloquear') {
+        echo json_encode(['ok' => bloquear_viagem((int) ($_POST['id'] ?? 0), $disp, $acao === 'bloquear')]);
+        exit;
+    }
     if ($acao === 'encerrar') {
         $ok = encerrar_viagem((int) ($_POST['id'] ?? 0), $disp);
         echo json_encode(['ok' => $ok]);
@@ -107,6 +111,7 @@ echo json_encode(['viagens' => array_map(static fn (array $v): array => [
     'inicio' => (int) $v['inicio'],
     'fim' => $v['fim'] !== null ? (int) $v['fim'] : null,
     'nome' => $v['nome'],
+    'bloqueada' => (bool) $v['bloqueada'],
     'km' => montar_rota(pontos_do_dia((int) $v['inicio'], fim_efetivo($v) + 1, $disp))['km'],
     'url' => 'viagem.php?t=' . $v['token'],
 ], viagens_de($disp))]);

@@ -346,7 +346,15 @@ $viagemDaMaria = json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)[
 $alterar = fn (string $acao) => pedir_viagens(
     ['acao' => $acao, 'id' => $viagemDaMaria['id'], 'nome' => 'Invadida', 'disp' => 'maria'], null)[0];
 conferir('admin não renomeia, encerra nem remove a trilha de outra pessoa',
-    $alterar('renomear') === 403 && $alterar('encerrar') === 403 && $alterar('excluir') === 403);
+    $alterar('renomear') === 403 && $alterar('encerrar') === 403 && $alterar('excluir') === 403
+    && $alterar('bloquear') === 403 && $alterar('desbloquear') === 403);
+$abrirLink = fn () => array_map(fn (string $f) => pedir($viagemDaMaria['url'] . $f)[0], ['', '&formato=json', '&formato=gpx']);
+pedir_viagens(['acao' => 'bloquear', 'id' => $viagemDaMaria['id']], $mariaDeNovo);
+conferir('link bloqueado não abre a página, o mapa nem o GPX', $abrirLink() === [403, 403, 403]);
+conferir('a dona continua vendo a trilha na lista, marcada como bloqueada',
+    json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)['viagens'][0]['bloqueada'] === true);
+pedir_viagens(['acao' => 'desbloquear', 'id' => $viagemDaMaria['id']], $mariaDeNovo);
+conferir('desbloqueado, o mesmo link volta a funcionar', $abrirLink() === [200, 200, 200]);
 conferir('dona renomeia a própria trilha',
     pedir_viagens(['acao' => 'renomear', 'id' => $viagemDaMaria['id'], 'nome' => str_repeat('é', 600)], $mariaDeNovo)[1] === '{"ok":true}');
 $renomeada = json_decode(pedir('viagens.php', null, $mariaDeNovo)[1], true)['viagens'][0];

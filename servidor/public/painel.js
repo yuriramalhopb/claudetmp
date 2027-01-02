@@ -237,7 +237,8 @@ function mostrarDia(r) {
 
 let trilhas = [];      // última lista recebida: a busca filtra sem baixar de novo
 let trilhasDe = null;  // de quem é a lista
-const aberto = new Map(); // o que está aberto, porque a lista é redesenhada a cada atualização
+const aberto = new Map(); // meses abertos, porque a lista é redesenhada a cada atualização
+let trilhaAberta;         // só uma por vez; undefined = ainda não escolheram (abre a que está ao vivo)
 const dataDe = ts => new Date(ts * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
 const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
@@ -282,7 +283,7 @@ async function carregarViagens() {
     return;
   }
   if (de !== selecionado) return; // trocou de pessoa enquanto carregava
-  if (trilhasDe !== de) $('busca-trilha').value = '';
+  if (trilhasDe !== de) { $('busca-trilha').value = ''; trilhaAberta = undefined; }
   trilhasDe = de;
   trilhas = dados.viagens;
   $('busca-trilha').hidden = trilhas.length < 4;
@@ -295,50 +296,64 @@ function cartaoViagem(v) {
   // Se a trilha passou da meia-noite, o horário final leva o dia junto
   const ate = andamento ? '' : (dataDe(v.fim) === data ? '' : dataDe(v.fim) + ' ') + hora(v.fim);
   const info = el('span', { class: 'info' },
-      el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
+      el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : '',
+      v.bloqueada ? el('span', { class: 'etiqueta-bloqueada' }, '🔒 bloqueada') : ''),
       el('small', {}, `${data} · ` + (andamento ? `começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${ate}`) + ` · ${km(v.km)}`));
   const acoes = el('div', { class: 'acoes' });
-  const li = el('li', { class: 'trilha' }, sanfona(`trilha ${v.id}`, andamento, info, acoes));
-  const link = new URL(v.url, location.href).href;
-  const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
-  acoes.append(abrir);
-  const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
-    andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
-    `Ver no mapa: ${link}`].join('\n');
-  const botao = (texto, href) => el('a', { class: 'botao', target: '_blank', rel: 'noopener', href }, texto);
-  const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(mensagem);
-  if (matchMedia('(pointer: coarse)').matches) {
-    // Celular: menu do próprio aparelho. Dentro do app, o link abaixo faz o app mostrar esse menu
-    const compartilhar = botao('Compartilhar', whatsapp);
-    compartilhar.addEventListener('click', e => {
-      if (!navigator.share) return;
-      e.preventDefault();
-      navigator.share({ text: mensagem }).catch(() => {});
-    });
-    acoes.append(compartilhar);
-  } else {
-    // Computador: o Instagram não aceita texto pelo endereço, então copia para colar na conversa
-    const instagram = botao('Instagram', 'https://www.instagram.com/direct/inbox/');
-    instagram.title = 'Copia a mensagem e abre o Instagram: é só colar na conversa';
-    instagram.addEventListener('click', () => {
-      instagram.textContent = 'Copiado! Cole lá';
-      const manual = () => prompt('Copie a mensagem:', mensagem);
-      if (navigator.clipboard) navigator.clipboard.writeText(mensagem).catch(manual);
-      else manual();
-    });
-    acoes.append(botao('WhatsApp', whatsapp), instagram);
-  }
-  const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
-  copiar.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      copiar.textContent = 'Copiado!';
-      setTimeout(() => { copiar.textContent = 'Copiar link'; }, 2000);
-    } catch (e) {
-      prompt('Copie o link:', link);
+  const detalhes = el('details', {}, el('summary', {}, info), acoes);
+  detalhes.open = trilhaAberta === undefined ? andamento : trilhaAberta === v.id;
+  // Abrir uma trilha encolhe a que estava aberta
+  detalhes.addEventListener('toggle', () => {
+    if (detalhes.open) {
+      trilhaAberta = v.id;
+      document.querySelectorAll('#viagens .trilha details[open]').forEach(o => { if (o !== detalhes) o.open = false; });
+    } else if (trilhaAberta === v.id) {
+      trilhaAberta = null;
     }
   });
-  acoes.append(copiar);
+  const li = el('li', { class: 'trilha' }, detalhes);
+  const link = new URL(v.url, location.href).href;
+  if (!v.bloqueada) {
+    const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
+    acoes.append(abrir);
+    const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
+      andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
+      `Ver no mapa: ${link}`].join('\n');
+    const botao = (texto, href) => el('a', { class: 'botao', target: '_blank', rel: 'noopener', href }, texto);
+    const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(mensagem);
+    if (matchMedia('(pointer: coarse)').matches) {
+      // Celular: menu do próprio aparelho. Dentro do app, o link abaixo faz o app mostrar esse menu
+      const compartilhar = botao('Compartilhar', whatsapp);
+      compartilhar.addEventListener('click', e => {
+        if (!navigator.share) return;
+        e.preventDefault();
+        navigator.share({ text: mensagem }).catch(() => {});
+      });
+      acoes.append(compartilhar);
+    } else {
+      // Computador: o Instagram não aceita texto pelo endereço, então copia para colar na conversa
+      const instagram = botao('Instagram', 'https://www.instagram.com/direct/inbox/');
+      instagram.title = 'Copia a mensagem e abre o Instagram: é só colar na conversa';
+      instagram.addEventListener('click', () => {
+        instagram.textContent = 'Copiado! Cole lá';
+        const manual = () => prompt('Copie a mensagem:', mensagem);
+        if (navigator.clipboard) navigator.clipboard.writeText(mensagem).catch(manual);
+        else manual();
+      });
+      acoes.append(botao('WhatsApp', whatsapp), instagram);
+    }
+    const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
+    copiar.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        copiar.textContent = 'Copiado!';
+        setTimeout(() => { copiar.textContent = 'Copiar link'; }, 2000);
+      } catch (e) {
+        prompt('Copie o link:', link);
+      }
+    });
+    acoes.append(copiar);
+  }
   if (selecionado !== grupo.eu) return li; // só o dono altera a própria trilha
   const renomear = el('button', { class: 'botao leve', type: 'button' }, 'Renomear');
   renomear.addEventListener('click', async () => {
@@ -351,6 +366,16 @@ function cartaoViagem(v) {
     carregarViagens();
   });
   acoes.append(renomear);
+  const trava = el('button', { class: 'botao leve', type: 'button' }, v.bloqueada ? 'Desbloquear' : 'Bloquear');
+  trava.addEventListener('click', async () => {
+    if (!v.bloqueada && !confirm('Bloquear o link desta trilha? Ninguém mais consegue abrir até você desbloquear.')) return;
+    const r = await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+      body: new URLSearchParams({ acao: v.bloqueada ? 'desbloquear' : 'bloquear', id: v.id, disp: selecionado }) });
+    $('viagem-aviso').textContent = r.ok ? '' : 'Não foi possível: ' + await r.text();
+    $('viagem-aviso').hidden = r.ok;
+    carregarViagens();
+  });
+  acoes.append(trava);
   if (andamento) {
     const encerrar = el('button', { class: 'botao leve', type: 'button' }, 'Encerrar');
     encerrar.addEventListener('click', async () => {

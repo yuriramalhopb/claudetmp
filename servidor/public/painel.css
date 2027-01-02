@@ -137,3 +137,4 @@ body.entrar #aviso { color: var(--perigo); margin: 0 0 10px; }
 }
 /* Nome de trilha comprido quebra a linha em vez de sair da tela */
 #viagens .info, .topo h1 { min-width: 0; overflow-wrap: anywhere; }
+.etiqueta-bloqueada { color: var(--perigo); font-size: 13px; font-weight: 400; }

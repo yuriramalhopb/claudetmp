@@ -248,8 +248,15 @@ function banco(): PDO
             fim         BIGINT NULL,
             nome        VARCHAR(500) NOT NULL DEFAULT '',
             token       VARCHAR(32) NOT NULL UNIQUE,
-            criado_em   BIGINT NOT NULL
+            criado_em   BIGINT NOT NULL,
+            bloqueada   INTEGER NOT NULL DEFAULT 0
         )");
+        // Migração: bancos de versões anteriores não tinham o bloqueio do link
+        try {
+            $pdo->exec('ALTER TABLE viagens ADD COLUMN bloqueada INTEGER NOT NULL DEFAULT 0');
+        } catch (PDOException $e) {
+            // já existe — ignora
+        }
         // "IF NOT EXISTS" em CREATE INDEX existe no MariaDB e no SQLite, mas não no MySQL "de
         // verdade" (Oracle) — por isso sem essa cláusula aqui, com o erro de "já existe" ignorado.
         try {
@@ -351,6 +358,14 @@ function renomear_viagem(int $id, string $login, string $nome): bool
     return $q->rowCount() > 0;
 }
 
+/** Link bloqueado continua existindo, mas ninguém consegue abrir até o dono desbloquear. */
+function bloquear_viagem(int $id, string $login, bool $bloqueada): bool
+{
+    $q = banco()->prepare('UPDATE viagens SET bloqueada = ? WHERE id = ? AND dispositivo = ?');
+    $q->execute([(int) $bloqueada, $id, $login]);
+    return $q->rowCount() > 0;
+}
+
 /** O fim de verdade da viagem para mostrar a rota: o salvo, ou agora mesmo se ainda está andando. */
 function fim_efetivo(array $viagem): int
 {
@@ -360,7 +375,7 @@ function fim_efetivo(array $viagem): int
 function viagens_de(string $login): array
 {
     // id desempata quando duas viagens nascem no mesmo segundo (criado_em sozinho não garante a ordem)
-    $q = banco()->prepare('SELECT id, inicio, fim, nome, token, criado_em FROM viagens WHERE dispositivo = ? ORDER BY criado_em DESC, id DESC');
+    $q = banco()->prepare('SELECT id, inicio, fim, nome, token, criado_em, bloqueada FROM viagens WHERE dispositivo = ? ORDER BY criado_em DESC, id DESC');
     $q->execute([$login]);
     return $q->fetchAll();
 }

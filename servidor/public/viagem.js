@@ -35,6 +35,14 @@ async function carregar() {
   let r;
   try {
     const resposta = await fetch(location.pathname + '?t=' + encodeURIComponent(token) + '&formato=json');
+    if (resposta.status === 403 || resposta.status === 404) {
+      // Bloqueado ou removido: tira o trajeto da tela de quem já estava olhando
+      limpar();
+      for (const id of ['n-km', 'n-movimento', 'n-parado', 'n-media', 'n-max']) $(id).textContent = '–';
+      $('aviso').textContent = await resposta.text();
+      if (aoVivo) agendar(); // se o dono desbloquear, o mapa volta
+      return;
+    }
     if (!resposta.ok) throw new Error('erro ' + resposta.status);
     r = await resposta.json();
   } catch (e) {
