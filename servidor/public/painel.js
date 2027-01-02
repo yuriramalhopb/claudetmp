@@ -235,100 +235,146 @@ function mostrarDia(r) {
   carregarViagens();
 }
 
+let trilhas = [];      // última lista recebida: a busca filtra sem baixar de novo
+let trilhasDe = null;  // de quem é a lista
+const aberto = new Map(); // o que está aberto, porque a lista é redesenhada a cada atualização
+const dataDe = ts => new Date(ts * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
+const semAcento = t => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+function sanfona(chave, comecaAberta, titulo, conteudo) {
+  const d = el('details', {}, el('summary', {}, titulo), conteudo);
+  d.open = aberto.get(chave) ?? comecaAberta;
+  d.addEventListener('toggle', () => aberto.set(chave, d.open));
+  return d;
+}
+
+// Em andamento no topo; o resto por mês, da mais recente para a mais antiga
+function desenharViagens() {
+  const procura = semAcento($('busca-trilha').value.trim());
+  const achadas = trilhas.filter(v => semAcento(`${v.nome} ${dataDe(v.inicio)}`).includes(procura))
+    .sort((a, b) => b.inicio - a.inicio);
+  const itens = achadas.filter(v => v.fim === null).map(cartaoViagem);
+  const meses = new Map();
+  for (const v of achadas.filter(v => v.fim !== null)) {
+    const mes = new Date(v.inicio * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso, month: 'long', year: 'numeric' });
+    meses.set(mes, [...(meses.get(mes) ?? []), v]);
+  }
+  [...meses].forEach(([mes, lista], i) => {
+    // Sem somar os km do mês: trilhas com horários sobrepostos contariam a mesma distância duas vezes
+    const titulo = `${mes[0].toUpperCase()}${mes.slice(1)} (${lista.length})`;
+    const cartoes = el('ul', {}, ...lista.map(cartaoViagem));
+    // Na busca os meses aparecem abertos, sem mudar o que a pessoa tinha deixado aberto
+    itens.push(el('li', { class: 'mes' }, procura ? el('details', { open: '' }, el('summary', {}, titulo), cartoes)
+      : sanfona(`${trilhasDe} ${mes}`, i === 0, titulo, cartoes)));
+  });
+  if (procura && !itens.length) itens.push(el('li', { class: 'suave' }, 'Nenhuma trilha encontrada.'));
+  $('viagens').replaceChildren(...itens);
+}
+
 async function carregarViagens() {
+  const de = selecionado;
   let dados;
   try {
-    const r = await fetch(BASE + 'viagens.php?' + new URLSearchParams({ disp: selecionado }));
+    const r = await fetch(BASE + 'viagens.php?' + new URLSearchParams({ disp: de }));
     if (!r.ok) throw new Error('erro ' + r.status);
     dados = await r.json();
   } catch (e) {
     return;
   }
-  $('viagens').replaceChildren(...dados.viagens.map(v => {
-    const andamento = v.fim === null;
-    const dataDe = ts => new Date(ts * 1000).toLocaleDateString('pt-BR', { timeZone: grupo.fuso });
-    const data = dataDe(v.inicio);
-    // Se a trilha passou da meia-noite, o horário final leva o dia junto
-    const ate = andamento ? '' : (dataDe(v.fim) === data ? '' : dataDe(v.fim) + ' ') + hora(v.fim);
-    const li = el('li', {},
-      el('span', { class: 'info' },
-        el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
-        el('small', {}, `${data} · ` + (andamento ? `começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${ate}`) + ` · ${km(v.km)}`)));
-    const acoes = el('div', { class: 'acoes' });
-    li.append(acoes);
-    const link = new URL(v.url, location.href).href;
-    const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
-    acoes.append(abrir);
-    const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
-      andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
-      `Ver no mapa: ${link}`].join('\n');
-    const botao = (texto, href) => el('a', { class: 'botao', target: '_blank', rel: 'noopener', href }, texto);
-    const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(mensagem);
-    if (matchMedia('(pointer: coarse)').matches) {
-      // Celular: menu do próprio aparelho. Dentro do app, o link abaixo faz o app mostrar esse menu
-      const compartilhar = botao('Compartilhar', whatsapp);
-      compartilhar.addEventListener('click', e => {
-        if (!navigator.share) return;
-        e.preventDefault();
-        navigator.share({ text: mensagem }).catch(() => {});
-      });
-      acoes.append(compartilhar);
-    } else {
-      // Computador: o Instagram não aceita texto pelo endereço, então copia para colar na conversa
-      const instagram = botao('Copiar e abrir Instagram', 'https://www.instagram.com/direct/inbox/');
-      instagram.addEventListener('click', () => {
-        const manual = () => prompt('Copie a mensagem:', mensagem);
-        if (navigator.clipboard) navigator.clipboard.writeText(mensagem).catch(manual);
-        else manual();
-      });
-      acoes.append(botao('WhatsApp', whatsapp), instagram);
-    }
-    const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
-    copiar.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(link);
-        copiar.textContent = 'Copiado!';
-        setTimeout(() => { copiar.textContent = 'Copiar link'; }, 2000);
-      } catch (e) {
-        prompt('Copie o link:', link);
-      }
-    });
-    acoes.append(copiar);
-    if (selecionado !== grupo.eu) return li; // só o dono altera a própria trilha
-    const renomear = el('button', { class: 'botao leve', type: 'button' }, 'Renomear');
-    renomear.addEventListener('click', async () => {
-      const novo = prompt('Novo nome da trilha:', v.nome)?.trim();
-      if (!novo) return;
-      const r = await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
-        body: new URLSearchParams({ acao: 'renomear', id: v.id, nome: novo, disp: selecionado }) });
-      $('viagem-aviso').textContent = r.ok ? '' : 'Não foi possível renomear: ' + await r.text();
-      carregarViagens();
-    });
-    acoes.append(renomear);
-    if (andamento) {
-      const encerrar = el('button', { class: 'botao leve', type: 'button' }, 'Encerrar');
-      encerrar.addEventListener('click', async () => {
-        if (!confirm('Encerrar esta viagem agora?')) return;
-        await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
-          body: new URLSearchParams({ acao: 'encerrar', id: v.id, disp: selecionado }) });
-        carregarViagens();
-      });
-      acoes.append(encerrar);
-    }
-    const remover = el('button', { class: 'botao perigo', type: 'button' }, 'Remover');
-    remover.addEventListener('click', async () => {
-      const aviso = andamento
-        ? 'Cancelar esta viagem (ela está em andamento)? Quem já tiver o link para de ver qualquer coisa.'
-        : 'Remover este link? Quem já tiver aberto não vê mais nada.';
-      if (!confirm(aviso)) return;
-      await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
-        body: new URLSearchParams({ acao: 'excluir', id: v.id, disp: selecionado }) });
-      carregarViagens();
-    });
-    acoes.append(remover);
-    return li;
-  }));
+  if (de !== selecionado) return; // trocou de pessoa enquanto carregava
+  if (trilhasDe !== de) $('busca-trilha').value = '';
+  trilhasDe = de;
+  trilhas = dados.viagens;
+  $('busca-trilha').hidden = trilhas.length < 4;
+  desenharViagens();
 }
+
+function cartaoViagem(v) {
+  const andamento = v.fim === null;
+  const data = dataDe(v.inicio);
+  // Se a trilha passou da meia-noite, o horário final leva o dia junto
+  const ate = andamento ? '' : (dataDe(v.fim) === data ? '' : dataDe(v.fim) + ' ') + hora(v.fim);
+  const info = el('span', { class: 'info' },
+      el('strong', {}, v.nome || 'Sem nome', andamento ? el('span', { class: 'etiqueta-ao-vivo' }, ' ● ao vivo') : ''),
+      el('small', {}, `${data} · ` + (andamento ? `começou às ${hora(v.inicio)}` : `${hora(v.inicio)} – ${ate}`) + ` · ${km(v.km)}`));
+  const acoes = el('div', { class: 'acoes' });
+  const li = el('li', { class: 'trilha' }, sanfona(`trilha ${v.id}`, andamento, info, acoes));
+  const link = new URL(v.url, location.href).href;
+  const abrir = el('a', { class: 'botao leve', href: link, target: '_blank', rel: 'noopener' }, 'Abrir');
+  acoes.append(abrir);
+  const mensagem = [v.nome || 'Trajeto', `Data: ${data}`,
+    andamento ? `Distância até agora: ${km(v.km)} (ao vivo)` : `Distância: ${km(v.km)}`,
+    `Ver no mapa: ${link}`].join('\n');
+  const botao = (texto, href) => el('a', { class: 'botao', target: '_blank', rel: 'noopener', href }, texto);
+  const whatsapp = 'https://wa.me/?text=' + encodeURIComponent(mensagem);
+  if (matchMedia('(pointer: coarse)').matches) {
+    // Celular: menu do próprio aparelho. Dentro do app, o link abaixo faz o app mostrar esse menu
+    const compartilhar = botao('Compartilhar', whatsapp);
+    compartilhar.addEventListener('click', e => {
+      if (!navigator.share) return;
+      e.preventDefault();
+      navigator.share({ text: mensagem }).catch(() => {});
+    });
+    acoes.append(compartilhar);
+  } else {
+    // Computador: o Instagram não aceita texto pelo endereço, então copia para colar na conversa
+    const instagram = botao('Instagram', 'https://www.instagram.com/direct/inbox/');
+    instagram.title = 'Copia a mensagem e abre o Instagram: é só colar na conversa';
+    instagram.addEventListener('click', () => {
+      instagram.textContent = 'Copiado! Cole lá';
+      const manual = () => prompt('Copie a mensagem:', mensagem);
+      if (navigator.clipboard) navigator.clipboard.writeText(mensagem).catch(manual);
+      else manual();
+    });
+    acoes.append(botao('WhatsApp', whatsapp), instagram);
+  }
+  const copiar = el('button', { class: 'botao leve', type: 'button' }, 'Copiar link');
+  copiar.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      copiar.textContent = 'Copiado!';
+      setTimeout(() => { copiar.textContent = 'Copiar link'; }, 2000);
+    } catch (e) {
+      prompt('Copie o link:', link);
+    }
+  });
+  acoes.append(copiar);
+  if (selecionado !== grupo.eu) return li; // só o dono altera a própria trilha
+  const renomear = el('button', { class: 'botao leve', type: 'button' }, 'Renomear');
+  renomear.addEventListener('click', async () => {
+    const novo = prompt('Novo nome da trilha:', v.nome)?.trim();
+    if (!novo) return;
+    const r = await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+      body: new URLSearchParams({ acao: 'renomear', id: v.id, nome: novo, disp: selecionado }) });
+    $('viagem-aviso').textContent = r.ok ? '' : 'Não foi possível renomear: ' + await r.text();
+    $('viagem-aviso').hidden = r.ok;
+    carregarViagens();
+  });
+  acoes.append(renomear);
+  if (andamento) {
+    const encerrar = el('button', { class: 'botao leve', type: 'button' }, 'Encerrar');
+    encerrar.addEventListener('click', async () => {
+      if (!confirm('Encerrar esta viagem agora?')) return;
+      await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+        body: new URLSearchParams({ acao: 'encerrar', id: v.id, disp: selecionado }) });
+      carregarViagens();
+    });
+    acoes.append(encerrar);
+  }
+  const remover = el('button', { class: 'botao perigo', type: 'button' }, 'Remover');
+  remover.addEventListener('click', async () => {
+    const aviso = andamento
+      ? 'Cancelar esta viagem (ela está em andamento)? Quem já tiver o link para de ver qualquer coisa.'
+      : 'Remover este link? Quem já tiver aberto não vê mais nada.';
+    if (!confirm(aviso)) return;
+    await fetch(BASE + 'viagens.php', { method: 'POST', headers: cabecalhosViagem(),
+      body: new URLSearchParams({ acao: 'excluir', id: v.id, disp: selecionado }) });
+    carregarViagens();
+  });
+  acoes.append(remover);
+  return li;
+}
+$('busca-trilha').addEventListener('input', desenharViagens);
 
 $('form-comecar').addEventListener('submit', async e => {
   e.preventDefault();

@@ -109,6 +109,7 @@ $hoje = (new DateTime('now', new DateTimeZone(config()['fuso'])))->format('Y-m-d
       <p id="viagem-so-propria" class="suave" hidden>Só é possível começar ou compartilhar uma viagem na sua própria conta.</p>
 
       <p id="viagem-aviso" class="suave" hidden></p>
+      <input type="search" id="busca-trilha" placeholder="Procurar por nome ou data" aria-label="Procurar trilha" hidden>
       <ul id="viagens"></ul>
     </section>
   </div>
