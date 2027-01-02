@@ -71,7 +71,7 @@ $is = fn (string ...$prefixes) => array_filter($prefixes, fn ($p) => active($cur
             </div>
             <a class="nav-top<?= active($currentPath, '/contato') ?>" href="/contato">Contato</a>
             <button class="link-btn install-btn" type="button" data-install hidden>Instalar app</button>
-            <button class="link-btn push-btn" type="button" data-push-toggle hidden title="Notificações no celular">🔔 <span class="push-label">Ativar avisos</span></button>
+            <button class="link-btn push-btn" type="button" data-push-toggle hidden title="Notificações no celular"><?= icon('bell') ?> <span class="push-label">Ativar avisos</span></button>
             <span class="nav-sep"></span>
             <?php if ($auth->check()): ?>
                 <div class="nav-group">
@@ -145,7 +145,7 @@ $is = fn (string ...$prefixes) => array_filter($prefixes, fn ($p) => active($cur
 
 <div class="ios-install" data-ios-install hidden>
     <img src="/assets/icons/apple-touch-icon.png" alt="" width="44" height="44">
-    <p><strong>Instale o app Ducks</strong><br>Toque em <span class="ios-share" aria-label="Compartilhar">⬆︎</span> <em>Compartilhar</em> e depois em <em>Adicionar à Tela de Início</em>.</p>
+    <p><strong>Instale o app Ducks</strong><br>Toque em <span class="ios-share" aria-label="Compartilhar"><?= icon('share') ?></span> <em>Compartilhar</em> e depois em <em>Adicionar à Tela de Início</em>.</p>
     <button type="button" class="flash-close" data-ios-close aria-label="Fechar">×</button>
 </div>
 

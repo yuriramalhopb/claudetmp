@@ -25,7 +25,7 @@
             <label>Legenda (opcional)
                 <input type="text" name="caption" maxlength="255" value="<?= e(old($old, 'caption')) ?>">
             </label>
-            <p class="hint">🔒 Por segurança, removemos automaticamente os dados de localização (GPS) das fotos.</p>
+            <p class="hint"><?= icon('lock') ?> Por segurança, removemos automaticamente os dados de localização (GPS) das fotos.</p>
             <button class="btn btn-primary" type="submit">Enviar fotos</button>
         </form>
     </div>

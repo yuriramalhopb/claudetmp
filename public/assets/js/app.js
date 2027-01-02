@@ -234,12 +234,8 @@
   });
   const render = (on) => {
     btn.hidden = false;
-    btn.innerHTML = '';
-    btn.append(on ? '🔔 ' : '🔕 ');
-    const label = document.createElement('span');
-    label.className = 'push-label';
+    const label = btn.querySelector('.push-label');
     label.textContent = on ? 'Avisos ativos' : 'Ativar avisos';
-    btn.append(label);
     btn.title = on ? 'Notificações ativas (clique para desativar)' : 'Ativar notificações no celular';
     btn.setAttribute('aria-pressed', String(on));
   };

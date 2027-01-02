@@ -13,8 +13,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#14110f",
-  "theme_color": "#14110f",
+  "background_color": "#0c0c0c",
+  "theme_color": "#0c0c0c",
   "categories": [
     "sports",
     "social",

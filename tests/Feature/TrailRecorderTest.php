@@ -116,6 +116,33 @@ final class TrailRecorderTest extends FeatureTestCase
         $this->assertContains('limite de envio', $h->flashText());
     }
 
+    public function testMapaGeralMostraTrilhasDaGaleraSoParaTrilheiros(): void
+    {
+        $this->member('app7@teste.local');
+        $token = $this->token('app7@teste.local');
+        [, $data] = $this->api('/api/trilhas', json_encode(['name' => 'Segredo do Vale', 'points' => $this->points()]), $token);
+        $member = $this->login('app7@teste.local');
+        $this->assertNotContains('Segredo do Vale', $member->get('/mapa')->body, 'pendente fica fora do mapa');
+        $this->admin()->post('/admin/gravadas/' . $data['id'] . '/aprovar', [], '/admin/gravadas');
+        $this->assertContains('Segredo do Vale', $member->get('/mapa')->body);
+        $this->assertNotContains('Segredo do Vale', $this->http()->get('/mapa')->body, 'visitante não recebe o percurso');
+        $this->member('app8@teste.local', 'pending');
+        $this->assertNotContains('Segredo do Vale', $this->login('app8@teste.local')->get('/mapa')->body, 'cadastro pendente também não');
+    }
+
+    public function testRankingDeAnoNovoMostraOAnoAnterior(): void
+    {
+        $u = $this->member('ano@teste.local');
+        self::$app->db->execute('DELETE FROM event_rsvps');
+        $last = (int) date('Y') - 1;
+        $id = $this->createEvent(['title' => 'Trilha do ano passado', 'start_at' => $last . '-06-10T08:00']);
+        self::$app->db->insert('event_rsvps', ['event_id' => $id, 'user_id' => (int) $u['id'], 'created_at' => date('Y-m-d H:i:s')]);
+        $body = $this->http()->get('/ranking')->body;
+        $this->assertContains('ainda não tem trilhas concluídas', $body);
+        $this->assertContains('/trilheiros/' . $u['id'], $body);
+        $this->assertNotContains('ainda não tem trilhas concluídas', $this->http()->get('/ranking?ano=' . $last)->body, 'ano escolhido não avisa');
+    }
+
     public function testTrocarSenhaDerrubaOToken(): void
     {
         $this->member('app5@teste.local');

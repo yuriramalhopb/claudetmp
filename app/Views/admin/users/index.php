@@ -1,7 +1,7 @@
 <?php use App\Models\User; ?>
 <div class="admin-head">
     <h1>Trilheiros <small class="muted">(<?= (int) $total ?>)</small></h1>
-    <a class="btn btn-sm" href="/admin/trilheiros/exportar.csv">⬇ Exportar CSV</a>
+    <a class="btn btn-sm" href="/admin/trilheiros/exportar.csv"><?= icon('download') ?> Exportar CSV</a>
 </div>
 <form class="filters" method="get" action="/admin/trilheiros">
     <input type="search" name="q" placeholder="Nome, e-mail, cidade…" value="<?= e($search) ?>">

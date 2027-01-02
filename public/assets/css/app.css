@@ -412,6 +412,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
 .track-list small { display: block; color: var(--muted); }
 
 /* ========== Trilhas gravadas ========== */
+.track-group { font-size: 1.4rem; margin: 1.4rem 0 .6rem; }
+.track-group.is-galera { border-left: 5px solid #2563eb; padding-left: .6rem; }
+.track-list.is-galera button { color: #60a5fa; }
 .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.1rem; margin-bottom: 2rem; }
 .rec-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); transition: transform .2s, border-color .2s; }
 .rec-card:hover { transform: translateY(-4px); border-color: var(--primary); }
@@ -431,7 +434,9 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
 .album-cover { position: absolute; inset: 0; display: grid; place-items: center; }
 .album-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 .album-card:hover img { transform: scale(1.07); }
-.album-empty { font-size: 3rem; }
+.album-empty { font-size: 3rem; color: var(--primary); }
+.btn-primary .ico { vertical-align: -.18em; }
+button[aria-pressed="true"] > .ico { fill: currentColor; }
 .album-info { position: absolute; inset: auto 0 0 0; padding: 3.5rem 1.2rem 1rem; background: linear-gradient(transparent, rgba(0, 0, 0, .88)); }
 .album-info h3 { margin: 0; font-style: italic; font-size: 1.9rem; }
 .album-info .meta { color: #ddd; }

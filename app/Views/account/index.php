@@ -4,7 +4,7 @@
         <p class="eyebrow">Minha conta</p>
         <h1>E aí, <span><?= e(display_name($u)) ?></span></h1>
         <?php if ($u['status'] === 'pending'): ?>
-            <div class="notice notice-warning">⏳ Seu cadastro está <strong>aguardando aprovação</strong>. Assim que for aprovado você poderá confirmar presença nas trilhas e enviar fotos.</div>
+            <div class="notice notice-warning"><?= icon('clock') ?> Seu cadastro está <strong>aguardando aprovação</strong>. Assim que for aprovado você poderá confirmar presença nas trilhas e enviar fotos.</div>
         <?php endif; ?>
     </div>
 </section>

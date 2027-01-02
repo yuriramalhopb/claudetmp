@@ -3,10 +3,10 @@
     <section class="card">
         <h2>Conexão automática (API)</h2>
         <?php if ($configured): ?>
-            <p>✅ Token configurado: <code><?= e($tokenHint) ?></code></p>
+            <p><?= icon('check') ?> Token configurado: <code><?= e($tokenHint) ?></code></p>
             <p class="muted">Última sincronização: <?= $lastSync ? e(date('d/m/Y H:i', strtotime($lastSync))) : 'nunca' ?></p>
             <?php if ($lastError): ?><div class="notice notice-error">Último erro: <?= e($lastError) ?></div><?php endif; ?>
-            <form method="post" action="/admin/instagram/sincronizar" class="inline-form"><?= $csrf->field() ?><button class="btn btn-primary" type="submit">🔄 Sincronizar agora</button></form>
+            <form method="post" action="/admin/instagram/sincronizar" class="inline-form"><?= $csrf->field() ?><button class="btn btn-primary" type="submit"><?= icon('refresh') ?> Sincronizar agora</button></form>
             <form method="post" action="/admin/instagram/config" class="inline-form" data-confirm="Remover o token do Instagram?"><?= $csrf->field() ?><input type="hidden" name="remove_token" value="1"><button class="btn btn-ghost" type="submit">Remover token</button></form>
         <?php else: ?>
             <p class="muted">Conecte a conta da turma para que as publicações apareçam aqui automaticamente.</p>

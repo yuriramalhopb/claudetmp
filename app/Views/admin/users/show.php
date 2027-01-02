@@ -13,10 +13,10 @@
             <div><dt>Moto</dt><dd><?= e(trim($u['bike_brand'] . ' ' . $u['bike_model'])) ?> <?= $u['bike_cc'] ? (int) $u['bike_cc'] . 'cc' : '' ?> <?= $u['bike_year'] ? '(' . (int) $u['bike_year'] . ')' : '' ?></dd></div>
             <div><dt>Nível</dt><dd><?= e(User::EXPERIENCE[$u['experience']] ?? '') ?></dd></div>
             <div><dt>Instagram</dt><dd><?= $u['instagram'] ? '@' . e($u['instagram']) : '—' ?></dd></div>
-            <div class="sensitive"><dt>🩸 Tipo sanguíneo</dt><dd><?= e($u['blood_type'] ?: '—') ?></dd></div>
-            <div class="sensitive"><dt>🚑 Emergência</dt><dd><?= e($u['emergency_name'] ?: '—') ?> <?= e($u['emergency_phone']) ?></dd></div>
+            <div class="sensitive"><dt>Tipo sanguíneo</dt><dd><?= e($u['blood_type'] ?: '—') ?></dd></div>
+            <div class="sensitive"><dt>Emergência</dt><dd><?= e($u['emergency_name'] ?: '—') ?> <?= e($u['emergency_phone']) ?></dd></div>
             <div><dt>Cadastro</dt><dd><?= e(date('d/m/Y H:i', strtotime($u['created_at']))) ?></dd></div>
-            <div><dt>2FA</dt><dd><?= $u['totp_enabled_at'] ? '✅ ativado' : '—' ?></dd></div>
+            <div><dt>2FA</dt><dd><?= $u['totp_enabled_at'] ? 'ativado' : '—' ?></dd></div>
             <div><dt>Último acesso</dt><dd><?= $u['last_login_at'] ? e(date('d/m/Y H:i', strtotime($u['last_login_at']))) : '—' ?></dd></div>
         </dl>
         <?php if ($u['bio']): ?><p class="prose"><?= nl2br_e($u['bio']) ?></p><?php endif; ?>

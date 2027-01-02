@@ -4,11 +4,11 @@
         <p class="eyebrow">Aplicativo</p>
         <h1>App Ducks Offroad</h1>
         <p class="lead">Instale o site como aplicativo no seu celular: ícone na tela inicial, abre em tela cheia e carrega mais rápido. Grátis e sem loja de aplicativos.</p>
-        <p class="notice notice-success" data-installed-msg hidden>✅ Você já está usando o app instalado!</p>
+        <p class="notice notice-success" data-installed-msg hidden><?= icon('check') ?> Você já está usando o app instalado!</p>
         <div class="actions center-actions">
-            <button class="btn btn-primary btn-lg" type="button" data-install hidden>📲 Instalar agora</button>
-            <?php if ($playUrl): ?><a class="btn btn-lg" href="<?= e($playUrl) ?>" target="_blank" rel="noopener noreferrer">▶ Baixar na Google Play</a><?php endif; ?>
-            <?php if ($apkUrl): ?><a class="btn btn-lg btn-ghost" href="<?= e($apkUrl) ?>" rel="noopener noreferrer">⬇ Baixar APK (Android)</a><?php endif; ?>
+            <button class="btn btn-primary btn-lg" type="button" data-install hidden><?= icon('phone') ?> Instalar agora</button>
+            <?php if ($playUrl): ?><a class="btn btn-lg" href="<?= e($playUrl) ?>" target="_blank" rel="noopener noreferrer">Baixar na Google Play</a><?php endif; ?>
+            <?php if ($apkUrl): ?><a class="btn btn-lg btn-ghost" href="<?= e($apkUrl) ?>" rel="noopener noreferrer"><?= icon('download') ?> Baixar APK (Android)</a><?php endif; ?>
         </div>
     </div>
 </section>
@@ -16,23 +16,23 @@
     <div class="container narrow">
         <div class="install-steps">
             <article class="card">
-                <h2>🤖 Android</h2>
+                <h2><?= icon('phone') ?> Android</h2>
                 <ol>
                     <li>Abra este site no <strong>Chrome</strong>.</li>
                     <li>Toque em <strong>Instalar agora</strong> acima — ou no menu <strong>⋮</strong> e depois em <strong>Instalar app</strong> / <strong>Adicionar à tela inicial</strong>.</li>
-                    <li>Confirme. O ícone do pato 🦆 aparece na tela inicial.</li>
+                    <li>Confirme. O ícone do pato aparece na tela inicial.</li>
                 </ol>
             </article>
             <article class="card">
-                <h2>🍎 iPhone / iPad</h2>
+                <h2><?= icon('phone') ?> iPhone / iPad</h2>
                 <ol>
                     <li>Abra este site no <strong>Safari</strong>.</li>
-                    <li>Toque no botão <strong>Compartilhar</strong> <span class="ios-share">⬆︎</span> (barra de baixo).</li>
+                    <li>Toque no botão <strong>Compartilhar</strong> <span class="ios-share"><?= icon('share') ?></span> (barra de baixo).</li>
                     <li>Role e toque em <strong>Adicionar à Tela de Início</strong>, depois em <strong>Adicionar</strong>.</li>
                 </ol>
             </article>
             <article class="card">
-                <h2>💻 Computador</h2>
+                <h2><?= icon('laptop') ?> Computador</h2>
                 <ol>
                     <li>No <strong>Chrome</strong> ou <strong>Edge</strong>, clique no ícone de instalar na barra de endereço (ou em <strong>Instalar app</strong> no menu do site).</li>
                 </ol>

@@ -18,12 +18,15 @@
     attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
   }).addTo(map);
   const accent = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#ff7a1a';
+  const galera = '#2563eb';
   const dot = (ll, color, label) => L.circleMarker(ll, { radius: 8, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(map).bindTooltip(document.createTextNode(label));
   const lines = tracks.map((t) => {
-    const line = L.polyline(t.latlngs, { color: accent, weight: 4, opacity: 0.9 }).addTo(map);
+    // trilhas da galera aparecem em outra cor e tracejadas
+    const color = t.kind === 'galera' ? galera : accent;
+    const line = L.polyline(t.latlngs, { color, weight: 4, opacity: 0.9, dashArray: t.kind === 'galera' ? '10 7' : null }).addTo(map);
     if (t.title) {
       line.bindTooltip(document.createTextNode(t.title), { sticky: true });
-      dot(t.latlngs[0], accent, t.title);
+      dot(t.latlngs[0], color, t.title);
     } else {
       dot(t.latlngs[0], '#46a758', 'Largada');
       dot(t.latlngs[t.latlngs.length - 1], '#e5484d', 'Chegada');

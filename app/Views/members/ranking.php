@@ -13,6 +13,9 @@
 </section>
 <section class="section">
     <div class="container narrow">
+        <?php if ($ranking && $fallback): ?>
+            <p class="notice notice-info"><?= (int) date('Y') ?> ainda não tem trilhas concluídas. Por enquanto, este é o resultado de <?= (int) $year ?>.</p>
+        <?php endif; ?>
         <?php if ($ranking): ?>
             <?= $view->partial('podium', ['ranking' => $ranking]) ?>
             <div class="table-wrap">

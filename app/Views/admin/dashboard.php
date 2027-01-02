@@ -8,7 +8,7 @@
 </div>
 
 <?php if (!$igConfigured): ?>
-    <div class="notice notice-warning">📸 O Instagram ainda não está conectado. <a href="/admin/instagram">Configurar agora</a>.</div>
+    <div class="notice notice-warning"><?= icon('camera') ?> O Instagram ainda não está conectado. <a href="/admin/instagram">Configurar agora</a>.</div>
 <?php endif; ?>
 
 <div class="two-col">
@@ -28,14 +28,14 @@
                     </tr>
                 <?php endforeach; ?>
             </table>
-        <?php else: ?><p class="muted">Nenhum cadastro pendente. 👍</p><?php endif; ?>
+        <?php else: ?><p class="muted">Nenhum cadastro pendente.</p><?php endif; ?>
     </section>
     <section class="card">
         <h2>Próximos eventos</h2>
         <?php if ($nextEvents): ?>
             <table class="table">
                 <?php foreach ($nextEvents as $ev): ?>
-                    <tr><td><?= e(date('d/m H:i', strtotime($ev['start_at']))) ?></td><td><a href="/admin/eventos/<?= (int) $ev['id'] ?>/editar"><?= e($ev['title']) ?></a></td><td class="right"><?= (int) $ev['going'] ?> 🏍️</td></tr>
+                    <tr><td><?= e(date('d/m H:i', strtotime($ev['start_at']))) ?></td><td><a href="/admin/eventos/<?= (int) $ev['id'] ?>/editar"><?= e($ev['title']) ?></a></td><td class="right nowrap"><?= (int) $ev['going'] ?> confirmado(s)</td></tr>
                 <?php endforeach; ?>
             </table>
         <?php else: ?><p class="muted">Nenhum evento agendado.</p><?php endif; ?>

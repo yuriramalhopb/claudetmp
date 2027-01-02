@@ -24,14 +24,14 @@
             <td><a href="/admin/eventos/<?= (int) $ev['id'] ?>/editar"><?= e($ev['title']) ?></a><?php if ($ev['author']): ?><br><small class="muted">por <?= e($ev['author']) ?></small><?php endif; ?></td>
             <td><?= e($ev['city']) ?><?= $ev['state'] ? ' / ' . e($ev['state']) : '' ?></td>
             <td><small><?= e($ev['price']) ?></small></td>
-            <td><?= $ev['is_own'] ? '🦆 Ducks' : e($ev['organizer'] ?: 'Outra turma') ?></td>
+            <td><?= $ev['is_own'] ? 'Ducks' : e($ev['organizer'] ?: 'Outra turma') ?></td>
             <td><span class="tag tag-status-<?= e($ev['status']) ?>"><?= $ev['status'] === 'pending' ? 'Pendente' : 'Publicado' ?></span></td>
             <td><?= (int) $ev['going'] ?></td>
             <td class="right nowrap">
                 <?php if ($ev['status'] === 'pending'): ?>
                     <form method="post" action="/admin/eventos/<?= (int) $ev['id'] ?>/aprovar" class="inline-form"><?= $csrf->field() ?><button class="btn btn-sm btn-primary" type="submit">Aprovar</button></form>
                 <?php else: ?>
-                    <a class="btn btn-sm" href="/admin/eventos/<?= (int) $ev['id'] ?>/ficha">📋 Ficha</a>
+                    <a class="btn btn-sm" href="/admin/eventos/<?= (int) $ev['id'] ?>/ficha"><?= icon('clipboard') ?> Ficha</a>
                     <a class="btn btn-sm btn-ghost" href="/agenda/<?= (int) $ev['id'] ?>" target="_blank">Ver</a>
                 <?php endif; ?>
                 <form method="post" action="/admin/eventos/<?= (int) $ev['id'] ?>/excluir" class="inline-form" data-confirm="Excluir este evento?"><?= $csrf->field() ?><button class="btn btn-sm btn-danger" type="submit">Excluir</button></form>

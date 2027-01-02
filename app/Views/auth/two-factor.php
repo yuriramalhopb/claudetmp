@@ -1,7 +1,7 @@
 <section class="section">
     <div class="container tiny">
         <form class="card form" method="post" action="/entrar/2fa" autocomplete="off">
-            <h1>🔐 Verificação</h1>
+            <h1>Verificação</h1>
             <p class="muted">Abra o app autenticador (Google Authenticator, Authy…) e digite o código de 6 dígitos da <strong>Ducks Offroad</strong>.</p>
             <?= $csrf->field() ?>
             <label>Código

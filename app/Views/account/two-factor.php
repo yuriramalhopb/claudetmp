@@ -1,7 +1,7 @@
 <section class="page-head">
     <div class="container narrow">
         <p class="breadcrumb"><a href="/minha-conta">← Minha conta</a></p>
-        <h1>🔐 Verificação em duas etapas</h1>
+        <h1>Verificação em duas etapas</h1>
         <p class="lead">Além da senha, o login pede um código que muda a cada 30 segundos no seu celular. Mesmo que alguém descubra sua senha, não consegue entrar.</p>
     </div>
 </section>
@@ -9,7 +9,7 @@
     <div class="container narrow">
     <?php if ($enabled): ?>
         <div class="card">
-            <p class="notice notice-success">✅ Ativada desde <?= e(date_br($user['totp_enabled_at'], true)) ?>.</p>
+            <p class="notice notice-success"><?= icon('check') ?> Ativada desde <?= e(date_br($user['totp_enabled_at'], true)) ?>.</p>
             <p>Códigos de recuperação restantes: <strong><?= (int) $recoveryLeft ?></strong> de 10.</p>
             <form class="form" method="post" action="/minha-conta/2fa/desativar" data-confirm="Desativar a verificação em duas etapas?">
                 <h2>Desativar</h2>

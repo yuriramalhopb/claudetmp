@@ -2,8 +2,8 @@
 <div class="admin-head no-print">
     <p class="breadcrumb"><a href="/admin/eventos">← Eventos</a></p>
     <div class="actions">
-        <a class="btn btn-sm btn-ghost" href="/admin/eventos/<?= (int) $event['id'] ?>/ficha.csv">⬇ Planilha</a>
-        <button class="btn btn-sm btn-primary" type="button" data-print>🖨️ Imprimir ficha</button>
+        <a class="btn btn-sm btn-ghost" href="/admin/eventos/<?= (int) $event['id'] ?>/ficha.csv"><?= icon('download') ?> Planilha</a>
+        <button class="btn btn-sm btn-primary" type="button" data-print><?= icon('print') ?> Imprimir ficha</button>
     </div>
 </div>
 <div class="sheet">
@@ -14,12 +14,12 @@
             · <strong><?= (int) $totals['attended'] ?></strong> presentes
             <?php if ((float) $event['pix_amount'] > 0): ?>· <strong><?= (int) $totals['paid'] ?></strong> pagos (R$ <?= e(number_format($totals['amount'], 2, ',', '.')) ?>)<?php if ($totals['informed']): ?> · <strong><?= (int) $totals['informed'] ?></strong> a conferir<?php endif; ?><?php endif; ?>
         </p>
-        <p class="sheet-warning">⚠️ Documento com dados pessoais e de saúde (LGPD). Uso exclusivo da organização para socorro. Não compartilhe.</p>
+        <p class="sheet-warning"><?= icon('alert') ?> Documento com dados pessoais e de saúde (LGPD). Uso exclusivo da organização para socorro. Não compartilhe.</p>
     </header>
     <?php if ($rows): ?>
     <div class="table-wrap">
     <table class="table sheet-table">
-        <thead><tr><th>#</th><th>Trilheiro</th><th>Telefone</th><th>Moto</th><th>🩸</th><th>Emergência</th><th>Termo</th><?php if ((float) $event['pix_amount'] > 0): ?><th>Pagamento</th><?php endif; ?><th>Presente</th></tr></thead>
+        <thead><tr><th>#</th><th>Trilheiro</th><th>Telefone</th><th>Moto</th><th>Sangue</th><th>Emergência</th><th>Termo</th><?php if ((float) $event['pix_amount'] > 0): ?><th>Pagamento</th><?php endif; ?><th>Presente</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $i => $r): ?>
             <tr id="u<?= (int) $r['id'] ?>">

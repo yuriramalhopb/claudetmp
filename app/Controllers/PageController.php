@@ -6,6 +6,8 @@ namespace App\Controllers;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\Event;
+use App\Models\MemberTrail;
+use App\Services\Gpx;
 use App\Models\InstagramPost;
 use App\Models\Photo;
 use App\Models\Stats;
@@ -48,7 +50,14 @@ final class PageController extends Controller
         foreach ($trails as $t) {
             $data[] = ['id' => (int) $t['id'], 'title' => $t['title'], 'points' => json_decode((string) $t['track_json'], true) ?: []];
         }
+        // trilhas gravadas pelos trilheiros: o percurso só é entregue a trilheiros aprovados
+        $recorded = $this->auth->isApproved() ? $this->app->model(MemberTrail::class)->published('', 100, 0) : [];
+        foreach ($recorded as $t) {
+            $points = json_decode((string) $t['track_json'], true) ?: [];
+            $data[] = ['id' => (int) $t['id'], 'title' => $t['title'], 'kind' => 'galera', 'points' => Gpx::simplify($points, 250)];
+        }
         return $this->view('pages/map', [
+            'recorded' => $recorded,
             'title' => 'Mapa das trilhas',
             'trails' => $trails,
             'tracksJson' => (string) json_encode($data, JSON_UNESCAPED_UNICODE),

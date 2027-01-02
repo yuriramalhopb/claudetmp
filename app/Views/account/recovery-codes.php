@@ -1,7 +1,7 @@
 <section class="section">
     <div class="container narrow">
         <div class="card">
-            <h1>✅ 2FA ativado!</h1>
+            <h1>2FA ativado!</h1>
             <p class="notice notice-warning"><strong>Guarde estes códigos de recuperação agora.</strong> Eles só aparecem esta vez. Cada um funciona uma única vez, caso você perca o celular.</p>
             <ul class="recovery-codes">
                 <?php foreach ($codes as $c): ?><li><code><?= e($c) ?></code></li><?php endforeach; ?>

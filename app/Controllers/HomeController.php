@@ -24,7 +24,7 @@ final class HomeController extends Controller
         $posts = $this->app->model(InstagramPost::class)->visible(6);
         $upcoming = $events->upcoming('', '', '', 10);
         $stats = $this->app->model(Stats::class);
-        $podium = $stats->ranking((int) date('Y'), 3);
+        $podium = $stats->ranking($stats->latestYear(), 3);
         $podiumYear = (int) date('Y');
         if ($podium === []) {
             $podium = $stats->ranking(null, 3);

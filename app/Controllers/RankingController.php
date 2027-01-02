@@ -14,12 +14,14 @@ final class RankingController extends Controller
         $stats = $this->app->model(Stats::class);
         $years = $stats->years();
         $q = $request->query('ano');
-        $year = $q === 'geral' ? null : (preg_match('/^\d{4}$/', $q) ? (int) $q : (int) date('Y'));
+        $year = $q === 'geral' ? null : (preg_match('/^\d{4}$/', $q) ? (int) $q : $stats->latestYear());
         return $this->view('members/ranking', [
             'title' => $year ? "Ranking {$year}" : 'Ranking geral',
             'metaDescription' => 'Ranking dos trilheiros da Ducks Offroad: trilhas completadas e quilômetros rodados.',
             'ranking' => $stats->ranking($year),
             'year' => $year,
+            // avisa só quando o site escolheu o ano sozinho
+            'fallback' => $q === '' && $year !== (int) date('Y'),
             'years' => $years,
         ]);
     }

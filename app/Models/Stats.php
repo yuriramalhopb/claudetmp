@@ -45,6 +45,12 @@ final class Stats extends Model
         return $years ?: [(int) date('Y')];
     }
 
+    /** Ano mais recente com trilhas concluídas (o atual, se ainda não houver nenhuma). */
+    public function latestYear(): int
+    {
+        return $this->years()[0];
+    }
+
     /** @return array{trails:int, km:int, extreme:int, photos:int, first:?string} */
     public function forUser(int $userId): array
     {

@@ -11,13 +11,13 @@
             </figure>
             <aside class="card photo-side">
                 <?php if ($photo['caption']): ?><p class="photo-caption"><?= nl2br_e($photo['caption']) ?></p><?php endif; ?>
-                <?php if ($photo['author']): ?><p class="meta">📷 Foto de <?= e($photo['author_nick'] ?: $photo['author']) ?> · <?= e(date('d/m/Y', strtotime($photo['created_at']))) ?></p><?php endif; ?>
+                <?php if ($photo['author']): ?><p class="meta"><?= icon('camera') ?> Foto de <?= e($photo['author_nick'] ?: $photo['author']) ?> · <?= e(date('d/m/Y', strtotime($photo['created_at']))) ?></p><?php endif; ?>
 
                 <div id="curtidas" class="likes">
                     <?php if ($auth->isApproved()): ?>
                         <form method="post" action="/fotos/<?= (int) $photo['id'] ?>/curtir" class="inline-form">
                             <?= $csrf->field() ?>
-                            <button class="btn btn-sm<?= $liked ? ' btn-primary' : '' ?>" type="submit" aria-pressed="<?= $liked ? 'true' : 'false' ?>"><?= $liked ? '❤️ Curtiu' : '🤍 Curtir' ?></button>
+                            <button class="btn btn-sm<?= $liked ? ' btn-primary' : '' ?>" type="submit" aria-pressed="<?= $liked ? 'true' : 'false' ?>"><?= $liked ? icon('heart') . ' Curtiu' : icon('heart') . ' Curtir' ?></button>
                         </form>
                     <?php endif; ?>
                     <span class="muted"><?= count($likers) ?> curtida(s)<?php if ($likers): ?>: <?= e(implode(', ', array_map('display_name', array_slice($likers, 0, 5)))) ?><?= count($likers) > 5 ? ' e outros' : '' ?><?php endif; ?></span>

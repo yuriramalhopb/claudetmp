@@ -16,7 +16,7 @@
                         <?php if ($a['cover']): ?>
                             <img src="<?= e(upload_url('photos', $a['cover'], true)) ?>" alt="" loading="lazy">
                         <?php else: ?>
-                            <span class="album-empty">🏍️</span>
+                            <span class="album-empty"><?= icon('image') ?></span>
                         <?php endif; ?>
                     </div>
                     <div class="album-info">
