@@ -71,6 +71,10 @@ final class MemberTrailController extends Controller
     {
         $data = $request->only(['title', 'description']);
         $file = $request->file('gpx');
+        if ($file && in_array((int) $file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            $limit = str_replace(['M', 'K'], [' MB', ' KB'], (string) ini_get('upload_max_filesize'));
+            return $this->failWith(['gpx' => ["O arquivo passa do limite de envio deste servidor ({$limit}). Avise a organização."]], $data, '/trilhas-gravadas/enviar');
+        }
         if (!$file || (int) $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name'])) {
             return $this->failWith(['gpx' => ['Escolha o arquivo GPX da trilha.']], $data, '/trilhas-gravadas/enviar');
         }

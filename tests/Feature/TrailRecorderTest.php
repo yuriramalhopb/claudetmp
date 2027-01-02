@@ -106,6 +106,16 @@ final class TrailRecorderTest extends FeatureTestCase
         $this->assertContains('curta', $err['error']);
     }
 
+    public function testArquivoAcimaDoLimiteDoServidorExplicaOMotivo(): void
+    {
+        $this->member('app6@teste.local');
+        $h = $this->login('app6@teste.local');
+        $limit = (int) ini_get('upload_max_filesize') * 1024 * 1024;
+        $big = $this->file('<gpx>' . str_repeat(' ', $limit + 1024), 'grande.gpx', 'application/gpx+xml');
+        $h->post('/trilhas-gravadas/enviar', ['title' => 'Grande demais', 'gpx' => $big], '/trilhas-gravadas/enviar');
+        $this->assertContains('limite de envio', $h->flashText());
+    }
+
     public function testTrocarSenhaDerrubaOToken(): void
     {
         $this->member('app5@teste.local');
